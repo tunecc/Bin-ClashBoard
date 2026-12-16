@@ -90,9 +90,9 @@ import { renderRoutes } from '@/helper'
 import { showNotification } from '@/helper/notification'
 import { getLabelFromBackend, isMiddleScreen, SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import { fetchConfigs } from '@/store/config'
-import { initConnections } from '@/store/connections'
-import { initLogs } from '@/store/logs'
-import { initSatistic } from '@/store/overview'
+import { initConnections, stopConnections } from '@/store/connections'
+import { initLogs, stopLogs } from '@/store/logs'
+import { initSatistic, stopSatistic } from '@/store/overview'
 import { fetchProxies } from '@/store/proxies'
 import { fetchRules } from '@/store/rules'
 import { isSidebarCollapsed } from '@/store/settings'
@@ -119,7 +119,12 @@ watch(
 watch(
   activeUuid,
   () => {
-    if (!activeUuid.value) return
+    if (!activeUuid.value) {
+      stopConnections()
+      stopLogs()
+      stopSatistic()
+      return
+    }
     fetchConfigs()
     fetchProxies()
     fetchRules()

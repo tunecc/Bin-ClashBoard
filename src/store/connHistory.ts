@@ -1,5 +1,6 @@
 import { getProcessFromConnection } from '@/helper'
 import {
+  clearConnectionHistoryFromIndexedDB,
   ConnectionHistoryType,
   getConnectionHistoryFromIndexedDB,
   saveConnectionHistoryToIndexedDB,
@@ -7,53 +8,142 @@ import {
 } from '@/helper/indexeddb'
 import type { Connection } from '@/types'
 import ipaddr from 'ipaddr.js'
-import { ref } from 'vue'
+import { getDomain } from 'tldts'
+import { shallowRef } from 'vue'
 import { activeBackend } from './setup'
 
-const isInitializedPromise = ref(
-  new Promise((resolve) => {
-    resolve(false)
-  }),
-)
 const uuid = () => activeBackend.value?.uuid || ''
-const allHistoryTypes = [
+const allHistoryTypes: ConnectionHistoryType[] = [
   ConnectionHistoryType.SourceIP,
   ConnectionHistoryType.Destination,
   ConnectionHistoryType.Process,
   ConnectionHistoryType.Outbound,
 ]
 
-export const aggregatedDataMap = ref<Record<ConnectionHistoryType, ConnectionHistoryData[]>>({
+type AggregationMaps = Record<ConnectionHistoryType, Map<string, ConnectionHistoryData>>
+
+const createAggregationMaps = (): AggregationMaps => ({
+  [ConnectionHistoryType.SourceIP]: new Map<string, ConnectionHistoryData>(),
+  [ConnectionHistoryType.Destination]: new Map<string, ConnectionHistoryData>(),
+  [ConnectionHistoryType.Process]: new Map<string, ConnectionHistoryData>(),
+  [ConnectionHistoryType.Outbound]: new Map<string, ConnectionHistoryData>(),
+})
+
+const emptyView = (): Record<ConnectionHistoryType, ConnectionHistoryData[]> => ({
   [ConnectionHistoryType.SourceIP]: [],
   [ConnectionHistoryType.Destination]: [],
   [ConnectionHistoryType.Process]: [],
   [ConnectionHistoryType.Outbound]: [],
 })
 
-export const initAggregatedDataMap = () => {
-  aggregatedDataMap.value = {
-    [ConnectionHistoryType.SourceIP]: [],
-    [ConnectionHistoryType.Destination]: [],
-    [ConnectionHistoryType.Process]: [],
-    [ConnectionHistoryType.Outbound]: [],
+export const aggregatedDataMap = shallowRef(emptyView())
+
+const VIEW_REFRESH_MS = 5_000
+const FLUSH_DELAY_MS = 30_000
+const TRIM_THRESHOLD = 2000
+const TRIM_KEEP = 1500
+
+interface Session {
+  uuid: string
+  maps: AggregationMaps
+  pending: Connection[]
+  ready: boolean
+  dirty: boolean
+  disposed: boolean
+}
+
+let session: Session | undefined
+let viewDirty = false
+let flushTimer: ReturnType<typeof setTimeout> | undefined
+let persistenceQueue: Promise<void> = Promise.resolve()
+
+const enqueuePersistence = <T>(operation: () => Promise<T>) => {
+  const result = persistenceQueue.then(operation)
+
+  persistenceQueue = result.then(
+    () => undefined,
+    () => undefined,
+  )
+  return result
+}
+
+const refreshView = () => {
+  if (!viewDirty || !session?.ready) {
+    return
   }
-  isInitializedPromise.value = new Promise(async (resolve) => {
-    for (const type of allHistoryTypes) {
-      const historicalData = await getConnectionHistoryFromIndexedDB(uuid(), type)
 
-      let finalData = historicalData
-      if (historicalData.length > 2000) {
-        finalData = historicalData.sort((a, b) => b.download - a.download).slice(0, 1500)
-        await saveConnectionHistoryToIndexedDB(uuid(), type, finalData)
-      }
+  const next = emptyView()
 
-      aggregatedDataMap.value[type] = finalData
+  for (const type of allHistoryTypes) {
+    next[type] = Array.from(session.maps[type].values())
+  }
+  viewDirty = false
+  aggregatedDataMap.value = next
+}
+
+const trimMap = (map: Map<string, ConnectionHistoryData>) => {
+  if (map.size <= TRIM_THRESHOLD) {
+    return
+  }
+
+  const kept = Array.from(map.values())
+    .sort((a, b) => b.download - a.download)
+    .slice(0, TRIM_KEEP)
+
+  map.clear()
+  for (const item of kept) {
+    map.set(item.key, item)
+  }
+}
+
+const snapshotMaps = (
+  maps: AggregationMaps,
+): Record<ConnectionHistoryType, ConnectionHistoryData[]> =>
+  Object.fromEntries(
+    allHistoryTypes.map((type) => [type, Array.from(maps[type].values(), (item) => ({ ...item }))]),
+  ) as Record<ConnectionHistoryType, ConnectionHistoryData[]>
+
+const saveSnapshot = async (
+  targetUuid: string,
+  snapshot: Record<ConnectionHistoryType, ConnectionHistoryData[]>,
+) => {
+  let success = true
+
+  for (const type of allHistoryTypes) {
+    try {
+      await saveConnectionHistoryToIndexedDB(targetUuid, type, snapshot[type])
+    } catch (error) {
+      success = false
+      console.error(`Failed to save connection history for ${type}:`, error)
     }
-    resolve(true)
+  }
+
+  return success
+}
+
+const markDirty = (target: Session) => {
+  target.dirty = true
+  flushTimer ??= setTimeout(() => flush(), FLUSH_DELAY_MS)
+}
+
+const flush = (target = session) => {
+  clearTimeout(flushTimer)
+  flushTimer = undefined
+  if (!target?.ready || !target.dirty) {
+    return
+  }
+
+  const snapshot = snapshotMaps(target.maps)
+
+  target.dirty = false
+  enqueuePersistence(async () => {
+    if (!(await saveSnapshot(target.uuid, snapshot)) && !target.disposed) {
+      markDirty(target)
+    }
   })
 }
 
-export const aggregateConnections = (
+const aggregateConnections = (
   connections: Connection[],
   type: ConnectionHistoryType,
 ): ConnectionHistoryData[] => {
@@ -72,7 +162,7 @@ export const aggregateConnections = (
       if (ipaddr.IPv4.isValid(hostkey) || ipaddr.IPv6.isValid(hostkey)) {
         key = hostkey
       } else {
-        key = hostkey.split('.').slice(-2).join('.')
+        key = getDomain(hostkey, { allowPrivateDomains: true }) || hostkey
       }
     } else if (type === ConnectionHistoryType.Process) {
       key = getProcessFromConnection(connection)
@@ -98,6 +188,114 @@ export const aggregateConnections = (
   return Array.from(map.values())
 }
 
+const accumulate = (target: Session, connections: Connection[]) => {
+  for (const type of allHistoryTypes) {
+    const map = target.maps[type]
+
+    for (const item of aggregateConnections(connections, type)) {
+      const existing = map.get(item.key)
+
+      if (existing) {
+        existing.download += item.download
+        existing.upload += item.upload
+        existing.count += item.count
+      } else {
+        map.set(item.key, item)
+      }
+    }
+    trimMap(map)
+  }
+  viewDirty = true
+  markDirty(target)
+}
+
+const loadHistoryMaps = async (targetUuid: string) => {
+  const maps = createAggregationMaps()
+
+  for (const type of allHistoryTypes) {
+    let data = await getConnectionHistoryFromIndexedDB(targetUuid, type)
+
+    if (data.length > TRIM_THRESHOLD) {
+      data = data.sort((a, b) => b.download - a.download).slice(0, TRIM_KEEP)
+      await saveConnectionHistoryToIndexedDB(targetUuid, type, data)
+    }
+
+    for (const item of data) {
+      maps[type].set(item.key, item)
+    }
+  }
+
+  return maps
+}
+
+const startSession = async (
+  targetUuid: string,
+  inheritPending: boolean,
+  load: () => Promise<AggregationMaps>,
+) => {
+  const prev = session
+  const next: Session = {
+    uuid: targetUuid,
+    maps: createAggregationMaps(),
+    pending: [],
+    ready: false,
+    dirty: false,
+    disposed: false,
+  }
+
+  if (prev) {
+    flush(prev)
+    prev.disposed = true
+    if (inheritPending && !prev.ready && prev.uuid === targetUuid) {
+      next.pending = prev.pending
+    }
+  }
+
+  session = next
+  viewDirty = false
+  aggregatedDataMap.value = emptyView()
+
+  const maps = await enqueuePersistence(load)
+
+  if (next.disposed) {
+    return
+  }
+
+  next.maps = maps
+  next.ready = true
+  if (next.pending.length) {
+    accumulate(next, next.pending.splice(0))
+  }
+  viewDirty = true
+  refreshView()
+}
+
+setInterval(() => {
+  if (!document.hidden) {
+    refreshView()
+  }
+}, VIEW_REFRESH_MS)
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    flush()
+  } else {
+    refreshView()
+  }
+})
+
+export const initAggregatedDataMap = () => {
+  const targetUuid = uuid()
+
+  return startSession(targetUuid, true, () => loadHistoryMaps(targetUuid))
+}
+
+export const clearConnectionHistory = () =>
+  startSession(uuid(), false, async () => {
+    await clearConnectionHistoryFromIndexedDB()
+    return createAggregationMaps()
+  })
+
 export const mergeAggregatedData = (
   historical: ConnectionHistoryData[],
   newData: ConnectionHistoryData[],
@@ -122,23 +320,16 @@ export const mergeAggregatedData = (
   return Array.from(map.values())
 }
 
-export const saveConnectionHistory = async (newClosedConnections: Connection[]) => {
-  if (newClosedConnections.length === 0) {
+export const saveConnectionHistory = (newClosedConnections: Connection[]) => {
+  if (!newClosedConnections.length || !session || session.uuid !== uuid()) {
     return
   }
 
-  await isInitializedPromise.value
-
-  for (const type of allHistoryTypes) {
-    try {
-      const newAggregatedData = aggregateConnections(newClosedConnections, type)
-      const historicalData = aggregatedDataMap.value[type]
-      const mergedData = mergeAggregatedData(historicalData, newAggregatedData)
-
-      aggregatedDataMap.value[type] = mergedData
-      await saveConnectionHistoryToIndexedDB(uuid(), type, mergedData)
-    } catch (error) {
-      console.error(`Failed to save connection history for ${type}:`, error)
-    }
+  if (session.ready) {
+    accumulate(session, newClosedConnections)
+  } else {
+    session.pending.push(...newClosedConnections)
   }
 }
+
+export { aggregateConnections }

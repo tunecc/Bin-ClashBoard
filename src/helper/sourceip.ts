@@ -10,6 +10,8 @@ const sourceIPRegexList: { regex: RegExp; label: string }[] = []
 type CIDREntry = { cidr: [ipaddr.IPv4 | ipaddr.IPv6, number]; label: string }
 const sourceIPCIDRList: CIDREntry[] = []
 
+const stripZone = (ip: string) => ip.split('%')[0]!
+
 const preprocessSourceIPList = () => {
   ipLabelCache.clear()
   sourceIPMap.clear()
@@ -36,7 +38,7 @@ const preprocessSourceIPList = () => {
       }
     }
 
-    sourceIPMap.set(key, label)
+    sourceIPMap.set(stripZone(key), label)
   }
 }
 
@@ -65,19 +67,20 @@ export const getIPLabelFromMap = (ip: string) => {
   if (ipLabelCache.has(ip)) {
     return ipLabelCache.get(ip)!
   }
-  const addr = ipaddr.parse(ip)
-  const isIPv6 = addr.kind() === 'ipv6'
+  const bareIP = stripZone(ip)
+  const addr = ipaddr.isValid(bareIP) ? ipaddr.parse(bareIP) : null
+  const isIPv6 = addr?.kind() === 'ipv6'
 
   if (isIPv6) {
     for (const [key, label] of sourceIPMap.entries()) {
-      if (ip.endsWith(key)) {
+      if (bareIP.endsWith(key)) {
         return cacheResult(ip, label)
       }
     }
   }
 
-  if (sourceIPMap.has(ip)) {
-    return cacheResult(ip, sourceIPMap.get(ip)!)
+  if (sourceIPMap.has(bareIP)) {
+    return cacheResult(ip, sourceIPMap.get(bareIP)!)
   }
 
   for (const { regex, label } of sourceIPRegexList) {
@@ -86,9 +89,11 @@ export const getIPLabelFromMap = (ip: string) => {
     }
   }
 
-  for (const { cidr, label } of sourceIPCIDRList) {
-    if (addr.match(cidr)) {
-      return cacheResult(ip, label)
+  if (addr) {
+    for (const { cidr, label } of sourceIPCIDRList) {
+      if (addr.match(cidr)) {
+        return cacheResult(ip, label)
+      }
     }
   }
 

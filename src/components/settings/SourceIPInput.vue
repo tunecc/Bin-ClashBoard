@@ -57,11 +57,11 @@ import { uniq } from 'lodash'
 import { computed } from 'vue'
 import TextInput from '../common/TextInput.vue'
 
-const sourceIPLabel = defineModel<Partial<SourceIPLabel>>({
-  default: {
+const sourceIPLabel = defineModel<Partial<SourceIPLabel>>('modelValue', {
+  default: () => ({
     key: '',
     label: '',
-  },
+  }),
 })
 const sourceList = computed(() => {
   return uniq(connections.value.map((conn) => conn.metadata.sourceIP))

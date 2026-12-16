@@ -14,7 +14,7 @@ export const uploadSpeed = ref<number>(0)
 export const downloadSpeedHistory = ref([...initValue])
 export const uploadSpeedHistory = ref([...initValue])
 
-let cancel: () => void
+let cancel: (() => void) | undefined
 
 export const initSatistic = () => {
   cancel?.()
@@ -85,4 +85,9 @@ export const initSatistic = () => {
     unwatchMemory()
     unwatchTraffic()
   }
+}
+
+export const stopSatistic = () => {
+  cancel?.()
+  cancel = undefined
 }

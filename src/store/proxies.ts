@@ -15,6 +15,7 @@ import {
   NOT_CONNECTED,
   PROXY_TAB_TYPE,
   PROXY_TYPE,
+  SPEEDTEST_MODE,
   TEST_URL,
 } from '@/constant'
 import { isProxyGroup } from '@/helper'
@@ -31,6 +32,7 @@ import {
   iconReflectList,
   independentLatencyTest,
   IPv6test,
+  speedtestMode,
   speedtestTimeout,
   speedtestUrl,
 } from './settings'
@@ -510,6 +512,7 @@ export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
   const url = getTestUrl(proxyGroupName)
 
   if (
+    speedtestMode.value === SPEEDTEST_MODE.DASHBOARD &&
     [PROXY_TYPE.Selector, PROXY_TYPE.LoadBalance, PROXY_TYPE.Smart].includes(
       proxyNode.type.toLowerCase() as PROXY_TYPE,
     )

@@ -70,6 +70,19 @@
         "
       />
     </div>
+    <div
+      v-if="autoImportSettings || skipImportSettingsConfirm"
+      class="my-4 flex items-center gap-2"
+    >
+      <span>{{ $t('confirmBeforeOverride') }}</span>
+      <input
+        v-model="skipImportSettingsConfirm"
+        type="checkbox"
+        class="toggle toggle-sm"
+        :true-value="false"
+        :false-value="true"
+      />
+    </div>
     <input
       ref="inputRef"
       type="file"
@@ -86,7 +99,9 @@ import {
   DEFAULT_SETTINGS_URL,
   importSettingsFromUrl,
   importSettingsUrl,
+  skipImportSettingsConfirm,
 } from '@/helper/autoImportSettings'
+import { showNotification } from '@/helper/notification'
 import {
   applyManagedStorageSnapshot,
   getManagedStorageSnapshot,
@@ -94,7 +109,6 @@ import {
   persistManagedStorageSnapshot,
   stabilizeManagedStorageSnapshot,
 } from '@/helper/persistentStorage'
-import { showNotification } from '@/helper/notification'
 import { useTooltip } from '@/helper/tooltip'
 import {
   ArrowDownTrayIcon,
@@ -152,6 +166,6 @@ const importSettingsFromFile = () => {
 }
 const importSettingsFromUrlHandler = async () => {
   importDialogShow.value = false
-  await importSettingsFromUrl(true)
+  await importSettingsFromUrl({ force: true })
 }
 </script>

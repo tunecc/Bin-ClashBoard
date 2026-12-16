@@ -1,257 +1,64 @@
 ﻿# Bin-ClashBoard
 
-![Bin-ClashBoard 首图](readme/hero.png)
+本仓库是 [Fourgetu/Bin-ClashBoard](https://github.com/Fourgetu/Bin-ClashBoard) 的 Fork，基于上游 `v2.06-17`（`021f9249`）维护。以下只列出本 Fork 相对上游的改动；未列出的功能与上游一致。
 
-Bin-ClashBoard 是一个基于 [AnGe-ClashBoard](https://github.com/liandu2024/AnGe-ClashBoard) 与 [zashboard](https://github.com/Zephyruso/zashboard) 继续演进的 Clash 面板，面向 `Clash API`、`Mihomo`、`OpenClash`、`Nikki` 和 `sing-box` 的运行态管理、观测与排错。
+## 相对上游的改动
 
-当前版本为 `2.06-17`，由 Bin-ClashBoard 持续维护。
+- **代理页标签**：顶部主标签由上游的「策略 / 域名 / 节点 / 订阅」调整为「代理 / 代理提供商 / 域名」，顺序为代理 → 代理提供商 → 域名；策略组和节点组统一放入「代理」页。
+- **代理文件夹**：加入官方文件夹栏（全部 / 策略组 / 节点组 / 自定义文件夹 / 管理文件夹），支持自定义文件夹、过滤与排序；分组按当前可见顺序交错渲染，不再先渲染全部策略组再渲染节点组。
+- **分组节点展示**：每个策略组和节点组显示全部节点，内容区使用固定最大高度并内部滚动，不撑高页面；桌面双列和移动端弹层保持一致。
+- **右键测速范围**：右键测速只作用于单个节点卡片；右键分组标题、空白区域或节点间隙不会触发整组测速。整组测速只能点击分组标题的闪电图标。
+- **移动端节点数量**：修复移动端策略组弹层只渲染前 24 个节点的问题，改为渲染全部节点。
+- **节点检测悬停**：节点卡片延迟检测按钮悬停 500ms 后打开检测面板；未满 500ms 移出则取消打开，已打开面板移出保留 250ms 关闭缓冲。点击延迟数字、键盘聚焦或按 ArrowDown 立即打开；点击延迟数字仍会触发该节点延迟重测。分组标题历史延迟 tooltip 保持约 1000ms 延迟。
+- **测试**：新增 `server/test/proxy-folders.test.mjs`，覆盖文件夹过滤与分组渲染顺序。
 
-## 教学视频
+## Docker Compose
 
-- [YouTube 教学视频](https://youtu.be/J5mdEJQHlG8)
+镜像由 `.github/workflows/docker-image.yml` 在推送到 `main` 或 `v*` 标签时自动构建并推送到 `ghcr.io/tunecc/bin-clashboard`，支持 `linux/amd64`、`linux/arm64`、`linux/arm/v7`。
 
-## 项目特点
+在部署目录创建 `compose.yaml`：
 
-- 支持 Clash API、Mihomo、OpenClash、Nikki、sing-box
-- 支持 SQLite 持久化配置，切换浏览器后仍可保留配置
-- 支持背景图服务端持久化
-- 支持图标上传、拖拽、复制和预览
-- 支持规则缓存、域名/IP/关键字规则查询、链路展示和兜底规则判断
-- 支持 prepend/append 自定义规则的新增、编辑、删除和拖拽排序
-- 自定义规则目标可选择策略组或具体节点，并自动过滤内部 `PASS-RULE`
-- 节点列表可查看协议、连接模式和 IPv6 状态，支持当前标签页一键测速
-- 支持后端中转控制器数据，公网访问面板时无需直接暴露控制器端口
-- 支持 Docker 一键部署，适合个人和局域网环境
-- 支持电脑 Docker 部署后导入 Clash Mi / Mihomo 节点 YAML，按后端独立保存检测配置，无需 SSH
+```yaml
+services:
+  bin-clashboard:
+    image: ghcr.io/tunecc/bin-clashboard:latest
+    container_name: bin-clashboard
+    restart: unless-stopped
+    ports:
+      - "2048:2048"
+    volumes:
+      - ./data:/app/data
+```
 
-## 功能预览
-
-### 策略穿透
-
-![策略穿透](readme/icon-management.png)
-
-策略穿透可以直接展开策略组内部的节点和子策略链路，便于快速查看当前命中策略、候选节点状态和最终出口。
-
-### 规则穿透
-
-![规则穿透](readme/strategy-penetration.png)
-
-规则穿透支持按域名、IP 和关键字查询规则命中结果，并展示规则来源、匹配类型、策略链路和最终节点，方便排查分流问题。
-
-### 图标管理
-
-![图标管理](readme/rule-penetration.png)
-
-图标管理支持自定义图标映射、上传、复制和删除，可分别为策略组、节点组和其他项目配置专属图标。
-
-## 一键安装
-
-安装前提：
-
-- 服务器已安装 Docker
-- 可以访问 `ghcr.io`
-- 需要对外开放你准备使用的面板端口
-
-默认安装目录：`/opt/bin-clashboard`
-
-默认数据目录：`/opt/bin-clashboard/data`
-
-默认端口：`2048`
+启动或更新：
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Fourgetu/Bin-ClashBoard/main/scripts/install.sh | bash
+docker compose pull
+docker compose up -d
 ```
 
-安装完成后访问：
+访问 `http://<服务器IP>:2048`，数据保存在部署目录的 `./data`（数据库为 `data/zashboard.sqlite`）。更新时保留 `./data` 即可无损升级。
 
-```bash
-http://<你的服务器IP>:2048
+### 可选：挂载 Clash Mi / Mihomo 数据目录
+
+节点检测需要读取客户端配置时，可将数据目录只读挂载到容器的 `/app/clashmi`：
+
+```yaml
+services:
+  bin-clashboard:
+    image: ghcr.io/tunecc/bin-clashboard:latest
+    container_name: bin-clashboard
+    restart: unless-stopped
+    ports:
+      - "2048:2048"
+    volumes:
+      - ./data:/app/data
+      - type: bind
+        source: /path/to/clashmi
+        target: /app/clashmi
+        read_only: true
+        bind:
+          create_host_path: false
 ```
 
-## 自定义端口部署
-
-例如部署到 `8080`：
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Fourgetu/Bin-ClashBoard/main/scripts/install.sh | bash -s -- 8080
-```
-
-## 无损升级
-
-升级会保留现有数据目录，不会删除你的配置、背景图和规则缓存。
-
-默认保留目录：
-
-```bash
-/opt/bin-clashboard/data
-```
-
-仍然建议你先在面板里执行一次“导出设置”，额外留一份配置备份，以防意外情况。
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Fourgetu/Bin-ClashBoard/main/scripts/update.sh | bash
-```
-
-如果你之前是通过一键脚本安装，并且没有手动改过 `/opt/bin-clashboard/compose.yaml` 和 `.env` 的结构，这个升级方式就是原位无损升级。
-
-## 彻底卸载
-
-卸载会删除：
-
-- 容器
-- 镜像
-- `/opt/bin-clashboard`
-- 本地数据目录
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Fourgetu/Bin-ClashBoard/main/scripts/uninstall.sh | bash
-```
-
-## Docker 安装
-
-电脑上使用 Docker Desktop 连接同机 Clash Mi，参见 [电脑 Docker + 桌面客户端](docs/desktop-docker.zh-CN.md)。`v2.06-5` 起推荐将 Clash Mi 数据目录只读挂载到 `/app/clashmi`，在后端设置连接一次后自动读取当前配置和订阅缓存，无需逐个导入 YAML。`v2.06-6` 起在客户端配置没有 `path` 时会按订阅地址的 MD5 自动命中 Clash Mi 桌面端的 `proxies/` 缓存。订阅更新后无需重复导入；手动导入保留为备用方式。
-
-安装前提：
-
-- 服务器已安装 Docker
-- 可以访问 `ghcr.io`
-- 需要对外开放你准备使用的面板端口
-
-默认端口：`2048`
-
-Linux / bash:
-
-```bash
-docker run -d \
-  --name bin-clashboard \
-  -p 2048:2048 \
-  -v ./data:/app/data \
-  --restart unless-stopped \
-  ghcr.io/fourgetu/bin-clashboard:latest
-```
-
-Windows PowerShell:
-
-```powershell
-docker run -d --name bin-clashboard -p 2048:2048 -v ${PWD}/data:/app/data --restart unless-stopped ghcr.io/fourgetu/bin-clashboard:latest
-```
-
-安装完成后访问：
-
-```bash
-http://<你的服务器IP>:2048
-```
-
-已发布镜像支持 `linux/amd64`、`linux/arm64` 和 `linux/arm/v7`。
-
-上面的 `--restart unless-stopped` 表示容器会在 Docker 服务重启后自动拉起，除非你手动停止它。
-
-## Docker 无损升级
-
-如果你是通过 `docker run -v ./data:/app/data` 这类挂载方式运行，升级镜像时会保留原有数据目录，属于无损升级。
-
-仍然建议先在面板里导出一次设置，额外备份配置数据后再升级。
-
-Linux / bash:
-
-```bash
-docker pull ghcr.io/fourgetu/bin-clashboard:latest
-
-docker stop bin-clashboard
-docker rm bin-clashboard
-
-docker run -d \
-  --name bin-clashboard \
-  -p 2048:2048 \
-  -v ./data:/app/data \
-  --restart unless-stopped \
-  ghcr.io/fourgetu/bin-clashboard:latest
-```
-
-Windows PowerShell:
-
-```powershell
-docker pull ghcr.io/fourgetu/bin-clashboard:latest
-docker stop bin-clashboard
-docker rm bin-clashboard
-docker run -d --name bin-clashboard -p 2048:2048 -v ${PWD}/data:/app/data --restart unless-stopped ghcr.io/fourgetu/bin-clashboard:latest
-```
-
-如果你之前使用了自定义端口、不同的容器名，或不同的数据目录挂载，请把上面的参数改成你当前正在使用的那一套。
-
-如果你只是通过一键脚本安装，优先使用上面的 `update.sh`，会更省事。
-
-健康检查：
-
-```bash
-http://127.0.0.1:2048/api/health
-```
-
-## 服务端持久化
-
-项目内置轻量 Node 服务，用于保存：
-
-- 设置
-- 背景图
-- 规则缓存
-
-默认数据库路径：
-
-```bash
-./data/zashboard.sqlite
-```
-
-可通过环境变量覆盖：
-
-```bash
-ZASHBOARD_DB_PATH
-```
-
-## 规则查询
-
-规则页支持按域名查询命中的规则来源，并展示实际策略链路。
-
-当前支持：
-
-- 文本规则源缓存
-- `.mrs` 域名规则集解析
-- 规则顺序排序
-- 兜底规则检测
-- 根据 YAML 中的 `interval` 自动更新缓存
-- 刷新规则时显示累计规则数量与手动停止
-
-规则源默认读取：
-
-```bash
-data/rule-source.yaml
-```
-
-也可通过环境变量覆盖：
-
-```bash
-ZASHBOARD_RULE_SOURCE_PATH
-```
-
-## 项目结构
-
-- `src/`：前端代码
-- `server/`：本地持久化与规则缓存后端
-- `data/`：运行时数据目录
-- `public/`：静态资源
-- `scripts/`：安装、升级、卸载脚本
-- `readme/`：README 展示图片
-
-## 授权
-
-本项目基于上游 `zashboard` 二次开发。上游使用 `MIT License`，因此你可以在保留原许可证声明的前提下继续修改、发布和分发。
-
-请保留仓库中的 [LICENSE](LICENSE) 文件。
-
-## 致谢
-
-- 上游项目：[zashboard](https://github.com/Zephyruso/zashboard)
-- Clash / Mihomo / sing-box 生态项目与规则集作者
-
-## Star History
-
-[![Star History Chart](https://api.star-history.com/svg?repos=Fourgetu/Bin-ClashBoard&type=Date)](https://www.star-history.com/#Fourgetu/Bin-ClashBoard&Date)
+修改 `source` 为实际的 Clash Mi / Mihomo 数据目录后重新执行 `docker compose up -d`。如果 GHCR 镜像包为私有，需要先在 GitHub Packages 将包设为 Public，或执行 `docker login ghcr.io` 后再拉取镜像。

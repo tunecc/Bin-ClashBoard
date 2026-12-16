@@ -73,6 +73,22 @@
         </select>
       </div>
       <div
+        v-if="isVisibleCustomCSS"
+        class="setting-item"
+      >
+        <div class="setting-item-label">
+          {{ $t('customCSS') }}
+        </div>
+        <button
+          class="btn btn-sm"
+          :class="customCSS && 'btn-primary'"
+          @click="customCSSModal = !customCSSModal"
+        >
+          <PencilSquareIcon class="h-4 w-4" />
+        </button>
+        <CustomCSS v-model="customCSSModal" />
+      </div>
+      <div
         v-if="isVisibleCustomBackgroundURL"
         class="setting-item"
       >
@@ -313,6 +329,7 @@ import {
   autoUpgrade,
   blurIntensity,
   customBackgroundURL,
+  customCSS,
   darkTheme,
   dashboardTransparent,
   defaultTheme,
@@ -324,20 +341,24 @@ import {
   AdjustmentsHorizontalIcon,
   ArrowPathIcon,
   ArrowUpTrayIcon,
+  PencilSquareIcon,
   PlusIcon,
 } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
 import { computed, ref, watch } from 'vue'
 import ImportSettings from '../common/ImportSettings.vue'
 import TextInput from '../common/TextInput.vue'
+import CustomCSS from './CustomCSS.vue'
 import CustomTheme from './CustomTheme.vue'
 import ThemeSelector from './ThemeSelector.vue'
 
 const customThemeModal = ref(false)
+const customCSSModal = ref(false)
 const k = GENERAL_ITEM_KEYS
 const isVisibleLanguage = useIsSettingVisible(k.language)
 const isVisibleFonts = useIsSettingVisible(k.fonts)
 const isVisibleEmoji = useIsSettingVisible(k.emoji)
+const isVisibleCustomCSS = useIsSettingVisible(k.customCSS)
 const isVisibleCustomBackgroundURL = useIsSettingVisible(k.customBackgroundURL)
 const isVisibleTransparent = useIsSettingVisible(k.transparent)
 const isVisibleBlurIntensity = useIsSettingVisible(k.blurIntensity)
@@ -360,6 +381,7 @@ const hasVisibleItems = computed(() => {
     isVisibleLanguage.value ||
     isVisibleFonts.value ||
     isVisibleEmoji.value ||
+    isVisibleCustomCSS.value ||
     isVisibleCustomBackgroundURL.value ||
     (customBackgroundURL.value && displayBgProperty.value && isVisibleTransparent.value) ||
     (customBackgroundURL.value && displayBgProperty.value && isVisibleBlurIntensity.value) ||

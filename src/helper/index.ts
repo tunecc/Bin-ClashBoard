@@ -3,6 +3,7 @@ import { showNotification } from '@/helper/notification'
 import { timeSaved } from '@/store/overview'
 import { hiddenGroupMap, proxyMap } from '@/store/proxies'
 import {
+  customCSS,
   customThemes,
   lowLatency,
   mediumLatency,
@@ -186,6 +187,25 @@ export const applyCustomThemes = () => {
     style.className = `custom-theme ${theme.name}`
     document.head.appendChild(style)
   })
+}
+
+export const applyCustomCSS = () => {
+  const styleId = 'custom-css'
+  const css = customCSS.value.trim()
+  let style = document.getElementById(styleId)
+
+  if (!css) {
+    style?.remove()
+    return
+  }
+
+  if (!style) {
+    style = document.createElement('style')
+    style.id = styleId
+    document.head.appendChild(style)
+  }
+
+  style.textContent = css
 }
 
 export const isHiddenGroup = (group: string) => {

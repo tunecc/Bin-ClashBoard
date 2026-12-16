@@ -153,7 +153,10 @@ watch(activeUuid, () => {
 // Setup 页本来就是管理后端的地方,不必再盖一层。
 const route = useRoute()
 const visible = computed(
-  () => failed.value && !showEditModal.value && route.name !== ROUTE_NAME.setup,
+  () =>
+    failed.value &&
+    !showEditModal.value &&
+    ![ROUTE_NAME.setup, ROUTE_NAME.login].includes(route.name as ROUTE_NAME),
 )
 
 const label = computed(() => (activeBackend.value ? getLabelFromBackend(activeBackend.value) : ''))

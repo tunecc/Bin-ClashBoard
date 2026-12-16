@@ -1,6 +1,12 @@
 import { disconnectAllAPI, disconnectByIdAPI } from '@/api'
 import { useCtrlsBar } from '@/composables/useCtrlsBar'
-import { ROUTE_NAME, SETTINGS_MENU_KEY, SORT_DIRECTION, SORT_TYPE } from '@/constant'
+import {
+  ROUTE_NAME,
+  SEARCH_HISTORY_LIMIT,
+  SETTINGS_MENU_KEY,
+  SORT_DIRECTION,
+  SORT_TYPE,
+} from '@/constant'
 import { useTooltip } from '@/helper/tooltip'
 import {
   connectionFilter,
@@ -12,7 +18,7 @@ import {
   quickFilterRegex,
   renderConnections,
 } from '@/store/connections'
-import { useConnectionCard } from '@/store/settings'
+import { connectionSearchHistory, useConnectionCard } from '@/store/settings'
 import {
   ArrowDownCircleIcon,
   ArrowUpCircleIcon,
@@ -159,6 +165,10 @@ export default defineComponent({
           placeholder={`${t('search')} | ${t('searchMultiple')}`}
           clearable={true}
           before-close={true}
+          menus={connectionSearchHistory.value}
+          menusDeleteable={true}
+          menuHistoryLimit={SEARCH_HISTORY_LIMIT}
+          onUpdate:menus={(val) => (connectionSearchHistory.value = val)}
           class={isLargeCtrlsBar.value ? 'w-32 max-w-80 flex-1' : 'w-full'}
         />
       )

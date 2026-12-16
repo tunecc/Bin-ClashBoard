@@ -1,6 +1,6 @@
 import { isSingBox } from '@/api'
 import { useCtrlsBar } from '@/composables/useCtrlsBar'
-import { LOG_LEVEL } from '@/constant'
+import { LOG_LEVEL, SEARCH_HISTORY_LIMIT } from '@/constant'
 import { useTooltip } from '@/helper/tooltip'
 import {
   initLogs,
@@ -24,8 +24,7 @@ import {
   XMarkIcon,
 } from '@heroicons/vue/24/outline'
 import dayjs from 'dayjs'
-import { debounce } from 'lodash'
-import { computed, defineComponent, ref, watch } from 'vue'
+import { computed, defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import DialogWrapper from '../common/DialogWrapper.vue'
 import TextInput from '../common/TextInput.vue'
@@ -36,25 +35,6 @@ export default defineComponent({
     const settingsModel = ref(false)
     const { isLargeCtrlsBar } = useCtrlsBar()
     const { showTip, updateTip } = useTooltip()
-    const insertLogSearchHistory = debounce((log: string) => {
-      if (!log) {
-        return
-      }
-
-      const idx = logSearchHistory.value.indexOf(log)
-
-      if (idx !== -1) {
-        logSearchHistory.value.splice(idx, 1)
-      }
-
-      logSearchHistory.value.unshift(log)
-      if (logSearchHistory.value.length > 5) {
-        logSearchHistory.value.pop()
-      }
-    }, 1500)
-
-    watch(logFilter, insertLogSearchHistory)
-
     const logLevels = computed(() => {
       if (isSingBox.value) {
         return Object.values(LOG_LEVEL)
@@ -157,6 +137,7 @@ export default defineComponent({
           clearable={true}
           menus={logSearchHistory.value}
           menusDeleteable={true}
+          menuHistoryLimit={SEARCH_HISTORY_LIMIT}
           onUpdate:menus={(val) => (logSearchHistory.value = val)}
         />
       )

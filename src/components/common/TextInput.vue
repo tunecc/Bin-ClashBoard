@@ -15,7 +15,9 @@
       :name="name || ''"
       :autocomplete="autocomplete || ''"
       @click="handlerSearchInputClick"
-      @input="(emits('input', inputValue || ''), hideTip())"
+      @blur="commitMenuHistory"
+      @keydown="handleInputKeydown"
+      @input="handleInput"
       @change="emits('change', inputValue || '')"
     />
     <div
@@ -53,9 +55,11 @@ const props = defineProps<{
   inputClass?: string
   menus?: string[]
   menusDeleteable?: boolean
+  menuHistoryLimit?: number
 }>()
 
 const inputValue = defineModel<string>()
+let hasPendingHistoryEntry = false
 const slots = useSlots()
 const hasSuffix = computed(() => Boolean(slots.suffix))
 const inputPaddingClass = computed(() => {
@@ -76,8 +80,37 @@ const clearIconClass = computed(() => {
   ]
 })
 
+const saveMenuHistory = (value: string) => {
+  const limit = props.menuHistoryLimit
+  const query = value.trim()
+  if (!limit || !query) return
+
+  const history = (props.menus ?? []).filter((item) => item.trim() !== query)
+  emits('update:menus', [query, ...history].slice(0, limit))
+}
+
+const commitMenuHistory = () => {
+  if (!hasPendingHistoryEntry) return
+
+  hasPendingHistoryEntry = false
+  saveMenuHistory(inputRef.value?.value ?? '')
+}
+
+const handleInput = () => {
+  if (props.menuHistoryLimit) hasPendingHistoryEntry = true
+  emits('input', inputValue.value || '')
+  hideTip()
+}
+
+const handleInputKeydown = (event: KeyboardEvent) => {
+  if (event.isComposing || event.keyCode === 229) return
+  if (event.key === 'Enter') commitMenuHistory()
+}
+
 const clearInput = () => {
+  hasPendingHistoryEntry = false
   inputValue.value = ''
+  hideTip()
 }
 
 const { showTip, hideTip } = useTooltip()
@@ -115,8 +148,10 @@ const handlerSearchInputClick = (e: Event) => {
                   {
                     class: 'flex-1 truncate',
                     onClick: () => {
+                      hasPendingHistoryEntry = false
                       inputValue.value = item
                       hideTip()
+                      saveMenuHistory(item)
                       inputRef.value?.focus()
                     },
                   },
@@ -128,6 +163,9 @@ const handlerSearchInputClick = (e: Event) => {
                     onClick: (e) => {
                       const target = e.target as HTMLElement
 
+                      if (item.trim() === inputRef.value?.value.trim()) {
+                        hasPendingHistoryEntry = false
+                      }
                       emits(
                         'update:menus',
                         props.menus.filter((menu) => menu !== item),

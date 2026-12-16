@@ -105,26 +105,62 @@ export const findScrollableParent = (el: HTMLElement | null): HTMLElement | null
   return parent ? findScrollableParent(parent) : null
 }
 
-export const getBackendFromUrl = () => {
-  const query = new URLSearchParams(
-    window.location.search || location.hash.match(/\?.*$/)?.[0]?.replace('?', ''),
+const getProtocolFromQuery = (query: URLSearchParams) => {
+  const protocol = query.get('protocol')
+
+  if (protocol === 'http' || protocol === 'https') {
+    return protocol
+  }
+  if (query.get('http')) {
+    return 'http'
+  }
+  if (query.get('https')) {
+    return 'https'
+  }
+
+  return window.location.protocol.replace(':', '')
+}
+
+const getUrlQuery = () => {
+  const query = new URLSearchParams(window.location.search)
+
+  new URLSearchParams(location.hash.match(/\?.*$/)?.[0]).forEach((value, key) =>
+    query.set(key, value),
   )
 
-  if (query.has('hostname')) {
-    return {
-      protocol: query.get('http')
-        ? 'http'
-        : query.get('https')
-          ? 'https'
-          : window.location.protocol.replace(':', ''),
-      secondaryPath: query.get('secondaryPath') || '',
-      host: query.get('hostname') as string,
-      port: query.get('port') as string,
-      password: query.get('secret') || '',
-      label: query.get('label') || '',
-      disableUpgradeCore:
-        query.get('disableUpgradeCore') === '1' || query.get('disableUpgradeCore') === 'core',
-    }
+  return query
+}
+
+const getBackendFromQuery = (
+  query: URLSearchParams,
+  host: string,
+  port: string,
+): Omit<Backend, 'uuid'> => ({
+  protocol: getProtocolFromQuery(query),
+  secondaryPath: query.get('secondaryPath') || '',
+  host,
+  port,
+  password: query.get('secret') || '',
+  label: query.get('label') || '',
+  disableUpgradeCore:
+    query.get('disableUpgradeCore') === '1' || query.get('disableUpgradeCore') === 'core',
+})
+
+export const getBackendFromUrl = () => {
+  const query = getUrlQuery()
+
+  if (!query.has('hostname')) return null
+
+  return getBackendFromQuery(query, query.get('hostname') as string, query.get('port') as string)
+}
+
+export const getOriginBackend = () => {
+  const { protocol, hostname, port } = window.location
+
+  if (protocol !== 'http:' && protocol !== 'https:') return null
+
+  return {
+    ...getBackendFromQuery(getUrlQuery(), hostname, port || (protocol === 'https:' ? '443' : '80')),
+    protocol: protocol.slice(0, -1),
   }
-  return null
 }

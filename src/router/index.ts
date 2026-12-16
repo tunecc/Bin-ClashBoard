@@ -140,7 +140,7 @@ router.beforeEach((to, from) => {
     !activeBackend.value &&
     ![ROUTE_NAME.setup, ROUTE_NAME.login].includes(to.name as ROUTE_NAME)
   ) {
-    return { name: ROUTE_NAME.setup }
+    return { name: ROUTE_NAME.setup, query: to.query }
   }
 })
 

@@ -246,7 +246,12 @@ import { useBackendReachability } from '@/composables/backendReachability'
 import { ROUTE_NAME } from '@/constant'
 import { describeProbeFailure } from '@/helper/connectivity'
 import { showNotification } from '@/helper/notification'
-import { getBackendFromUrl, getBackendProbeUrl, getLabelFromBackend } from '@/helper/utils'
+import {
+  getBackendFromUrl,
+  getBackendProbeUrl,
+  getLabelFromBackend,
+  getOriginBackend,
+} from '@/helper/utils'
 import router from '@/router'
 import { fetchServerApi } from '@/store/auth'
 import { activeUuid, addBackend, backendList, removeBackend } from '@/store/setup'
@@ -304,6 +309,8 @@ const isSubmitting = ref(false)
 
 const reachability = useBackendReachability(computed(() => form))
 const canSubmit = computed(() => reachability.status.value === 'online' && !isSubmitting.value)
+
+let detectController: AbortController | null = null
 
 const getBackendPayload = (backend: Partial<BackendForm>): BackendForm =>
   ((normalized) => ({
@@ -427,6 +434,8 @@ const handleSubmit = async (backendForm: Partial<BackendForm>, quiet = false) =>
   if (!protocol || !host || !port) return
   if (isSubmitting.value) return
 
+  detectController?.abort()
+
   if (
     window.location.protocol === 'https:' &&
     protocol === 'http' &&
@@ -463,12 +472,53 @@ const handleSubmit = async (backendForm: Partial<BackendForm>, quiet = false) =>
   }
 }
 
+const detectBackend = async (
+  candidates: BackendForm[],
+  signal: AbortSignal,
+): Promise<{ backend: BackendForm; ok: boolean } | null> => {
+  const probes = candidates.map((candidate) =>
+    probeBackend({ uuid: '', ...candidate }, 10000, signal),
+  )
+
+  for (const [index, probe] of probes.entries()) {
+    const result = await probe
+
+    if (result.ok || result.kind === 'unauthorized') {
+      return { backend: candidates[index], ok: result.ok }
+    }
+  }
+
+  return null
+}
+
+const autoDetect = async (candidates: BackendForm[]) => {
+  const controller = new AbortController()
+  const stopOnEdit = watch(form, () => controller.abort(), { deep: true })
+
+  detectController = controller
+
+  const detected = await detectBackend(candidates, controller.signal)
+
+  stopOnEdit()
+  if (controller.signal.aborted) return
+  controller.abort()
+
+  if (detected) {
+    Object.assign(form, detected.backend)
+  }
+  if (detected?.ok) await login(detected.backend)
+}
+
 const backend = getBackendFromUrl()
 
 if (backend) {
   handleSubmit(normalizeBackendForm(backend))
 } else if (backendList.value.length === 0) {
-  handleSubmit(form, true)
+  const originBackend = getOriginBackend()
+  const defaultForm = createDefaultBackendForm()
+  const candidates = [...(originBackend ? [normalizeBackendForm(originBackend)] : []), defaultForm]
+
+  autoDetect(candidates)
 }
 </script>
 

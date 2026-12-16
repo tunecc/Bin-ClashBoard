@@ -21,6 +21,7 @@ import {
   TEST_URL,
   type THEME,
 } from '@/constant'
+import { migrateProxyCardMinWidth } from '@/helper/proxyLayout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
 import { useStorage } from '@vueuse/core'
@@ -210,8 +211,23 @@ export const proxyCardSize = useStorage<PROXY_CARD_SIZE>(
 )
 export const minProxyCardWidth = useStorage<number>(
   'config/min-proxy-card-width',
-  getMinCardWidth(proxyCardSize.value),
+  getMinCardWidth(),
 )
+
+const PROXY_CARD_MIN_WIDTH_MIGRATION_KEY = 'config/min-proxy-card-width-v2'
+if (
+  typeof localStorage !== 'undefined' &&
+  localStorage.getItem(PROXY_CARD_MIN_WIDTH_MIGRATION_KEY) === null
+) {
+  const migratedWidth = migrateProxyCardMinWidth(
+    localStorage.getItem('config/min-proxy-card-width'),
+    false,
+  )
+  if (migratedWidth !== null) {
+    minProxyCardWidth.value = migratedWidth
+  }
+  localStorage.setItem(PROXY_CARD_MIN_WIDTH_MIGRATION_KEY, 'true')
+}
 export const manageHiddenGroup = useStorage('config/manage-hidden-group-mode', false)
 export const keyboardShortcuts = useStorage<Record<string, string>>('config/keyboard-shortcuts', {})
 

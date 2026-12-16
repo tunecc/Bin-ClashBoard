@@ -61,7 +61,6 @@ import {
   providerProxyCategoryEnabledMap,
   providerProxyCategoryFeatureEnabled,
   providerProxyCategoryWildcardMap,
-  proxyCardSize,
   proxySortType,
   twoColumnProxyGroup,
   useSmartGroupSort,
@@ -787,7 +786,7 @@ export default defineComponent({
     }
 
     const handlerResetProxyCardWidth = () => {
-      minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
+      minProxyCardWidth.value = getMinCardWidth()
     }
 
     const tabsWithNumbers = computed(() => {

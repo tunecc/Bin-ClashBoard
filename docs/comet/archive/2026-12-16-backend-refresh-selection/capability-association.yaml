@@ -1,0 +1,78 @@
+schema: comet.capability-association.v1
+status: suggested
+workflow: native
+capability: backend-persistence
+current_spec: docs/comet/specs/backend-persistence/spec.md
+current_hash: 519e9cc207c81eee1773e839fef2ea51ccda16e9052b04f662683fc0b103abbc
+confidence: high
+query:
+  还有一个我说过的问题,我们的后端连接了两个的话,切换为正确的了,刷新后还是自动回到了第一个不可用的
+  /Users/tune/Develop/zashboard/zashboard 这个处理过没有,你还不去学习？
+reason: 当前总 Spec 已命中，并找到 1 个历史来源；已核对当前能力文件，匹配 2 个查询词（high）
+historical_sources:
+  - docs/comet/archive/2026-12-16-proxy-resize-backend-memory/specs/backend-persistence/spec.md
+evidence:
+  - source: docs/comet/specs/backend-persistence/spec.md
+    kind: native-spec
+    title: 后端选择持久化
+    snippet: >
+      # 后端选择持久化
+
+
+      ## 记住上次后端
+
+
+      - 用户选择的后端 `setup/active-uuid` 在关闭页面/浏览器后重新打开时保持有效，并同步写入服务端快照。
+
+      - 本地 `setup/active-uuid`
+      在后端列表中存在时优先保留；若本地缺失或无效，使用服务端快照中有效的值；两者都无效时回退到列表第一个后端。
+
+      - 合并后的有效选择与远端快照不一致时写回远端。
+
+
+      ## 选择更新语义
+
+
+      - 401 未授权处理与打开“新增后端”表单不擦除已记住的当前后端。
+
+      - 删除当前激活后端时切换到剩余列表的第一个后端；没有剩余后端时清空。
+
+      - 主动切换后端、成功新增后端、删除当前后端时更新或回退选择。
+
+
+      ## 验收
+
+
+      - 对应 brief 验收项：A4、A5、A6、A7、A8。
+  - source: docs/comet/archive/2026-12-16-proxy-resize-backend-memory/specs/backend-persistence/spec.md
+    kind: native-archive
+    title: 后端选择持久化
+    snippet: >
+      # 后端选择持久化
+
+
+      ## 记住上次后端
+
+
+      - 用户选择的后端 `setup/active-uuid` 在关闭页面/浏览器后重新打开时保持有效，并同步写入服务端快照。
+
+      - 本地 `setup/active-uuid`
+      在后端列表中存在时优先保留；若本地缺失或无效，使用服务端快照中有效的值；两者都无效时回退到列表第一个后端。
+
+      - 合并后的有效选择与远端快照不一致时写回远端。
+
+
+      ## 选择更新语义
+
+
+      - 401 未授权处理与打开“新增后端”表单不擦除已记住的当前后端。
+
+      - 删除当前激活后端时切换到剩余列表的第一个后端；没有剩余后端时清空。
+
+      - 主动切换后端、成功新增后端、删除当前后端时更新或回退选择。
+
+
+      ## 验收
+
+
+      - 对应 brief 验收项：A4、A5、A6、A7、A8。

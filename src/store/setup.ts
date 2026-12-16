@@ -5,8 +5,12 @@ import { v4 as uuid } from 'uuid'
 import { computed } from 'vue'
 import { sourceIPLabelList } from './settings'
 
-export const backendList = useStorage<Backend[]>('setup/api-list', [])
-export const activeUuid = useStorage<string>('setup/active-uuid', '')
+export const backendList = useStorage<Backend[]>('setup/api-list', [], undefined, {
+  writeDefaults: false,
+})
+export const activeUuid = useStorage<string>('setup/active-uuid', '', undefined, {
+  writeDefaults: false,
+})
 export const activeBackend = computed(() =>
   backendList.value.find((backend) => backend.uuid === activeUuid.value),
 )
@@ -59,7 +63,12 @@ export const updateBackend = (uuid: string, backend: Omit<Backend, 'uuid'>) => {
 }
 
 export const removeBackend = (uuid: string) => {
+  const wasActive = activeUuid.value === uuid
   backendList.value = backendList.value.filter((end) => end.uuid !== uuid)
+
+  if (wasActive) {
+    activeUuid.value = backendList.value[0]?.uuid ?? ''
+  }
   sourceIPLabelList.value.forEach((label) => {
     if (label.scope && label.scope.includes(uuid)) {
       label.scope = label.scope.filter((scope) => scope !== uuid)

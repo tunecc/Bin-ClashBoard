@@ -1,0 +1,15 @@
+schema: comet.capability-association.v1
+status: explicit
+workflow: native
+capability: backend-persistence
+current_spec: docs/comet/specs/backend-persistence/spec.md
+current_hash: de6749d76b8854698854fe1337e09b29cdff6bc86e36cc4e0dd0ff8b42b67c43
+confidence: high
+query:
+  恢复为：远端列表权威；本地有效 active 优先；保持立即同步（减少同步窗口）；保持 probeBackend 初始化顺序修复；撤销
+  /api/storage 的 no-store。还有什么要撤销的哦,先说说,我们一并弄了。
+reason: 用户显式指定能力，已直接核对当前总 Spec 路径。
+historical_sources: []
+evidence:
+  - source: docs/comet/specs/backend-persistence/spec.md
+    kind: native-spec

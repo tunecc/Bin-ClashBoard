@@ -1,4 +1,4 @@
-import { MIN_PROXY_CARD_WIDTH, PROXY_CARD_SIZE } from '@/constant'
+import { MIN_PROXY_CARD_WIDTH } from '@/constant'
 import { getManagedStorageSnapshot } from '@/helper/persistentStorage'
 import type { Backend } from '@/types'
 import { useMediaQuery } from '@vueuse/core'
@@ -64,9 +64,7 @@ export const getLabelFromBackend = (end: Omit<Backend, 'uuid'>) => {
   return end.label || getHostFromBackend(end)
 }
 
-export const getMinCardWidth = (size: PROXY_CARD_SIZE) => {
-  return size === PROXY_CARD_SIZE.LARGE ? MIN_PROXY_CARD_WIDTH.LARGE : MIN_PROXY_CARD_WIDTH.SMALL
-}
+export const getMinCardWidth = () => MIN_PROXY_CARD_WIDTH
 
 export const SCROLLABLE_PARENT_CLASS = 'scrollable-parent'
 

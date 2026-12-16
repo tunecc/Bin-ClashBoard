@@ -22,19 +22,28 @@
               :key="idx"
               class="app-page-gap flex flex-1 flex-col"
             >
-              <template
-                v-for="item in filterContent(proxyRenderItems, idx)"
-                :key="item.key"
-              >
-                <ProxyGroupUnit
-                  v-if="item.type === 'nodeBlock'"
-                  :names="item.names"
-                />
-                <component
-                  v-else
-                  :is="renderComponent"
+              <template v-if="isMobileProxyLayout">
+                <ProxyGroupForMobile
+                  v-for="item in filterContent(mobileProxyItems, idx)"
+                  :key="item.key"
                   :name="item.name"
                 />
+              </template>
+              <template v-else>
+                <template
+                  v-for="item in filterContent(proxyRenderItems, idx)"
+                  :key="item.key"
+                >
+                  <ProxyGroupUnit
+                    v-if="item.type === 'nodeBlock'"
+                    :names="item.names"
+                  />
+                  <component
+                    v-else
+                    :is="renderComponent"
+                    :name="item.name"
+                  />
+                </template>
               </template>
             </div>
           </div>
@@ -101,6 +110,7 @@ import {
   renderGroups,
 } from '@/composables/proxies'
 import { PROXY_TAB_TYPE } from '@/constant'
+import { buildMobileProxyRenderItems } from '@/helper/proxyLayout'
 import { isMiddleScreen } from '@/helper/utils'
 import {
   fetchProxies,
@@ -310,6 +320,14 @@ const displayTwoColumns = computed(() => {
   }
 
   return twoColumnProxyGroup.value && renderGroups.value.length > 1
+})
+
+const isMobileProxyLayout = computed(() => {
+  return isMiddleScreen.value && displayTwoColumns.value
+})
+
+const mobileProxyItems = computed(() => {
+  return buildMobileProxyRenderItems(proxyRenderItems.value)
 })
 
 const filterContent: <T>(all: T[], target: number) => T[] = (all, target) => {

@@ -68,7 +68,6 @@ axios.interceptors.response.use(
 
     if (responseStatus === 401 && activeUuid.value) {
       const currentBackendUuid = activeUuid.value
-      activeUuid.value = null
       router.push({
         name: ROUTE_NAME.setup,
         query: { editBackend: currentBackendUuid },
@@ -92,6 +91,90 @@ axios.interceptors.response.use(
     return error
   },
 )
+
+// 连通性探测。打的就是面板实际在用的那条 API(/version),所以它通了就是真通了。
+// 失败时区分「密码不对 / 端点不对 / 超时 / 不透明网络错误」四类,由 helper/connectivity
+// 的 describeProbeFailure 翻译成给用户看的一句话。
+export const probeBackend = async (
+  backend: Backend,
+  timeout: number = 10000,
+  signal?: AbortSignal,
+): Promise<ProbeResult> => {
+  const controller = new AbortController()
+  const timeoutId = setTimeout(() => controller.abort(), timeout)
+  const onAbort = () => controller.abort()
+
+  if (signal?.aborted) {
+    controller.abort()
+  } else {
+    signal?.addEventListener('abort', onAbort, { once: true })
+  }
+
+  const startAt = Date.now()
+  const latency = () => Date.now() - startAt
+
+  try {
+    const headers: Record<string, string> = {}
+    let url = `${getUrlFromBackend(backend)}/version`
+
+    if (shouldUseServerProxy(backend)) {
+      url = '/api/controller/version'
+      headers['x-zashboard-target-base'] = getUrlFromBackend(backend)
+      headers['x-zashboard-target-secret'] = backend.password || ''
+    } else {
+      headers['Authorization'] = `Bearer ${backend.password}`
+    }
+
+    const res = await fetchServerApi(url, {
+      method: 'GET',
+      headers,
+      signal: controller.signal,
+    })
+
+    if (res.ok) {
+      const data = await res.json().catch((error) => {
+        if (controller.signal.aborted) throw error
+        return null
+      })
+
+      if (typeof data?.version === 'string' && data.version.length > 0) {
+        return { ok: true, latency: latency(), version: data.version }
+      }
+
+      return {
+        ok: false,
+        latency: latency(),
+        kind: 'http',
+        status: res.status,
+        message: 'Invalid Clash API version response',
+      }
+    }
+
+    const status = res.status
+    // 同源服务端代理在上游不可达时返回 502/503/504,归入网络不可达而非端点错误
+    const kind: ProbeFailureKind =
+      status === 401 ? 'unauthorized' : [502, 503, 504].includes(status) ? 'network' : 'http'
+
+    return {
+      ok: false,
+      latency: latency(),
+      kind,
+      status,
+      message: `HTTP ${status}`,
+    }
+  } catch (e) {
+    // 外部取消(切走了 / 组件卸载)不是失败,但调用方已经不看结果了,归入超时即可。
+    return {
+      ok: false,
+      latency: latency(),
+      kind: controller.signal.aborted ? 'timeout' : 'network',
+      message: e instanceof Error ? e.message : String(e),
+    }
+  } finally {
+    clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', onAbort)
+  }
+}
 
 export const version = ref()
 export const isCoreUpdateAvailable = ref(false)
@@ -382,90 +465,6 @@ export const fetchMemoryAPI = <T>() => {
 
 export const fetchTrafficAPI = <T>() => {
   return createWebSocket<T>('traffic')
-}
-
-// 连通性探测。打的就是面板实际在用的那条 API(/version),所以它通了就是真通了。
-// 失败时区分「密码不对 / 端点不对 / 超时 / 不透明网络错误」四类,由 helper/connectivity
-// 的 describeProbeFailure 翻译成给用户看的一句话。
-export const probeBackend = async (
-  backend: Backend,
-  timeout: number = 10000,
-  signal?: AbortSignal,
-): Promise<ProbeResult> => {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), timeout)
-  const onAbort = () => controller.abort()
-
-  if (signal?.aborted) {
-    controller.abort()
-  } else {
-    signal?.addEventListener('abort', onAbort, { once: true })
-  }
-
-  const startAt = Date.now()
-  const latency = () => Date.now() - startAt
-
-  try {
-    const headers: Record<string, string> = {}
-    let url = `${getUrlFromBackend(backend)}/version`
-
-    if (shouldUseServerProxy(backend)) {
-      url = '/api/controller/version'
-      headers['x-zashboard-target-base'] = getUrlFromBackend(backend)
-      headers['x-zashboard-target-secret'] = backend.password || ''
-    } else {
-      headers['Authorization'] = `Bearer ${backend.password}`
-    }
-
-    const res = await fetchServerApi(url, {
-      method: 'GET',
-      headers,
-      signal: controller.signal,
-    })
-
-    if (res.ok) {
-      const data = await res.json().catch((error) => {
-        if (controller.signal.aborted) throw error
-        return null
-      })
-
-      if (typeof data?.version === 'string' && data.version.length > 0) {
-        return { ok: true, latency: latency(), version: data.version }
-      }
-
-      return {
-        ok: false,
-        latency: latency(),
-        kind: 'http',
-        status: res.status,
-        message: 'Invalid Clash API version response',
-      }
-    }
-
-    const status = res.status
-    // 同源服务端代理在上游不可达时返回 502/503/504,归入网络不可达而非端点错误
-    const kind: ProbeFailureKind =
-      status === 401 ? 'unauthorized' : [502, 503, 504].includes(status) ? 'network' : 'http'
-
-    return {
-      ok: false,
-      latency: latency(),
-      kind,
-      status,
-      message: `HTTP ${status}`,
-    }
-  } catch (e) {
-    // 外部取消(切走了 / 组件卸载)不是失败,但调用方已经不看结果了,归入超时即可。
-    return {
-      ok: false,
-      latency: latency(),
-      kind: controller.signal.aborted ? 'timeout' : 'network',
-      message: e instanceof Error ? e.message : String(e),
-    }
-  } finally {
-    clearTimeout(timeoutId)
-    signal?.removeEventListener('abort', onAbort)
-  }
 }
 
 export const isBackendAvailable = async (backend: Backend, timeout: number = 10000) => {

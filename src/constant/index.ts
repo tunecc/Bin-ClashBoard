@@ -171,10 +171,7 @@ export enum PROXY_CARD_SIZE {
   LARGE = 'large',
 }
 
-export enum MIN_PROXY_CARD_WIDTH {
-  SMALL = 130,
-  LARGE = 145,
-}
+export const MIN_PROXY_CARD_WIDTH = 130
 
 export enum PROXY_CHAIN_DIRECTION {
   NORMAL = 'normal',

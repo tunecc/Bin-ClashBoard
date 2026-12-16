@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { PROXY_TAB_TYPE } from '@/constant'
+import { useCalculateMaxProxies } from '@/composables/proxiesScroll'
+import { PROXY_CARD_SIZE, PROXY_TAB_TYPE } from '@/constant'
 import {
   buildProxyCategoryGroups,
   getProxyCategoryCollapseKey,
@@ -7,18 +8,19 @@ import {
   isProxyCategoryEnabled,
   sortProxyCategoryGroups,
 } from '@/helper/proxyCategory'
-import { useCalculateMaxProxies } from '@/composables/proxiesScroll'
+import { getProxyGridColumns } from '@/helper/proxyLayout'
+import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
+import { handlerProxySelect, proxiesTabShow, proxyNodesLatencyTest } from '@/store/proxies'
 import {
-  handlerProxySelect,
-  proxiesTabShow,
-  proxyNodesLatencyTest,
-} from '@/store/proxies'
-import {
+  minProxyCardWidth,
   providerProxyCategoryCollapseMap,
   providerProxyCategoryOrderMap,
+  proxyCardSize,
 } from '@/store/settings'
 import { Bars3Icon } from '@heroicons/vue/24/outline'
-import { computed, ref } from 'vue'
+import { useVirtualizer } from '@tanstack/vue-virtual'
+import { useElementSize, useResizeObserver } from '@vueuse/core'
+import { computed, nextTick, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Draggable from 'vuedraggable'
 import LatencyTag from './LatencyTag.vue'
@@ -126,6 +128,95 @@ const selectProxy = (nodeName: string) => {
   emit('select', nodeName)
   handlerProxySelect(props.name, nodeName)
 }
+
+const GAP = 8
+
+const rootRef = ref<HTMLElement | null>(null)
+const scrollEl = ref<HTMLElement | null>(null)
+const scrollMargin = ref(0)
+const { width } = useElementSize(rootRef)
+
+const columns = computed(() => getProxyGridColumns(width.value, minProxyCardWidth.value, GAP))
+const rowCount = computed(() => Math.ceil(proxies.value.length / columns.value))
+const estimatedCardHeight = computed(() =>
+  proxyCardSize.value === PROXY_CARD_SIZE.SMALL ? 48 : 60,
+)
+
+const estimateRowHeight = (rowIndex: number) =>
+  rowIndex === rowCount.value - 1 ? estimatedCardHeight.value : estimatedCardHeight.value + GAP
+
+const measureRowHeight = (element: Element, entry: ResizeObserverEntry | undefined) => {
+  const box = entry?.borderBoxSize?.[0]
+
+  return box ? Math.round(box.blockSize) : (element as HTMLElement).offsetHeight
+}
+
+const rowVirtualizer = useVirtualizer(
+  computed(() => ({
+    count: rowCount.value,
+    getScrollElement: () => scrollEl.value,
+    estimateSize: estimateRowHeight,
+    measureElement: measureRowHeight,
+    scrollMargin: scrollMargin.value,
+    overscan: 3,
+  })),
+)
+
+const virtualRows = computed(() => rowVirtualizer.value.getVirtualItems())
+const totalSize = computed(() => rowVirtualizer.value.getTotalSize())
+const topSpacer = computed(() => {
+  const first = virtualRows.value[0]
+
+  return first ? first.start - scrollMargin.value : 0
+})
+const bottomSpacer = computed(() => {
+  const last = virtualRows.value[virtualRows.value.length - 1]
+
+  return Math.max(0, totalSize.value - (last ? last.end - scrollMargin.value : 0))
+})
+
+const rowNodes = (rowIndex: number) =>
+  proxies.value.slice(rowIndex * columns.value, (rowIndex + 1) * columns.value)
+
+const measuredRows = new WeakSet<Element>()
+const measureRow = (el: Element | null) => {
+  if (!el || measuredRows.has(el)) return
+
+  measuredRows.add(el)
+  nextTick(() => {
+    if (el.isConnected) {
+      rowVirtualizer.value.measureElement(el)
+    }
+  })
+}
+
+const offsetInScroller = (el: HTMLElement, scroller: HTMLElement) =>
+  el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+
+const syncScrollMargin = () => {
+  const root = rootRef.value
+  const scroller = scrollEl.value
+
+  if (!root || !scroller) return
+
+  scrollMargin.value = offsetInScroller(root, scroller)
+}
+
+watch(
+  rootRef,
+  (root) => {
+    if (!root) {
+      scrollEl.value = null
+      return
+    }
+
+    scrollEl.value = root.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null
+    nextTick(syncScrollMargin)
+  },
+  { immediate: true, flush: 'post' },
+)
+
+useResizeObserver(scrollEl, syncScrollMargin)
 </script>
 
 <template>
@@ -189,16 +280,36 @@ const selectProxy = (nodeName: string) => {
       </template>
     </Draggable>
   </div>
-  <ProxyNodeGrid v-else>
-    <ProxyNodeCard
-      v-for="node in proxies"
-      :key="node"
-      :name="node"
-      :group-name="name"
-      :active="node === now"
-      @click.stop="selectProxy(node)"
-    />
-  </ProxyNodeGrid>
+  <div
+    v-else
+    class="min-w-0"
+  >
+    <div
+      ref="rootRef"
+      class="min-w-0"
+    >
+      <div :style="{ height: `${topSpacer}px` }" />
+      <div
+        v-for="row in virtualRows"
+        :key="row.key.toString()"
+        :data-index="row.index"
+        :ref="(el) => measureRow(el as Element | null)"
+        class="grid min-w-0 gap-2"
+        :class="row.index < rowCount - 1 && 'pb-2'"
+        :style="{ gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }"
+      >
+        <ProxyNodeCard
+          v-for="node in rowNodes(row.index)"
+          :key="node"
+          :name="node"
+          :group-name="name"
+          :active="node === now"
+          @click.stop="selectProxy(node)"
+        />
+      </div>
+      <div :style="{ height: `${bottomSpacer}px` }" />
+    </div>
+  </div>
 </template>
 
 <style scoped>

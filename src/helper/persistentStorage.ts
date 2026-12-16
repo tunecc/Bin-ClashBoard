@@ -1,21 +1,32 @@
 import { fetchServerApi, serverAccessPasswordEnabled, serverAuthenticated } from '@/store/auth'
+import {
+  ACTIVE_UUID_KEY,
+  BACKEND_LIST_KEY,
+  LEGACY_ACCESS_AUTH_KEY,
+  shouldUseStorageKeepalive,
+  stabilizeManagedStorageSnapshot,
+  type StorageSnapshot,
+} from './storageSnapshot'
+
+export { stabilizeManagedStorageSnapshot }
 
 const STORAGE_PREFIXES = ['config/', 'setup/']
 const STORAGE_API_URL = '/api/storage'
 const SYNC_DELAY_MS = 400
-const BACKEND_LIST_KEY = 'setup/api-list'
-const ACTIVE_UUID_KEY = 'setup/active-uuid'
-const LEGACY_ACCESS_AUTH_KEY = 'config/access-password-authenticated'
 
 let syncTimer: number | undefined
+let syncingImmediate = false
+let pendingImmediateSync = false
 let patchInstalled = false
+
+const IMMEDIATE_SYNC_KEYS = new Set([BACKEND_LIST_KEY, ACTIVE_UUID_KEY])
 
 const isManagedKey = (key: string) => {
   return STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))
 }
 
-const readLocalSnapshot = () => {
-  const snapshot: Record<string, string> = {}
+const readLocalSnapshot = (): StorageSnapshot => {
+  const snapshot: StorageSnapshot = {}
 
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index)
@@ -54,65 +65,7 @@ export const normalizeManagedStorageSnapshot = (snapshot: Record<string, unknown
   return normalized
 }
 
-const parseBackendList = (value?: string) => {
-  if (!value) {
-    return []
-  }
-
-  try {
-    const parsed = JSON.parse(value)
-
-    if (!Array.isArray(parsed)) {
-      return []
-    }
-
-    return parsed.filter(
-      (item) =>
-        item &&
-        typeof item === 'object' &&
-        typeof item.uuid === 'string' &&
-        item.uuid.length > 0,
-    ) as { uuid: string }[]
-  } catch {
-    return []
-  }
-}
-
-export const stabilizeManagedStorageSnapshot = (
-  snapshot: Record<string, string>,
-  fallbackSnapshot: Record<string, string> = {},
-) => {
-  const stabilized = { ...snapshot }
-  delete stabilized[LEGACY_ACCESS_AUTH_KEY]
-  const importedBackendList = parseBackendList(stabilized[BACKEND_LIST_KEY])
-  const fallbackBackendList = parseBackendList(fallbackSnapshot[BACKEND_LIST_KEY])
-
-  if (importedBackendList.length === 0 && fallbackBackendList.length > 0) {
-    stabilized[BACKEND_LIST_KEY] = fallbackSnapshot[BACKEND_LIST_KEY]
-
-    if (fallbackSnapshot[ACTIVE_UUID_KEY]) {
-      stabilized[ACTIVE_UUID_KEY] = fallbackSnapshot[ACTIVE_UUID_KEY]
-    }
-
-    return stabilized
-  }
-
-  if (importedBackendList.length === 0) {
-    delete stabilized[ACTIVE_UUID_KEY]
-    return stabilized
-  }
-
-  const activeUuid = stabilized[ACTIVE_UUID_KEY]
-  const hasActiveUuid = importedBackendList.some((backend) => backend.uuid === activeUuid)
-
-  if (!hasActiveUuid) {
-    stabilized[ACTIVE_UUID_KEY] = importedBackendList[0].uuid
-  }
-
-  return stabilized
-}
-
-const replaceLocalSnapshot = (snapshot: Record<string, string>) => {
+const replaceLocalSnapshot = (snapshot: StorageSnapshot) => {
   Object.keys(readLocalSnapshot()).forEach((key) => {
     if (!(key in snapshot)) {
       localStorage.removeItem(key)
@@ -126,7 +79,7 @@ const replaceLocalSnapshot = (snapshot: Record<string, string>) => {
   localStorage.removeItem(LEGACY_ACCESS_AUTH_KEY)
 }
 
-export const applyManagedStorageSnapshot = (snapshot: Record<string, string>) => {
+export const applyManagedStorageSnapshot = (snapshot: StorageSnapshot) => {
   replaceLocalSnapshot(snapshot)
 }
 
@@ -149,18 +102,20 @@ const fetchRemoteSnapshot = async () => {
 }
 
 const saveRemoteSnapshot = async (
-  snapshot: Record<string, string>,
+  snapshot: StorageSnapshot,
   options: {
     keepalive?: boolean
   } = {},
 ) => {
+  const body = JSON.stringify({ entries: snapshot })
+  const keepalive = Boolean(options.keepalive) && shouldUseStorageKeepalive(body)
   const response = await fetchServerApi(STORAGE_API_URL, {
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ entries: snapshot }),
-    keepalive: options.keepalive ?? false,
+    body,
+    keepalive,
   })
 
   if (!response.ok) {
@@ -177,6 +132,28 @@ const flushSnapshot = async () => {
   await saveRemoteSnapshot(readLocalSnapshot())
 }
 
+const flushImmediateSnapshot = async () => {
+  if (syncTimer) {
+    window.clearTimeout(syncTimer)
+    syncTimer = undefined
+  }
+
+  if (syncingImmediate) {
+    pendingImmediateSync = true
+    return
+  }
+
+  syncingImmediate = true
+  try {
+    do {
+      pendingImmediateSync = false
+      await saveRemoteSnapshot(readLocalSnapshot(), { keepalive: true })
+    } while (pendingImmediateSync)
+  } finally {
+    syncingImmediate = false
+  }
+}
+
 const scheduleSync = () => {
   if (syncTimer) {
     window.clearTimeout(syncTimer)
@@ -187,6 +164,19 @@ const scheduleSync = () => {
       console.warn('Failed to sync persisted storage', error)
     })
   }, SYNC_DELAY_MS)
+}
+
+const syncKeyChange = (key: string) => {
+  if (!isManagedKey(key)) return
+
+  if (IMMEDIATE_SYNC_KEYS.has(key)) {
+    void flushImmediateSnapshot().catch((error) => {
+      console.warn('Failed to sync persisted storage', error)
+    })
+    return
+  }
+
+  scheduleSync()
 }
 
 const installStoragePatch = () => {
@@ -200,18 +190,12 @@ const installStoragePatch = () => {
 
   localStorage.setItem = ((key: string, value: string) => {
     nativeSetItem(key, value)
-
-    if (isManagedKey(key)) {
-      scheduleSync()
-    }
+    syncKeyChange(key)
   }) as typeof localStorage.setItem
 
   localStorage.removeItem = ((key: string) => {
     nativeRemoveItem(key)
-
-    if (isManagedKey(key)) {
-      scheduleSync()
-    }
+    syncKeyChange(key)
   }) as typeof localStorage.removeItem
 
   localStorage.clear = (() => {

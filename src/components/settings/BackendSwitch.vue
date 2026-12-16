@@ -66,7 +66,6 @@ const showEditModal = ref(false)
 const { t } = useI18n()
 
 const addBackend = () => {
-  activeUuid.value = null
   router.push({ name: ROUTE_NAME.setup })
 }
 

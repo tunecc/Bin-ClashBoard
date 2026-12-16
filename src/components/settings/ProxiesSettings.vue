@@ -384,7 +384,7 @@ const independentLatencyTestTip = (e: Event) => {
 }
 
 const handlerProxyCardSizeChange = () => {
-  minProxyCardWidth.value = getMinCardWidth(proxyCardSize.value)
+  minProxyCardWidth.value = getMinCardWidth()
 }
 
 const disabledProxyGroupIconSettingClass = computed(() => {

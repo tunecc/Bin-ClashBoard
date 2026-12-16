@@ -1,0 +1,2756 @@
+# comet-execution: managed-run
+schema: comet.native.v4
+name: proxy-resize-backend-memory
+language: zh-CN
+phase: archive
+status: done
+state_version: 8
+brief: brief.md
+document_constraints_version: 3
+spec_changes:
+  - capability: backend-persistence
+    operation: create
+    source: specs/backend-persistence/spec.md
+  - capability: proxy-layout
+    operation: create
+    source: specs/proxy-layout/spec.md
+workspace:
+  isolation: worktree
+  change_branch: comet/proxy-resize-backend-memory
+  target_branch: main
+  finish: null
+loop:
+  stage: done
+  goal_cycle: 1
+  iteration: 1
+  attempt: 1
+  retry_epoch: 0
+  failed_iteration_count: 0
+  no_progress_count: 0
+  execution_failure_count: 0
+  previous_unresolved_ids: []
+  next_action: null
+acceptance:
+  - id: A1
+    source: brief.md
+    text:
+      A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到
+      `>768px` 后恢复桌面代理组卡片与节点网格。
+    result: passed
+    reason:
+      text: CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px
+        恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。
+      truncated: false
+  - id: A2
+    source: brief.md
+    text: A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal`
+      平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画
+      reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。
+    result: passed
+    reason:
+      text: 点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无
+        reflow；点击遮罩或面板均可收起并卸载面板。
+      truncated: false
+  - id: A3
+    source: brief.md
+    text:
+      A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan
+      节点；已展开内容不会收起或卸载，缩放过程保持流畅。
+    result: passed
+    reason:
+      text:
+        180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复
+        1400px 仍挂载并回到 3 列。
+      truncated: false
+  - id: A4
+    source: brief.md
+    text: A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。
+    result: passed
+    reason:
+      text: 本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。
+      truncated: false
+  - id: A5
+    source: brief.md
+    text: A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失
+      `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。
+    result: passed
+    reason:
+      text: 本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。
+      truncated: false
+  - id: A6
+    source: brief.md
+    text: A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。
+    result: passed
+    reason:
+      text: 本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。
+      truncated: false
+  - id: A7
+    source: brief.md
+    text: A7：当前后端返回 401 或用户点击“新增后端”进入 Setup
+      页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。
+    result: passed
+    reason:
+      text:
+        新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP
+        与代码审查确认。
+      truncated: false
+  - id: A8
+    source: brief.md
+    text:
+      A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript
+      类型检查与构建通过。
+    result: passed
+    reason:
+      text: node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。
+      truncated: false
+builder_handoff:
+  candidate_id: proxy-resize-backend-memory:3
+  identity_provider: skill-coordinated
+  builder_execution_ref: f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  summary:
+    text:
+      实现已完成：1) 移动端所有代理分组（含节点组）统一使用 ProxyGroupForMobile 移动卡片，并移植原版 PanelReveal +
+      panelMotion 固定几何展开/收起动画，展开过程中节点列宽稳定、无 list reflow；2) 桌面 ProxiesContent
+      按实测容器宽度计算网格列数，使用 @tanstack/vue-virtual 按行虚拟化并保持已展开内容挂载；3) 后端记忆新增纯函数
+      storageSnapshot 合并逻辑（本地有效 active 优先并回写远端，本地无效用远端有效值，都无效回退第一个），移除 401/新增后端对
+      activeUuid 的清空，删除激活后端回退剩余第一个，useStorage 关闭 writeDefaults；4) 新增
+      storage-snapshot 与 proxy-layout 单元测试。
+    truncated: false
+  addressed_acceptance_ids:
+    - A1
+    - A2
+    - A3
+    - A4
+    - A5
+    - A6
+    - A7
+    - A8
+  checks:
+    - name:
+        text: server-unit-tests
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          node --test --test-skip-pattern="isolated Mihomo probe"
+          server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6
+          项与 proxy-layout 2 项).
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          corepack pnpm run type-check; vue-tsc --build --force 通过，无错误.
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          corepack pnpm run deploy:devboard 中的 vite build 阶段成功，生成 dist 与 PWA
+          service worker（仅 chunk 大小 warning）.
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: cdp-mobile-panel-reveal
+        truncated: false
+      result: passed
+      note:
+        text: '隔离环境（mock Clash 19090、fork server 2050、Vite 5173、headless Chrome 9222），视口
+          700px 打开 #/proxies：页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组后
+          PanelReveal 面板出现，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4
+          列均稳定；点击遮罩后面板与遮罩消失.'
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+    - name:
+        text: cdp-desktop-virtual-grid-resize
+        truncated: false
+      result: passed
+      note:
+        text:
+          同隔离环境，桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20
+          个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，scrollHeight
+          4092/clientHeight 432.
+        truncated: false
+      acceptance_ids:
+        - A3
+    - name:
+        text: cdp-backend-persistence
+        truncated: false
+      result: passed
+      note:
+        text:
+          同隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用
+          b2；本地空、远端 invalid 启动回退 b1 并同步远端.
+        truncated: false
+      acceptance_ids:
+        - A4
+        - A5
+        - A6
+    - name:
+        text: cdp-backend-actions
+        truncated: false
+      result: passed
+      note:
+        text:
+          '点击新增后端跳转 #/setup 后 active 仍保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP
+          Fetch 拦截 /api/controller/proxies 返回 401 后跳转 Setup 编辑且本地/远端 active 保持
+          b2.'
+        truncated: false
+      acceptance_ids:
+        - A7
+    - name:
+        text: devboard-deploy
+        truncated: false
+      result: failed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          corepack pnpm run deploy:devboard; 构建成功但 curl 验证
+          http://192.168.3.22:2048 超时（Connection timed out after 10007
+          milliseconds），开发板在当前环境不可达.
+        truncated: false
+      acceptance_ids: []
+  checks_truncated: false
+  known_limits:
+    - text: 开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard
+        的远端验证步骤失败；本地构建成功，需在可达该主机的环境重新执行部署验证。
+      truncated: false
+    - text: PanelReveal 为适配 Fork 未引入原版全局 overlay dim 状态与
+        provideCollapseTransition；移动端分组展开/收起交互已通过隔离环境 CDP 验证。
+      truncated: false
+    - text:
+        ProxyNodeGrid.vue 保持原样，仅用于 provider 分类分支；普通节点网格虚拟化在 ProxiesContent.vue
+        内实现。
+      truncated: false
+  known_limits_truncated: false
+  review: null
+  submitted_at: 2026-12-16T15:46:06.264Z
+blockers: []
+verification:
+  candidate_id: proxy-resize-backend-memory:3
+  identity_provider: skill-coordinated
+  verifier_execution_ref: f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  attempt: 1
+  assurance: self-reviewed
+  verdict: pass
+  checks: []
+  reported_checks:
+    - name:
+        text: server-unit-tests
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          node --test --test-skip-pattern="isolated Mihomo probe"
+          server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6
+          项与 proxy-layout 2 项).
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          corepack pnpm run type-check; vue-tsc --build --force 通过.
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: cd
+          /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory;
+          corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅
+          chunk 大小 warning）.
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: cdp-mobile-panel-reveal
+        truncated: false
+      result: passed
+      note:
+        text:
+          隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开
+          PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4
+          列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px
+          回到移动卡片且节点卡为 0.
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+    - name:
+        text: cdp-desktop-virtual-grid-resize
+        truncated: false
+      result: passed
+      note:
+        text:
+          隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20
+          个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.
+        truncated: false
+      acceptance_ids:
+        - A3
+    - name:
+        text: cdp-backend-persistence
+        truncated: false
+      result: passed
+      note:
+        text:
+          隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用
+          b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.
+        truncated: false
+      acceptance_ids:
+        - A4
+        - A5
+        - A6
+    - name:
+        text: cdp-backend-actions
+        truncated: false
+      result: passed
+      note:
+        text:
+          '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP
+          Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持
+          b2.'
+        truncated: false
+      acceptance_ids:
+        - A7
+  summary:
+    text:
+      全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active
+      选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。
+    truncated: false
+  risks:
+    - text: 开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard
+        远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。
+      truncated: false
+    - text: PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与
+        provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。
+      truncated: false
+    - text: ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。
+      truncated: false
+  risks_truncated: false
+  completed_at: 2026-12-16T15:47:56.618Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text:
+        全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active
+        选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP
+        验证；仅开发板远端部署因网络不可达未验证。
+      truncated: false
+    completed_at: 2026-12-16T15:47:56.618Z
+history_overflow:
+  dropped_entries: 0
+  first_dropped_at: null
+  last_dropped_at: null
+  outcome_counts:
+    pass: 0
+    fail: 0
+    blocked: 0
+    execution-error: 0
+    recovery: 0
+verification_result: pass
+verification_report: verification.md
+archived: true
+created_at: 2026-12-16T14:21:32.335Z
+archive_receipt:
+  runId: proxy-resize-backend-memory
+  change: proxy-resize-backend-memory
+  archiveRef: 2026-12-16-proxy-resize-backend-memory
+  transactionId: 1b2b8066-b58a-410b-be71-c30e61a06479
+  stateVersion: 8
+  specs:
+    - capability: backend-persistence
+      operation: create
+    - capability: proxy-layout
+      operation: create
+run_checkpoint:
+  {
+    'schema': 'comet.workflow-run-checkpoint.v2',
+    'hash': 'f00286b57a6fe53bb7021617f2bb804858cce4e65c1ac5a9e61f497155f4f704',
+    'run':
+      {
+        'protocolVersion': 1,
+        'schemaVersion': 1,
+        'runId': 'proxy-resize-backend-memory',
+        'revision': 1,
+        'workflow':
+          {
+            'id': 'comet-native',
+            'version': '4',
+            'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'definitionHashes':
+          {
+            '["comet-native","4"]': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'initialStateHash': '6b0892fb9fdc01a2f4feddfe87ac80b5fb3dacc298273cadeabde3c05be9c332',
+        'input':
+          {
+            'artifactRootRef': 'docs',
+            'name': 'proxy-resize-backend-memory',
+            'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+          },
+        'state':
+          {
+            'acceptance':
+              [
+                {
+                  'id': 'A1',
+                  'reason':
+                    {
+                      'text': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                },
+                {
+                  'id': 'A2',
+                  'reason':
+                    {
+                      'text': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                },
+                {
+                  'id': 'A3',
+                  'reason':
+                    {
+                      'text': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                },
+                {
+                  'id': 'A4',
+                  'reason':
+                    {
+                      'text': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                },
+                {
+                  'id': 'A5',
+                  'reason':
+                    {
+                      'text': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                },
+                {
+                  'id': 'A6',
+                  'reason':
+                    {
+                      'text': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                },
+                {
+                  'id': 'A7',
+                  'reason':
+                    {
+                      'text': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                },
+                {
+                  'id': 'A8',
+                  'reason':
+                    {
+                      'text': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                },
+              ],
+            'archived': true,
+            'blockers': [],
+            'brief': 'brief.md',
+            'builder_handoff':
+              {
+                'addressed_acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                'builder_execution_ref': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                'candidate_id': 'proxy-resize-backend-memory:3',
+                'checks':
+                  [
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'server-unit-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过，无错误.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 中的 vite build 阶段成功，生成 dist 与 PWA service worker（仅 chunk 大小 warning）.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2'],
+                      'name': { 'text': 'cdp-mobile-panel-reveal', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离环境（mock Clash 19090、fork server 2050、Vite 5173、headless Chrome 9222），视口 700px 打开 #/proxies：页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组后 PanelReveal 面板出现，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩后面板与遮罩消失.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A3'],
+                      'name': { 'text': 'cdp-desktop-virtual-grid-resize', 'truncated': false },
+                      'note':
+                        {
+                          'text': '同隔离环境，桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，scrollHeight 4092/clientHeight 432.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A4', 'A5', 'A6'],
+                      'name': { 'text': 'cdp-backend-persistence', 'truncated': false },
+                      'note':
+                        {
+                          'text': '同隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'cdp-backend-actions', 'truncated': false },
+                      'note':
+                        {
+                          'text': '点击新增后端跳转 #/setup 后 active 仍保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后跳转 Setup 编辑且本地/远端 active 保持 b2.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': [],
+                      'name': { 'text': 'devboard-deploy', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard; 构建成功但 curl 验证 http://192.168.3.22:2048 超时（Connection timed out after 10007 milliseconds），开发板在当前环境不可达.',
+                          'truncated': false,
+                        },
+                      'result': 'failed',
+                    },
+                  ],
+                'checks_truncated': false,
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'known_limits':
+                  [
+                    {
+                      'text': '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的远端验证步骤失败；本地构建成功，需在可达该主机的环境重新执行部署验证。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'PanelReveal 为适配 Fork 未引入原版全局 overlay dim 状态与 provideCollapseTransition；移动端分组展开/收起交互已通过隔离环境 CDP 验证。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'ProxyNodeGrid.vue 保持原样，仅用于 provider 分类分支；普通节点网格虚拟化在 ProxiesContent.vue 内实现。',
+                      'truncated': false,
+                    },
+                  ],
+                'known_limits_truncated': false,
+                'review': null,
+                'submitted_at': '2026-12-16T15:46:06.264Z',
+                'summary':
+                  {
+                    'text': '实现已完成：1) 移动端所有代理分组（含节点组）统一使用 ProxyGroupForMobile 移动卡片，并移植原版 PanelReveal + panelMotion 固定几何展开/收起动画，展开过程中节点列宽稳定、无 list reflow；2) 桌面 ProxiesContent 按实测容器宽度计算网格列数，使用 @tanstack/vue-virtual 按行虚拟化并保持已展开内容挂载；3) 后端记忆新增纯函数 storageSnapshot 合并逻辑（本地有效 active 优先并回写远端，本地无效用远端有效值，都无效回退第一个），移除 401/新增后端对 activeUuid 的清空，删除激活后端回退剩余第一个，useStorage 关闭 writeDefaults；4) 新增 storage-snapshot 与 proxy-layout 单元测试。',
+                    'truncated': false,
+                  },
+              },
+            'created_at': '2026-12-16T14:21:32.335Z',
+            'document_constraints_version': 3,
+            'history':
+              [
+                {
+                  'attempt': 1,
+                  'completed_at': '2026-12-16T15:47:56.618Z',
+                  'goal_cycle': 1,
+                  'iteration': 1,
+                  'outcome': 'pass',
+                  'summary':
+                    {
+                      'text': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                      'truncated': false,
+                    },
+                  'unresolved_ids': [],
+                },
+              ],
+            'history_overflow':
+              {
+                'dropped_entries': 0,
+                'first_dropped_at': null,
+                'last_dropped_at': null,
+                'outcome_counts':
+                  { 'blocked': 0, 'execution-error': 0, 'fail': 0, 'pass': 0, 'recovery': 0 },
+              },
+            'language': 'zh-CN',
+            'loop':
+              {
+                'attempt': 1,
+                'execution_failure_count': 0,
+                'failed_iteration_count': 0,
+                'goal_cycle': 1,
+                'iteration': 1,
+                'next_action': null,
+                'no_progress_count': 0,
+                'previous_unresolved_ids': [],
+                'retry_epoch': 0,
+                'stage': 'done',
+              },
+            'name': 'proxy-resize-backend-memory',
+            'phase': 'archive',
+            'schema': 'comet.native.v4',
+            'spec_changes':
+              [
+                {
+                  'capability': 'backend-persistence',
+                  'operation': 'create',
+                  'source': 'specs/backend-persistence/spec.md',
+                },
+                {
+                  'capability': 'proxy-layout',
+                  'operation': 'create',
+                  'source': 'specs/proxy-layout/spec.md',
+                },
+              ],
+            'state_version': 8,
+            'status': 'done',
+            'verification':
+              {
+                'assurance': 'self-reviewed',
+                'attempt': 1,
+                'candidate_id': 'proxy-resize-backend-memory:3',
+                'checks': [],
+                'completed_at': '2026-12-16T15:47:56.618Z',
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'reported_checks':
+                  [
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'server-unit-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2'],
+                      'name': { 'text': 'cdp-mobile-panel-reveal', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A3'],
+                      'name': { 'text': 'cdp-desktop-virtual-grid-resize', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A4', 'A5', 'A6'],
+                      'name': { 'text': 'cdp-backend-persistence', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'cdp-backend-actions', 'truncated': false },
+                      'note':
+                        {
+                          'text': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'risks':
+                  [
+                    {
+                      'text': '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                      'truncated': false,
+                    },
+                  ],
+                'risks_truncated': false,
+                'summary':
+                  {
+                    'text': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                    'truncated': false,
+                  },
+                'verdict': 'pass',
+                'verifier_execution_ref': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+              },
+            'verification_report': 'verification.md',
+            'verification_result': 'pass',
+            'workspace':
+              {
+                'change_branch': 'comet/proxy-resize-backend-memory',
+                'finish': null,
+                'isolation': 'worktree',
+                'target_branch': 'main',
+              },
+          },
+        'status': 'completed',
+        'sequence': 8,
+        'actions':
+          [
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-cli',
+                  'token': 'portable-20da5ee246c87bcf4132c49fedcc9925a05b1c0e6d5196ffde9226fc9ac33daf',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:1',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '2d3682e23e37ca5247058f571773a84b130c0841fb3ebb068093fb31e24403c6',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:1',
+                  'attempt': 1,
+                  'claimToken': 'portable-20da5ee246c87bcf4132c49fedcc9925a05b1c0e6d5196ffde9226fc9ac33daf',
+                  'inputHash': '2d3682e23e37ca5247058f571773a84b130c0841fb3ebb068093fb31e24403c6',
+                  'outcomeId': '26f91a26-d4cb-4fe5-adeb-c4ca3566ab49',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                          },
+                          {
+                            'id': 'A8',
+                            'source': 'brief.md',
+                            'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges':
+                        [
+                          {
+                            'capability': 'backend-persistence',
+                            'operation': 'create',
+                            'source': 'specs/backend-persistence/spec.md',
+                          },
+                          {
+                            'capability': 'proxy-layout',
+                            'operation': 'create',
+                            'source': 'specs/proxy-layout/spec.md',
+                          },
+                        ],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '6f7a8759990a44111ffd0510b34c6f6b6451a8bf1ae2f917978a7eb24930e77e',
+                    'outcomeId': '26f91a26-d4cb-4fe5-adeb-c4ca3566ab49',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-5a1b88255c5a602162de50f968529c81d0feea263603dfea5009413b7ea2fc7e',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:3',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '317e32822d6cab3d3064ee9414ea3d61b22a392344af23eaea25a52014866d50',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:3',
+                  'attempt': 1,
+                  'claimToken': 'portable-5a1b88255c5a602162de50f968529c81d0feea263603dfea5009413b7ea2fc7e',
+                  'inputHash': '317e32822d6cab3d3064ee9414ea3d61b22a392344af23eaea25a52014866d50',
+                  'outcomeId': 'native-result-adb7667bf92f5e2089ce4416422c59bfa6e620783485cf4970a1f4c03d29d2db',
+                  'output':
+                    {
+                      'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'server-unit-tests',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'type-check',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过，无错误.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'production-build',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 中的 vite build 阶段成功，生成 dist 与 PWA service worker（仅 chunk 大小 warning）.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2'],
+                            'name': 'cdp-mobile-panel-reveal',
+                            'note': '隔离环境（mock Clash 19090、fork server 2050、Vite 5173、headless Chrome 9222），视口 700px 打开 #/proxies：页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组后 PanelReveal 面板出现，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩后面板与遮罩消失.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A3'],
+                            'name': 'cdp-desktop-virtual-grid-resize',
+                            'note': '同隔离环境，桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，scrollHeight 4092/clientHeight 432.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A4', 'A5', 'A6'],
+                            'name': 'cdp-backend-persistence',
+                            'note': '同隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'cdp-backend-actions',
+                            'note': '点击新增后端跳转 #/setup 后 active 仍保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后跳转 Setup 编辑且本地/远端 active 保持 b2.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': [],
+                            'name': 'devboard-deploy',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard; 构建成功但 curl 验证 http://192.168.3.22:2048 超时（Connection timed out after 10007 milliseconds），开发板在当前环境不可达.',
+                            'result': 'failed',
+                          },
+                        ],
+                      'knownLimits':
+                        [
+                          '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的远端验证步骤失败；本地构建成功，需在可达该主机的环境重新执行部署验证。',
+                          'PanelReveal 为适配 Fork 未引入原版全局 overlay dim 状态与 provideCollapseTransition；移动端分组展开/收起交互已通过隔离环境 CDP 验证。',
+                          'ProxyNodeGrid.vue 保持原样，仅用于 provider 分类分支；普通节点网格虚拟化在 ProxiesContent.vue 内实现。',
+                        ],
+                      'requireIndependentReview': false,
+                      'summary': '实现已完成：1) 移动端所有代理分组（含节点组）统一使用 ProxyGroupForMobile 移动卡片，并移植原版 PanelReveal + panelMotion 固定几何展开/收起动画，展开过程中节点列宽稳定、无 list reflow；2) 桌面 ProxiesContent 按实测容器宽度计算网格列数，使用 @tanstack/vue-virtual 按行虚拟化并保持已展开内容挂载；3) 后端记忆新增纯函数 storageSnapshot 合并逻辑（本地有效 active 优先并回写远端，本地无效用远端有效值，都无效回退第一个），移除 401/新增后端对 activeUuid 的清空，删除激活后端回退剩余第一个，useStorage 关闭 writeDefaults；4) 新增 storage-snapshot 与 proxy-layout 单元测试。',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'aa35a0e37d10d49d565b6018ce155faac35ef22386114e3a801f86e44ec95a2d',
+                    'outcomeId': 'native-result-adb7667bf92f5e2089ce4416422c59bfa6e620783485cf4970a1f4c03d29d2db',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-builder',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'build.builder',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-f3e2246f3ceb6b6f4253992958bca054d608372a958beefe9a5dbd8fa43ff3fc',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:4',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'aaf38442d6ba8e81d84ef08e45ba743d7885e66514c4a88832d1b756ee3ff016',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:4',
+                  'attempt': 1,
+                  'claimToken': 'portable-f3e2246f3ceb6b6f4253992958bca054d608372a958beefe9a5dbd8fa43ff3fc',
+                  'inputHash': 'aaf38442d6ba8e81d84ef08e45ba743d7885e66514c4a88832d1b756ee3ff016',
+                  'outcomeId': 'native-result-274bfdeeb26c5473e9e042ef0bfb32844515c4e174440bc27295560fd4e68d13',
+                  'output':
+                    {
+                      'candidateId': 'proxy-resize-backend-memory:3',
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'server-unit-tests',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'type-check',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'production-build',
+                            'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2'],
+                            'name': 'cdp-mobile-panel-reveal',
+                            'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A3'],
+                            'name': 'cdp-desktop-virtual-grid-resize',
+                            'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A4', 'A5', 'A6'],
+                            'name': 'cdp-backend-persistence',
+                            'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'cdp-backend-actions',
+                            'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                            'result': 'passed',
+                          },
+                        ],
+                      'response':
+                        {
+                          'kind': 'final-result',
+                          'result':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'attempt': 1,
+                              'iteration': 1,
+                              'requestReview':
+                                {
+                                  'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                                  'result': 'aligned',
+                                },
+                              'risks':
+                                [
+                                  '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                                  'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                                  'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                                ],
+                              'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                              'verdict': 'pass',
+                            },
+                        },
+                      'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '7923f4a89985867130afecc328a5a1cb6cfcaf8c1d5fca0b09fa35c82164f00a',
+                    'outcomeId': 'native-result-274bfdeeb26c5473e9e042ef0bfb32844515c4e174440bc27295560fd4e68d13',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-verifier',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'verify.verifier',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-preflight',
+                  'token': 'portable-2dd629dc3b83c67be15f03e08820a7f20304eb653ffd2c9fa0a81052b6d933d5',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:6',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'd9db414aaf62b39fdf3c4fe993ad412af6fbc4b3363ab0ef8c0f4575ad21ba3e',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:6',
+                  'attempt': 1,
+                  'claimToken': 'portable-2dd629dc3b83c67be15f03e08820a7f20304eb653ffd2c9fa0a81052b6d933d5',
+                  'inputHash': 'd9db414aaf62b39fdf3c4fe993ad412af6fbc4b3363ab0ef8c0f4575ad21ba3e',
+                  'outcomeId': 'proxy-resize-backend-memory:6:1:executor-result',
+                  'output':
+                    {
+                      'archiveDirRef': 'docs/comet/archive/2026-12-16-proxy-resize-backend-memory',
+                      'blockers': [],
+                      'candidateId': 'proxy-resize-backend-memory:3',
+                      'capabilityPeers': [],
+                      'ready': true,
+                      'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+                      'reportStateVersion': 6,
+                      'requiresReverification': false,
+                      'specPreview':
+                        [
+                          {
+                            'capability': 'backend-persistence',
+                            'operation': 'create',
+                            'source': 'specs/backend-persistence/spec.md',
+                          },
+                          {
+                            'capability': 'proxy-layout',
+                            'operation': 'create',
+                            'source': 'specs/proxy-layout/spec.md',
+                          },
+                        ],
+                      'stateVersion': 7,
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '440fd11b5620dea49c311478e7759ad566ec487c41595e5845c8e278d7d90721',
+                    'outcomeId': 'proxy-resize-backend-memory:6:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-preflight',
+              'requiredCapabilities': [],
+              'retry': 'idempotent',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'archive.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-apply',
+                  'token': 'portable-8cd3ae786fd7082dbac2a3e0a66cf2b92cb276b22e0ff1db18facf0628d4396e',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:7',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'a0eeeee6d6e720cafa895bdcb2bdc3b65bcdbd8a6b6dac307084c5dc8b07e2e5',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:7',
+                  'attempt': 1,
+                  'claimToken': 'portable-8cd3ae786fd7082dbac2a3e0a66cf2b92cb276b22e0ff1db18facf0628d4396e',
+                  'inputHash': 'a0eeeee6d6e720cafa895bdcb2bdc3b65bcdbd8a6b6dac307084c5dc8b07e2e5',
+                  'outcomeId': 'proxy-resize-backend-memory:7:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-16-proxy-resize-backend-memory',
+                      'specCount': 2,
+                      'stateVersion': 7,
+                      'transactionId': '1b2b8066-b58a-410b-be71-c30e61a06479',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '65e4733362810cb5a2972f2ddda3ce302c95a41ea557d0ffb1df275ccfdeca37',
+                    'outcomeId': 'proxy-resize-backend-memory:7:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'archive.execute',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-finalize',
+                  'token': 'portable-4b065d8ab9c2cc1e41dd028e36f61f46de02e0293bc3e98ef1e9b4f6926b1070',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-resize-backend-memory:8',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'b979e3b553dd2300838c0aa73db726710380719f7728bb4034375b6fdfd666bd',
+              'outcome':
+                {
+                  'actionId': 'proxy-resize-backend-memory:8',
+                  'attempt': 1,
+                  'claimToken': 'portable-4b065d8ab9c2cc1e41dd028e36f61f46de02e0293bc3e98ef1e9b4f6926b1070',
+                  'inputHash': 'b979e3b553dd2300838c0aa73db726710380719f7728bb4034375b6fdfd666bd',
+                  'outcomeId': 'proxy-resize-backend-memory:8:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-16-proxy-resize-backend-memory',
+                      'change': 'proxy-resize-backend-memory',
+                      'runId': 'proxy-resize-backend-memory',
+                      'specs':
+                        [
+                          { 'capability': 'backend-persistence', 'operation': 'create' },
+                          { 'capability': 'proxy-layout', 'operation': 'create' },
+                        ],
+                      'stateVersion': 8,
+                      'transactionId': '1b2b8066-b58a-410b-be71-c30e61a06479',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '2a7178204123ddb117ce88d5a0b72b098928c03fa24f8b649bec2842bb36fe92',
+                    'outcomeId': 'proxy-resize-backend-memory:8:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-finalize',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-resize-backend-memory',
+              'status': 'succeeded',
+              'stepId': 'archive.finalize',
+              'type': 'call_tool',
+            },
+          ],
+        'actionContexts':
+          {
+            'proxy-resize-backend-memory:1': { 'results': {}, 'sequence': 1 },
+            'proxy-resize-backend-memory:3': { 'results': {}, 'sequence': 3 },
+            'proxy-resize-backend-memory:4': { 'results': {}, 'sequence': 4 },
+            'proxy-resize-backend-memory:6': { 'results': {}, 'sequence': 6 },
+            'proxy-resize-backend-memory:7': { 'results': {}, 'sequence': 7 },
+            'proxy-resize-backend-memory:8': { 'results': {}, 'sequence': 8 },
+          },
+        'waits':
+          [
+            {
+              'id': 'proxy-resize-backend-memory:2',
+              'stepId': 'shape.confirm',
+              'sequence': 2,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'backend-persistence',
+                                'operation': 'create',
+                                'source': 'specs/backend-persistence/spec.md',
+                              },
+                              {
+                                'capability': 'proxy-layout',
+                                'operation': 'create',
+                                'source': 'specs/proxy-layout/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+              'proposalHash': '90a6804f1f6e147d722b8b44dc91f5200e3cc1f9d3cfe11eb24beeccf1aa6734',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': 'cfbe300dad7ab5cab0865ce168e653b1719e225f47cdb696a7376890da87a6ea',
+                  'choice': 'approved',
+                  'proposalHash': '90a6804f1f6e147d722b8b44dc91f5200e3cc1f9d3cfe11eb24beeccf1aa6734',
+                },
+            },
+            {
+              'id': 'proxy-resize-backend-memory:5',
+              'stepId': 'verify.confirm',
+              'sequence': 5,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'proxy-resize-backend-memory:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'proxy-resize-backend-memory:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'server-unit-tests',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'type-check',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'production-build',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2'],
+                                'name': 'cdp-mobile-panel-reveal',
+                                'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A3'],
+                                'name': 'cdp-desktop-virtual-grid-resize',
+                                'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A4', 'A5', 'A6'],
+                                'name': 'cdp-backend-persistence',
+                                'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'cdp-backend-actions',
+                                'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                                      'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                                      'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                                    ],
+                                  'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+              'proposalHash': 'ce8977d9be402d8b422c5951c35aebfb46d136925a52adc697fa30fa04f35d24',
+              'choices': ['approved', 'rejected', 'reverify'],
+              'results': {},
+              'decision':
+                {
+                  'id': '29c81bb47e3e4a7ba6c92f1403b6a33dae2ba401599b732c273a4095ec8eda55',
+                  'choice': 'approved',
+                  'proposalHash': 'ce8977d9be402d8b422c5951c35aebfb46d136925a52adc697fa30fa04f35d24',
+                  'reason': 'Project authorizes automatic Archive (native.archive_confirmation: automatic).',
+                },
+            },
+          ],
+        'ready': [],
+        'joins': {},
+        'outputs': {},
+        'children': [],
+        'lineage': [],
+      },
+    'sourceRevision': 15,
+    'sourceHash': '1a3ffea9b55674b8bd28e152198a83b408b6393385498e6888002b7cad4b0dfe',
+    'pool':
+      {
+        'version': 3,
+        'values':
+          [
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'backend-persistence',
+                                'operation': 'create',
+                                'source': 'specs/backend-persistence/spec.md',
+                              },
+                              {
+                                'capability': 'proxy-layout',
+                                'operation': 'create',
+                                'source': 'specs/proxy-layout/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                  },
+                  {
+                    'id': 'A8',
+                    'source': 'brief.md',
+                    'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                  },
+                ],
+              'children': null,
+              'specChanges':
+                [
+                  {
+                    'capability': 'backend-persistence',
+                    'operation': 'create',
+                    'source': 'specs/backend-persistence/spec.md',
+                  },
+                  {
+                    'capability': 'proxy-layout',
+                    'operation': 'create',
+                    'source': 'specs/proxy-layout/spec.md',
+                  },
+                ],
+            },
+            {
+              'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'server-unit-tests',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'type-check',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过，无错误.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'production-build',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 中的 vite build 阶段成功，生成 dist 与 PWA service worker（仅 chunk 大小 warning）.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2'],
+                    'name': 'cdp-mobile-panel-reveal',
+                    'note': '隔离环境（mock Clash 19090、fork server 2050、Vite 5173、headless Chrome 9222），视口 700px 打开 #/proxies：页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组后 PanelReveal 面板出现，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩后面板与遮罩消失.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A3'],
+                    'name': 'cdp-desktop-virtual-grid-resize',
+                    'note': '同隔离环境，桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，scrollHeight 4092/clientHeight 432.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A4', 'A5', 'A6'],
+                    'name': 'cdp-backend-persistence',
+                    'note': '同隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'cdp-backend-actions',
+                    'note': '点击新增后端跳转 #/setup 后 active 仍保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后跳转 Setup 编辑且本地/远端 active 保持 b2.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': [],
+                    'name': 'devboard-deploy',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard; 构建成功但 curl 验证 http://192.168.3.22:2048 超时（Connection timed out after 10007 milliseconds），开发板在当前环境不可达.',
+                    'result': 'failed',
+                  },
+                ],
+              'knownLimits':
+                [
+                  '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的远端验证步骤失败；本地构建成功，需在可达该主机的环境重新执行部署验证。',
+                  'PanelReveal 为适配 Fork 未引入原版全局 overlay dim 状态与 provideCollapseTransition；移动端分组展开/收起交互已通过隔离环境 CDP 验证。',
+                  'ProxyNodeGrid.vue 保持原样，仅用于 provider 分类分支；普通节点网格虚拟化在 ProxiesContent.vue 内实现。',
+                ],
+              'requireIndependentReview': false,
+              'summary': '实现已完成：1) 移动端所有代理分组（含节点组）统一使用 ProxyGroupForMobile 移动卡片，并移植原版 PanelReveal + panelMotion 固定几何展开/收起动画，展开过程中节点列宽稳定、无 list reflow；2) 桌面 ProxiesContent 按实测容器宽度计算网格列数，使用 @tanstack/vue-virtual 按行虚拟化并保持已展开内容挂载；3) 后端记忆新增纯函数 storageSnapshot 合并逻辑（本地有效 active 优先并回写远端，本地无效用远端有效值，都无效回退第一个），移除 401/新增后端对 activeUuid 的清空，删除激活后端回退剩余第一个，useStorage 关闭 writeDefaults；4) 新增 storage-snapshot 与 proxy-layout 单元测试。',
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'proxy-resize-backend-memory:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-resize-backend-memory',
+                      'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'proxy-resize-backend-memory:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'server-unit-tests',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'type-check',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'production-build',
+                                'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2'],
+                                'name': 'cdp-mobile-panel-reveal',
+                                'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A3'],
+                                'name': 'cdp-desktop-virtual-grid-resize',
+                                'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A4', 'A5', 'A6'],
+                                'name': 'cdp-backend-persistence',
+                                'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'cdp-backend-actions',
+                                'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                                      'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                                      'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                                    ],
+                                  'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+            },
+            {
+              'candidateId': 'proxy-resize-backend-memory:3',
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'server-unit-tests',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'type-check',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'production-build',
+                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2'],
+                    'name': 'cdp-mobile-panel-reveal',
+                    'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A3'],
+                    'name': 'cdp-desktop-virtual-grid-resize',
+                    'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A4', 'A5', 'A6'],
+                    'name': 'cdp-backend-persistence',
+                    'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'cdp-backend-actions',
+                    'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                    'result': 'passed',
+                  },
+                ],
+              'response':
+                {
+                  'kind': 'final-result',
+                  'result':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A2',
+                            'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A3',
+                            'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A4',
+                            'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A5',
+                            'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A6',
+                            'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A7',
+                            'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A8',
+                            'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'attempt': 1,
+                      'iteration': 1,
+                      'requestReview':
+                        {
+                          'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                          'result': 'aligned',
+                        },
+                      'risks':
+                        [
+                          '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                          'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                          'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                        ],
+                      'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                      'verdict': 'pass',
+                    },
+                },
+              'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+            },
+            {
+              'archiveDirRef': 'docs/comet/archive/2026-12-16-proxy-resize-backend-memory',
+              'blockers': [],
+              'candidateId': 'proxy-resize-backend-memory:3',
+              'capabilityPeers': [],
+              'ready': true,
+              'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+              'reportStateVersion': 6,
+              'requiresReverification': false,
+              'specPreview':
+                [
+                  {
+                    'capability': 'backend-persistence',
+                    'operation': 'create',
+                    'source': 'specs/backend-persistence/spec.md',
+                  },
+                  {
+                    'capability': 'proxy-layout',
+                    'operation': 'create',
+                    'source': 'specs/proxy-layout/spec.md',
+                  },
+                ],
+              'stateVersion': 7,
+            },
+            {
+              'archiveRef': '2026-12-16-proxy-resize-backend-memory',
+              'specCount': 2,
+              'stateVersion': 7,
+              'transactionId': '1b2b8066-b58a-410b-be71-c30e61a06479',
+            },
+            {
+              'sequence': 2,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'proxy-resize-backend-memory',
+                          'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'source': 'brief.md',
+                                    'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges':
+                                [
+                                  {
+                                    'capability': 'backend-persistence',
+                                    'operation': 'create',
+                                    'source': 'specs/backend-persistence/spec.md',
+                                  },
+                                  {
+                                    'capability': 'proxy-layout',
+                                    'operation': 'create',
+                                    'source': 'specs/proxy-layout/spec.md',
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 1,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': 'A1：在宽度 `<=768px` 且开启双列代理组时打开代理页，节点组与策略组都显示为移动端分组卡片，页面中不直接渲染内联节点卡片网格；宽度恢复到 `>768px` 后恢复桌面代理组卡片与节点网格。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': 'A2：移动端点击任一分组卡片（包括节点组），面板通过 `PanelReveal` 平滑展开；展开与收起动画过程中，面板内节点列表的宽度与列布局保持稳定，不出现节点随动画 reflow/跳动；再次点击或点击遮罩可收起并回到源卡片位置。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': 'A3：桌面端展开一个包含大量节点（如 180 个）的分组并连续缩放窗口，节点列数按容器宽度重新计算并即时重排，仅渲染可见行及 overscan 节点；已展开内容不会收起或卸载，缩放过程保持流畅。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': 'A4：使用两个后端配置，在侧边栏或设置中选择第二个后端并正常使用后关闭页面/浏览器，再重新打开时仍激活第二个后端（下拉框与当前会话均指向第二个后端），不会回到列表第一个后端。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': 'A5：本地已记住有效第二个后端、服务端快照仍为第一个后端（或缺失 `setup/active-uuid`）时启动，应用保留第二个后端作为当前后端，并把该选择同步回服务端快照。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': 'A6：本地没有有效选择（或指向已删除后端）时启动，优先使用服务端快照中的有效 `active-uuid`；服务端也无有效值时回退到后端列表第一个后端。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': 'A7：当前后端返回 401 或用户点击“新增后端”进入 Setup 页后取消，不丢失已记住的当前后端；删除当前激活后端时切换到剩余后端列表的第一个（无剩余则为空）。',
+                      },
+                      {
+                        'id': 'A8',
+                        'source': 'brief.md',
+                        'text': 'A8：后端快照合并逻辑与移动端分组渲染项展开逻辑具备自动化单元测试，并在 `node --test` 下通过；相关 TypeScript 类型检查与构建通过。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges':
+                    [
+                      {
+                        'capability': 'backend-persistence',
+                        'operation': 'create',
+                        'source': 'specs/backend-persistence/spec.md',
+                      },
+                      {
+                        'capability': 'proxy-layout',
+                        'operation': 'create',
+                        'source': 'specs/proxy-layout/spec.md',
+                      },
+                    ],
+                },
+            },
+            {
+              'sequence': 3,
+              'value':
+                {
+                  'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'server-unit-tests',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'type-check',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过，无错误.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'production-build',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 中的 vite build 阶段成功，生成 dist 与 PWA service worker（仅 chunk 大小 warning）.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2'],
+                        'name': 'cdp-mobile-panel-reveal',
+                        'note': '隔离环境（mock Clash 19090、fork server 2050、Vite 5173、headless Chrome 9222），视口 700px 打开 #/proxies：页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组后 PanelReveal 面板出现，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩后面板与遮罩消失.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A3'],
+                        'name': 'cdp-desktop-virtual-grid-resize',
+                        'note': '同隔离环境，桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，scrollHeight 4092/clientHeight 432.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A4', 'A5', 'A6'],
+                        'name': 'cdp-backend-persistence',
+                        'note': '同隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'cdp-backend-actions',
+                        'note': '点击新增后端跳转 #/setup 后 active 仍保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后跳转 Setup 编辑且本地/远端 active 保持 b2.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': [],
+                        'name': 'devboard-deploy',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard; 构建成功但 curl 验证 http://192.168.3.22:2048 超时（Connection timed out after 10007 milliseconds），开发板在当前环境不可达.',
+                        'result': 'failed',
+                      },
+                    ],
+                  'knownLimits':
+                    [
+                      '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的远端验证步骤失败；本地构建成功，需在可达该主机的环境重新执行部署验证。',
+                      'PanelReveal 为适配 Fork 未引入原版全局 overlay dim 状态与 provideCollapseTransition；移动端分组展开/收起交互已通过隔离环境 CDP 验证。',
+                      'ProxyNodeGrid.vue 保持原样，仅用于 provider 分类分支；普通节点网格虚拟化在 ProxiesContent.vue 内实现。',
+                    ],
+                  'requireIndependentReview': false,
+                  'summary': '实现已完成：1) 移动端所有代理分组（含节点组）统一使用 ProxyGroupForMobile 移动卡片，并移植原版 PanelReveal + panelMotion 固定几何展开/收起动画，展开过程中节点列宽稳定、无 list reflow；2) 桌面 ProxiesContent 按实测容器宽度计算网格列数，使用 @tanstack/vue-virtual 按行虚拟化并保持已展开内容挂载；3) 后端记忆新增纯函数 storageSnapshot 合并逻辑（本地有效 active 优先并回写远端，本地无效用远端有效值，都无效回退第一个），移除 401/新增后端对 activeUuid 的清空，删除激活后端回退剩余第一个，useStorage 关闭 writeDefaults；4) 新增 storage-snapshot 与 proxy-layout 单元测试。',
+                },
+            },
+            {
+              'sequence': 5,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'activation':
+                        {
+                          'report':
+                            {
+                              'attempt': 1,
+                              'candidateId': 'proxy-resize-backend-memory:3',
+                              'iteration': 1,
+                              'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+                              'stateVersion': 6,
+                            },
+                        },
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'proxy-resize-backend-memory',
+                          'task': "有问题，我现在对比了我们原版的插件，我发现一个问题，就是我们的窗口缩放的时候，我们的那些节点也会跟着变动，不是很自然。你看下原版怎么做的。好好模仿一下。\n\n/Users/tune/Develop/zashboard/zashboard 另外还有一点就是，我们现在的版本还是不会记忆我们上一次关闭面板所使用的后端配置啊。原版都会记忆的。我每次关闭了面板，然后关闭了网页，再打开它都会弹到第一个，就是我没有使用的那一个面板配置。很烦。",
+                        },
+                      'outputs':
+                        {
+                          'verify.verifier':
+                            {
+                              'candidateId': 'proxy-resize-backend-memory:3',
+                              'checks':
+                                [
+                                  {
+                                    'acceptanceIds': ['A8'],
+                                    'name': 'server-unit-tests',
+                                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A8'],
+                                    'name': 'type-check',
+                                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A8'],
+                                    'name': 'production-build',
+                                    'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2'],
+                                    'name': 'cdp-mobile-panel-reveal',
+                                    'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A3'],
+                                    'name': 'cdp-desktop-virtual-grid-resize',
+                                    'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A4', 'A5', 'A6'],
+                                    'name': 'cdp-backend-persistence',
+                                    'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'cdp-backend-actions',
+                                    'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'response':
+                                {
+                                  'kind': 'final-result',
+                                  'result':
+                                    {
+                                      'acceptance':
+                                        [
+                                          {
+                                            'id': 'A1',
+                                            'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A2',
+                                            'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A3',
+                                            'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A4',
+                                            'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A5',
+                                            'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A6',
+                                            'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A7',
+                                            'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A8',
+                                            'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                                            'result': 'passed',
+                                          },
+                                        ],
+                                      'attempt': 1,
+                                      'iteration': 1,
+                                      'requestReview':
+                                        {
+                                          'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                                          'result': 'aligned',
+                                        },
+                                      'risks':
+                                        [
+                                          '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                                          'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                                          'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                                        ],
+                                      'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                                      'verdict': 'pass',
+                                    },
+                                },
+                              'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 4,
+              'value':
+                {
+                  'candidateId': 'proxy-resize-backend-memory:3',
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'server-unit-tests',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; node --test --test-skip-pattern="isolated Mihomo probe" server/test/*.test.mjs; 107 tests pass, 0 fail (含 storage-snapshot 6 项与 proxy-layout 2 项).',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'type-check',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run type-check; vue-tsc --build --force 通过.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'production-build',
+                        'note': 'cd /Users/tune/Develop/zashboard/Bin-ClashBoard/.worktrees/proxy-resize-backend-memory; corepack pnpm run deploy:devboard 的 vite build 与 PWA generateSW 成功（仅 chunk 大小 warning）.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2'],
+                        'name': 'cdp-mobile-panel-reveal',
+                        'note': '隔离环境 700px：#/proxies 页面 .proxy-node-card 为 0，显示 3 个移动分组卡片；点击节点组打开 PanelReveal 面板，8 次 60ms 采样面板宽 676、节点卡 40、列宽 155、4 列均稳定；点击遮罩或面板均收起，面板与遮罩消失；700→1400px 恢复桌面分组与 30 个虚拟化节点卡，1400→700px 回到移动卡片且节点卡为 0.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A3'],
+                        'name': 'cdp-desktop-virtual-grid-resize',
+                        'note': '隔离环境桌面视口展开 180 节点分组：1400px 渲染 30 个 .proxy-node-card（3 列），1000px 变 2 列（20 个），800px 变 1 列（10 个），恢复 1400px 回 3 列（30 个）；内容始终挂载，仅渲染可见行及 overscan.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A4', 'A5', 'A6'],
+                        'name': 'cdp-backend-persistence',
+                        'note': '隔离环境验证：本地 active=b2、远端 active=b1 启动后保留 b2 并同步远端为 b2；本地空、远端 b2 启动使用 b2；本地空、远端 invalid 启动回退 b1 并同步远端；侧边栏下拉与当前会话一致.',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'cdp-backend-actions',
+                        'note': '点击新增后端跳转 #/setup 后 active 保留；删除当前激活后端 Mock2 后 active 与远端均回退到剩余第一个 b1；CDP Fetch 拦截 /api/controller/proxies 返回 401 后进入 Setup 编辑且本地/远端 active 保持 b2.',
+                        'result': 'passed',
+                      },
+                    ],
+                  'response':
+                    {
+                      'kind': 'final-result',
+                      'result':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'reason': 'CDP 700px 验证页面无内联 .proxy-node-card，3 个分组（含节点组）均为移动卡片；缩放 1400px 恢复桌面分组和节点网格，缩放回 700px 恢复移动卡片。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A2',
+                                'reason': '点击节点组通过 PanelReveal 展开，动画采样期间面板宽 676、4 列节点卡宽 155 稳定无 reflow；点击遮罩或面板均可收起并卸载面板。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A3',
+                                'reason': '180 节点分组在 1400/1000/800px 下分别渲染 3/2/1 列且仅渲染 30/20/10 个可见及 overscan 节点，恢复 1400px 仍挂载并回到 3 列。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A4',
+                                'reason': '本地与远端 active=b2 场景重开页面后侧边栏下拉与当前会话保持 b2，未回到第一个后端。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A5',
+                                'reason': '本地有效 active=b2 优先于远端 b1，启动后保留 b2 并把远端快照同步为 b2；单元测试覆盖本地优先合并。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A6',
+                                'reason': '本地无有效值时使用远端 b2；远端也无效时回退 b1 并同步；storage-snapshot 单元测试覆盖各分支。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A7',
+                                'reason': '新增后端跳转后 active 保持；401 拦截后 active 本地与远端保持 b2；删除当前激活后端后回退剩余第一个 b1，CDP 与代码审查确认。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A8',
+                                'reason': 'node --test 107 项全通过（含新增 8 项），vue-tsc 类型检查通过，vite build/PWA 构建通过。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'attempt': 1,
+                          'iteration': 1,
+                          'requestReview':
+                            {
+                              'reason': '对照用户原始请求（参考原版平滑缩放/节点重排与记忆上次后端）及已批准 brief/spec，实现覆盖移动端卡片与 PanelReveal 动画、桌面虚拟化响应式列数、本地优先后端记忆和 401/新增/删除场景，未超出确认范围。',
+                              'result': 'aligned',
+                            },
+                          'risks':
+                            [
+                              '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 远端验证超时失败；本地构建与隔离环境验证均通过，需在可达环境重新部署验证。',
+                              'PanelReveal 为适配 Fork 未移植原版全局 overlay dim 状态与 provideCollapseTransition，但移动端展开/收起行为已验证满足 A2。',
+                              'ProxyNodeGrid.vue 未修改，普通节点网格虚拟化在 ProxiesContent.vue 实现，provider 分类分支保持原实现。',
+                            ],
+                          'summary': '全部 8 项验收通过：移动端统一移动卡片与无 reflow PanelReveal 动画、桌面按宽度计算列数并虚拟化节点网格、后端 active 选择本地优先合并与 401/新增/删除边界行为均已实现并通过单元测试、类型检查、构建与隔离环境 CDP 验证；仅开发板远端部署因网络不可达未验证。',
+                          'verdict': 'pass',
+                        },
+                    },
+                  'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                },
+            },
+            {
+              'sequence': 6,
+              'value':
+                {
+                  'archiveDirRef': 'docs/comet/archive/2026-12-16-proxy-resize-backend-memory',
+                  'blockers': [],
+                  'candidateId': 'proxy-resize-backend-memory:3',
+                  'capabilityPeers': [],
+                  'ready': true,
+                  'reportRef': 'docs/comet/changes/proxy-resize-backend-memory/verification.md',
+                  'reportStateVersion': 6,
+                  'requiresReverification': false,
+                  'specPreview':
+                    [
+                      {
+                        'capability': 'backend-persistence',
+                        'operation': 'create',
+                        'source': 'specs/backend-persistence/spec.md',
+                      },
+                      {
+                        'capability': 'proxy-layout',
+                        'operation': 'create',
+                        'source': 'specs/proxy-layout/spec.md',
+                      },
+                    ],
+                  'stateVersion': 7,
+                },
+            },
+            {
+              'sequence': 7,
+              'value':
+                {
+                  'archiveRef': '2026-12-16-proxy-resize-backend-memory',
+                  'specCount': 2,
+                  'stateVersion': 7,
+                  'transactionId': '1b2b8066-b58a-410b-be71-c30e61a06479',
+                },
+            },
+            {
+              'sequence': 8,
+              'value':
+                {
+                  'archiveRef': '2026-12-16-proxy-resize-backend-memory',
+                  'change': 'proxy-resize-backend-memory',
+                  'runId': 'proxy-resize-backend-memory',
+                  'specs':
+                    [
+                      { 'capability': 'backend-persistence', 'operation': 'create' },
+                      { 'capability': 'proxy-layout', 'operation': 'create' },
+                    ],
+                  'stateVersion': 8,
+                  'transactionId': '1b2b8066-b58a-410b-be71-c30e61a06479',
+                },
+            },
+          ],
+        'nodes':
+          [
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': null, 'right': 0, 'height': 2 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 0, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 3, 'left': 4, 'right': 5, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 6, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': 8, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 9, 'right': 6, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 6, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': 11, 'right': 12, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 13, 'right': 6, 'height': 3 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': null, 'right': 15, 'height': 2 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 15, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 10, 'left': 19, 'right': 20, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 21, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': 23, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 24, 'right': 21, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 26, 'right': 27, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 28, 'right': 21, 'height': 3 },
+            { 'key': 'archive.finalize', 'value': 14, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': 30, 'height': 2 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 31, 'right': 27, 'height': 3 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 32, 'right': 21, 'height': 4 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': 36, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 35, 'right': 37, 'height': 3 },
+          ],
+        'maps': [null, 1, 3, 7, 10, 14, 16, 18, 22, 25, 29, 33, 34, 38],
+        'bindings':
+          [
+            { 'path': ['actions', '0', 'input', 'outputs'], 'map': 0 },
+            { 'path': ['actions', '1', 'input', 'outputs'], 'map': 1 },
+            { 'path': ['actions', '2', 'input', 'outputs'], 'map': 2 },
+            { 'path': ['actions', '3', 'input', 'outputs'], 'map': 3 },
+            { 'path': ['actions', '4', 'input', 'outputs'], 'map': 4 },
+            { 'path': ['actions', '5', 'input', 'outputs'], 'map': 5 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:1', 'results'], 'map': 0 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:3', 'results'], 'map': 6 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:4', 'results'], 'map': 7 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:6', 'results'], 'map': 8 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:7', 'results'], 'map': 9 },
+            { 'path': ['actionContexts', 'proxy-resize-backend-memory:8', 'results'], 'map': 10 },
+            { 'path': ['outputs'], 'map': 11 },
+            { 'path': ['waits', '0', 'results'], 'map': 12 },
+            { 'path': ['waits', '1', 'results'], 'map': 13 },
+          ],
+      },
+    'storageHash': '31b7864984e4c7ebd32af7fbb83f2300e8b69a92faed035f90c7f699ff75d92f',
+  }

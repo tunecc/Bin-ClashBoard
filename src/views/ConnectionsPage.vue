@@ -129,7 +129,7 @@
 
       <div
         v-if="tab === 'connections' && settingsOpen"
-        class="bg-base-100 border-base-content/10 absolute top-full right-3 z-30 w-72 space-y-3 rounded-xl border p-3 text-xs shadow-lg md:right-5"
+        class="bg-base-100 border-base-content/10 absolute top-full right-3 z-50 w-72 space-y-3 rounded-xl border p-3 text-xs shadow-lg md:right-5"
       >
         <div class="flex items-center gap-2">
           <span class="text-base-content/50 w-10 shrink-0">状态</span>

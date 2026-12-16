@@ -137,12 +137,8 @@
       </div>
     </template>
     <template v-slot:preview>
-      <div
-        v-if="isWindowResizing"
-        class="bg-base-content/10 mt-2 h-4 rounded-full"
-      />
       <ProxiesByProvider
-        v-else-if="groupProxiesByProvider"
+        v-if="groupProxiesByProvider"
         :name="name"
         :now="proxyGroup.now"
         :render-proxies="renderProxies"
@@ -178,7 +174,6 @@ import { useBounceOnVisible } from '@/composables/bouncein'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { isHiddenGroup } from '@/helper'
 import { prettyBytesHelper } from '@/helper/utils'
-import { isWindowResizing } from '@/helper/windowResizeState'
 import { activeConnections } from '@/store/connections'
 import {
   handlerProxySelect,

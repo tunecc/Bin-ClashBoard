@@ -39,7 +39,7 @@
         </div>
         <div
           class="flex shrink-0 flex-col items-end gap-2"
-          :class="subscriptionInfo && 'self-stretch justify-between'"
+          :class="subscriptionInfo && 'justify-between self-stretch'"
         >
           <div class="flex gap-2">
             <button
@@ -174,11 +174,7 @@
     </template>
     <template v-slot:preview>
       <div
-        v-if="isWindowResizing"
-        class="bg-base-content/10 mt-4 h-4 rounded-full"
-      />
-      <div
-        v-else-if="shouldShowProviderCategories"
+        v-if="shouldShowProviderCategories"
         class="mt-4 flex flex-col gap-3"
       >
         <ProxyCategorySection
@@ -244,7 +240,6 @@ import {
 } from '@/helper/proxyCategory'
 import { useTooltip } from '@/helper/tooltip'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
-import { isWindowResizing } from '@/helper/windowResizeState'
 import {
   fetchProxies,
   proxiesTabShow,
@@ -273,8 +268,8 @@ import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
-import LatencyTag from './LatencyTag.vue'
 import TextInput from '../common/TextInput.vue'
+import LatencyTag from './LatencyTag.vue'
 import ProxiesContent from './ProxiesContent.vue'
 import ProxyCategorySection from './ProxyCategorySection.vue'
 import ProxyPreview from './ProxyPreview.vue'
@@ -324,8 +319,7 @@ const canEnableProviderCategory = computed(() => {
 
 const shouldShowProviderCategoryControls = computed(() => {
   return (
-    proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER &&
-    providerProxyCategoryFeatureEnabled.value
+    proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER && providerProxyCategoryFeatureEnabled.value
   )
 })
 

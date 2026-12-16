@@ -32,7 +32,6 @@
 
 <script setup lang="ts">
 import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
-import { isWindowResizing } from '@/helper/windowResizeState'
 import { collapseGroupMap } from '@/store/settings'
 import { computed, ref, watch } from 'vue'
 
@@ -80,9 +79,7 @@ watch(
   { immediate: true },
 )
 
-const shouldRenderContent = computed(
-  () => (props.disableCollapse || showContent.value) && !isWindowResizing.value,
-)
+const shouldRenderContent = computed(() => props.disableCollapse || showContent.value)
 
 const handlerTransitionEnd = () => {
   if (!isExpanded.value) {

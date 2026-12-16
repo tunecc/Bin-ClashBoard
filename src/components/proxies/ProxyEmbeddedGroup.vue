@@ -110,12 +110,7 @@
         v-if="!showCollapse"
         class="pt-0"
       >
-        <div
-          v-if="isWindowResizing"
-          class="bg-base-content/10 h-4 rounded-full"
-        />
         <ProxyPreview
-          v-else
           :nodes="renderProxies"
           :now="proxyGroup.now"
           :groupName="proxyGroup.name"
@@ -126,7 +121,7 @@
     </div>
 
     <div
-      v-if="showCollapse && !isWindowResizing"
+      v-if="showCollapse"
       class="pt-1.5"
     >
       <div
@@ -151,7 +146,6 @@ import { useBounceOnVisible } from '@/composables/bouncein'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { isHiddenGroup } from '@/helper'
 import { prettyBytesHelper, SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
-import { isWindowResizing } from '@/helper/windowResizeState'
 import { activeConnections } from '@/store/connections'
 import {
   handlerProxySelect,

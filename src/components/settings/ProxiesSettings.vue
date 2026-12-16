@@ -117,6 +117,26 @@
           />
         </div>
         <div
+          v-if="isVisibleProxyFolderMode"
+          class="setting-item"
+        >
+          <div class="setting-item-label">
+            {{ $t('proxyFolderMode') }}
+          </div>
+          <select
+            class="select select-sm min-w-24"
+            v-model="proxyFolderMode"
+          >
+            <option
+              v-for="opt in Object.values(FOLDER_MODE)"
+              :key="opt"
+              :value="opt"
+            >
+              {{ $t(`folderMode${opt.charAt(0).toUpperCase()}${opt.slice(1)}`) }}
+            </option>
+          </select>
+        </div>
+        <div
           v-if="isVisibleTruncateProxyName"
           class="setting-item"
         >
@@ -277,7 +297,7 @@
 import { isSingBox } from '@/api'
 import { useIsSettingVisible } from '@/composables/settings'
 import { PROXIES_ITEM_KEYS } from '@/config/settingsItems'
-import { PROXY_CARD_SIZE, PROXY_PREVIEW_TYPE } from '@/constant'
+import { FOLDER_MODE, PROXY_CARD_SIZE, PROXY_PREVIEW_TYPE } from '@/constant'
 import { useTooltip } from '@/helper/tooltip'
 import { getMinCardWidth } from '@/helper/utils'
 import { proxyMap } from '@/store/proxies'
@@ -291,6 +311,7 @@ import {
   minProxyCardWidth,
   providerProxyCategoryFeatureEnabled,
   proxyCardSize,
+  proxyFolderMode,
   proxyGroupIconMargin,
   proxyGroupIconSize,
   proxyPreviewType,
@@ -316,6 +337,7 @@ const isVisibleIpv6Test = useIsSettingVisible(k.ipv6Test)
 const isVisibleIndependentLatencyTest = useIsSettingVisible(k.independentLatencyTest)
 const isVisibleGroupTestUrls = useIsSettingVisible(k.groupTestUrls)
 const isVisibleTwoColumnProxyGroup = useIsSettingVisible(k.twoColumnProxyGroup)
+const isVisibleProxyFolderMode = useIsSettingVisible(k.proxyFolderMode)
 const isVisibleTruncateProxyName = useIsSettingVisible(k.truncateProxyName)
 const isVisibleDisplayGlobalByMode = useIsSettingVisible(k.displayGlobalByMode)
 const isVisibleCustomGlobalNode = useIsSettingVisible(k.customGlobalNode)
@@ -358,6 +380,7 @@ const hasVisibleLatencyItems = computed(() => {
 const hasVisibleProxyStyleItems = computed(() => {
   return (
     isVisibleTwoColumnProxyGroup.value ||
+    isVisibleProxyFolderMode.value ||
     isVisibleTruncateProxyName.value ||
     isVisibleDisplayGlobalByMode.value ||
     (displayGlobalByMode.value && isSingBox.value && isVisibleCustomGlobalNode.value) ||

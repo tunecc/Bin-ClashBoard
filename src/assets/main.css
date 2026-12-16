@@ -239,6 +239,11 @@ html.apple-mobile-ui {
   --app-toolbar-control-height: 2rem;
 }
 
+#app-content .overlay-glass {
+  backdrop-filter: blur(var(--app-overlay-blur, 16px));
+  -webkit-backdrop-filter: blur(var(--app-overlay-blur, 16px));
+}
+
 #app-content .card,
 #app-content .collapse,
 #app-content .btn,
@@ -788,7 +793,8 @@ div::-webkit-scrollbar-thumb:hover {
 .is-window-resizing .table thead,
 .is-window-resizing .table tbody::before,
 .is-window-resizing .dock,
-.is-window-resizing .ctrls-bar {
+.is-window-resizing .ctrls-bar,
+.is-window-resizing .overlay-glass {
   backdrop-filter: none !important;
 }
 

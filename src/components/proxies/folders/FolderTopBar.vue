@@ -1,0 +1,89 @@
+<template>
+  <div
+    ref="topBarRef"
+    class="bg-base-100 md:bg-base-100/80 border-base-300/50 overlay-glass sticky z-10 flex min-w-0 items-center gap-1 overflow-hidden shadow backdrop-blur-xl transition-all duration-300"
+    :class="isStuck ? 'm-0 rounded-none px-4 pt-2 pb-1.5' : 'mx-3 mt-3 rounded-xl p-1'"
+    :style="{ top: isMiddleScreen ? `${ctrlsBottom - 1}px` : '-1px' }"
+  >
+    <div class="scrollbar-hidden flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
+      <FolderItem
+        :id="VIRTUAL_ALL"
+        :label="$t('folder_all')"
+        :count="totalCount"
+        :is-active="activeFolderId === VIRTUAL_ALL"
+        orientation="horizontal"
+        icon="all"
+        @activate="activeFolderId = VIRTUAL_ALL"
+      />
+      <FolderItem
+        v-for="f in foldersSorted"
+        :key="f.id"
+        :id="f.id"
+        :label="displayFolderName(f.name)"
+        :count="folderCount(f.id)"
+        :is-active="activeFolderId === f.id"
+        orientation="horizontal"
+        icon="folder"
+        @activate="activeFolderId = f.id"
+      />
+      <FolderItem
+        v-if="folderCount(VIRTUAL_UNCAT) > 0"
+        :id="VIRTUAL_UNCAT"
+        :label="$t('folder_uncategorized')"
+        :count="folderCount(VIRTUAL_UNCAT)"
+        :is-active="activeFolderId === VIRTUAL_UNCAT"
+        orientation="horizontal"
+        icon="uncategorized"
+        @activate="activeFolderId = VIRTUAL_UNCAT"
+      />
+    </div>
+    <button
+      class="btn btn-ghost btn-sm shrink-0"
+      :title="$t('folder_manage')"
+      @click="folderManagerOpen = !folderManagerOpen"
+    >
+      <Cog6ToothIcon class="h-4 w-4" />
+    </button>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ctrlsBottom } from '@/composables/paddingViews'
+import { allProxyGroups, folderCount } from '@/composables/proxies'
+import { isMiddleScreen } from '@/helper/utils'
+import {
+  activeFolderId,
+  folderManagerOpen,
+  folders,
+  VIRTUAL_ALL,
+  VIRTUAL_UNCAT,
+} from '@/store/proxy-folders'
+import { Cog6ToothIcon } from '@heroicons/vue/24/outline'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import FolderItem from './FolderItem.vue'
+import { displayFolderName } from './folder-name'
+
+const foldersSorted = computed(() => [...folders.value].sort((a, b) => a.order - b.order))
+const totalCount = computed(() => allProxyGroups.value.length)
+
+const topBarRef = ref<HTMLElement | null>(null)
+const isStuck = ref(false)
+let observer: IntersectionObserver | null = null
+
+const createObserver = () => {
+  observer?.disconnect()
+  if (!topBarRef.value) return
+  const stickyOffset = isMiddleScreen.value ? Math.max(ctrlsBottom.value, 0) : 0
+  observer = new IntersectionObserver(([entry]) => (isStuck.value = entry.intersectionRatio < 1), {
+    threshold: [1],
+    rootMargin: `-${stickyOffset}px 0px 0px 0px`,
+  })
+  observer.observe(topBarRef.value)
+}
+
+onMounted(createObserver)
+
+watch(ctrlsBottom, createObserver)
+
+onBeforeUnmount(() => observer?.disconnect())
+</script>

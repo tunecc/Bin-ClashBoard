@@ -37,10 +37,32 @@ import {
 import { initSmartWeights } from './smart'
 
 export const proxiesFilter = ref('')
-export const proxiesTabShow = useStorage<PROXY_TAB_TYPE>(
-  'cache/proxies-tab-show',
-  PROXY_TAB_TYPE.POLICY,
-)
+const LEGACY_PROXY_TAB_TYPES = new Set(['policyGroup', 'nodeGroup'])
+const normalizeProxyTab = (tab: unknown): PROXY_TAB_TYPE => {
+  if (tab === PROXY_TAB_TYPE.DOMAIN || tab === PROXY_TAB_TYPE.PROVIDER) {
+    return tab
+  }
+
+  if (
+    tab === PROXY_TAB_TYPE.PROXIES ||
+    typeof tab !== 'string' ||
+    LEGACY_PROXY_TAB_TYPES.has(tab)
+  ) {
+    return PROXY_TAB_TYPE.PROXIES
+  }
+
+  return PROXY_TAB_TYPE.PROXIES
+}
+
+const storedProxiesTab = useStorage<string>('cache/proxies-tab-show', PROXY_TAB_TYPE.PROXIES)
+storedProxiesTab.value = normalizeProxyTab(storedProxiesTab.value)
+
+export const proxiesTabShow = computed<PROXY_TAB_TYPE>({
+  get: () => normalizeProxyTab(storedProxiesTab.value),
+  set: (value) => {
+    storedProxiesTab.value = normalizeProxyTab(value)
+  },
+})
 
 export const proxyGroupList = ref<string[]>([])
 export const proxyMap = ref<Record<string, Proxy>>({})

@@ -1,65 +1,78 @@
 <template>
-  <div class="flex h-full min-h-0 flex-col overflow-hidden">
-    <ProxiesCtrl />
-    <div
-      ref="proxiesRef"
-      class="max-md:scrollbar-hidden min-h-0 flex-1 overflow-x-hidden"
-      :class="
-        proxiesTabShow === PROXY_TAB_TYPE.DOMAIN || disableProxiesPageScroll
-          ? 'overflow-y-hidden'
-          : 'overflow-y-scroll'
-      "
-      :style="padding"
-      @scroll.passive="handleScroll"
-    >
-      <template v-if="displayTwoColumns">
-        <div class="app-page-gap app-page-padding grid grid-cols-2">
-          <div
-            v-for="idx in [0, 1]"
-            :key="idx"
-            class="app-page-gap flex flex-1 flex-col"
-          >
-            <template v-if="proxiesTabShow === PROXY_TAB_TYPE.NODE">
+  <div class="relative flex h-full min-h-0 w-full overflow-hidden">
+    <FolderManagerPanel v-if="foldersUiVisible && folderManagerOpen" />
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+      <ProxiesCtrl />
+      <div
+        ref="proxiesRef"
+        class="max-md:scrollbar-hidden min-h-0 flex-1 overflow-x-hidden"
+        :class="
+          proxiesTabShow === PROXY_TAB_TYPE.DOMAIN || disableProxiesPageScroll
+            ? 'overflow-y-hidden'
+            : 'overflow-y-scroll'
+        "
+        :style="padding"
+        @scroll.passive="handleScroll"
+      >
+        <FolderTopBar v-if="foldersUiVisible" />
+        <template v-if="displayTwoColumns">
+          <div class="app-page-gap app-page-padding grid grid-cols-2">
+            <div
+              v-for="idx in [0, 1]"
+              :key="idx"
+              class="app-page-gap flex flex-1 flex-col"
+            >
+              <template
+                v-for="item in filterContent(proxyRenderItems, idx)"
+                :key="item.key"
+              >
+                <ProxyGroupUnit
+                  v-if="item.type === 'nodeBlock'"
+                  :names="item.names"
+                />
+                <component
+                  v-else
+                  :is="renderComponent"
+                  :name="item.name"
+                />
+              </template>
+            </div>
+          </div>
+        </template>
+        <div
+          v-else-if="proxiesTabShow === PROXY_TAB_TYPE.DOMAIN"
+          class="app-page-padding flex h-full min-h-0 flex-1 flex-col overflow-hidden"
+        >
+          <ProxyDomainGroupView class="min-h-0 flex-1" />
+        </div>
+        <div
+          v-else
+          class="app-page-gap app-page-padding grid grid-cols-1"
+        >
+          <template v-if="proxiesTabShow === PROXY_TAB_TYPE.PROXIES">
+            <template
+              v-for="item in proxyRenderItems"
+              :key="item.key"
+            >
               <ProxyGroupUnit
-                v-for="names in filterContent(nodeGroupBlocks, idx)"
-                :key="names.join('::')"
-                :names="names"
+                v-if="item.type === 'nodeBlock'"
+                :names="item.names"
+              />
+              <component
+                v-else
+                :is="renderComponent"
+                :name="item.name"
               />
             </template>
-            <component
-              v-else
-              v-for="name in filterContent(renderGroups, idx)"
-              :is="renderComponent"
-              :key="name"
-              :name="name"
-            />
-          </div>
-        </div>
-      </template>
-      <div
-        v-else-if="proxiesTabShow === PROXY_TAB_TYPE.DOMAIN"
-        class="app-page-padding flex h-full min-h-0 flex-1 flex-col overflow-hidden"
-      >
-        <ProxyDomainGroupView class="min-h-0 flex-1" />
-      </div>
-      <div
-        class="app-page-gap app-page-padding grid grid-cols-1"
-        v-else
-      >
-        <template v-if="proxiesTabShow === PROXY_TAB_TYPE.NODE">
-          <ProxyGroupUnit
-            v-for="names in nodeGroupBlocks"
-            :key="names.join('::')"
-            :names="names"
+          </template>
+          <component
+            v-else
+            v-for="name in renderGroups"
+            :is="renderComponent"
+            :key="name"
+            :name="name"
           />
-        </template>
-        <component
-          v-else
-          v-for="name in renderGroups"
-          :is="renderComponent"
-          :key="name"
-          :name="name"
-        />
+        </div>
       </div>
     </div>
     <ProxyGroupRulePenetrationDialog />
@@ -67,6 +80,8 @@
 </template>
 
 <script setup lang="ts">
+import FolderManagerPanel from '@/components/proxies/folders/FolderManagerPanel.vue'
+import FolderTopBar from '@/components/proxies/folders/FolderTopBar.vue'
 import ProxyDomainGroupView from '@/components/proxies/ProxyDomainGroupView.vue'
 import ProxyGroup from '@/components/proxies/ProxyGroup.vue'
 import ProxyGroupForMobile from '@/components/proxies/ProxyGroupForMobile.vue'
@@ -79,7 +94,8 @@ import {
   disableProxiesPageScroll,
   fetchCustomDomainGroupsStatus,
   isProxiesPageMounted,
-  nodeGroupBlocks,
+  isProxyFolderModeActive,
+  proxyRenderItems,
   renderGroups,
 } from '@/composables/proxies'
 import { PROXY_TAB_TYPE } from '@/constant'
@@ -91,6 +107,7 @@ import {
   proxiesTabShow,
   proxyProviederList,
 } from '@/store/proxies'
+import { folderManagerOpen } from '@/store/proxy-folders'
 import { fetchRules, rules } from '@/store/rules'
 import { twoColumnProxyGroup } from '@/store/settings'
 import { useDocumentVisibility, useSessionStorage } from '@vueuse/core'
@@ -104,9 +121,8 @@ const proxiesRef = ref()
 const documentVisible = useDocumentVisibility()
 const autoRefreshTimer = ref<number>()
 const scrollStatus = useSessionStorage('cache/proxies-scroll-status', {
-  [PROXY_TAB_TYPE.POLICY]: 0,
+  [PROXY_TAB_TYPE.PROXIES]: 0,
   [PROXY_TAB_TYPE.DOMAIN]: 0,
-  [PROXY_TAB_TYPE.NODE]: 0,
   [PROXY_TAB_TYPE.PROVIDER]: 0,
 })
 const AUTO_REFRESH_GRACE_MS = 30 * 1000
@@ -161,8 +177,10 @@ const nextAutoRefreshSchedule = computed<AutoRefreshSchedule | null>(() => {
     })
   } else {
     const rootNames =
-      proxiesTabShow.value === PROXY_TAB_TYPE.NODE
-        ? nodeGroupBlocks.value.flat()
+      proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES
+        ? proxyRenderItems.value.flatMap((item) =>
+            item.type === 'group' ? [item.name] : item.names,
+          )
         : renderGroups.value
 
     rootNames.forEach((name) => {
@@ -259,6 +277,10 @@ onUnmounted(() => {
   clearAutoRefreshTimer()
 })
 
+const foldersUiVisible = computed(
+  () => isProxyFolderModeActive.value && proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES,
+)
+
 const renderComponent = computed(() => {
   if (proxiesTabShow.value === PROXY_TAB_TYPE.DOMAIN) {
     return ProxyDomainGroupView
@@ -276,7 +298,7 @@ const renderComponent = computed(() => {
 })
 
 const displayTwoColumns = computed(() => {
-  if (proxiesTabShow.value !== PROXY_TAB_TYPE.POLICY) {
+  if (proxiesTabShow.value !== PROXY_TAB_TYPE.PROXIES) {
     return false
   }
 

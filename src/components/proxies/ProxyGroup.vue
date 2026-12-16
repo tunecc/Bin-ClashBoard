@@ -1,9 +1,5 @@
 <template>
-  <CollapseCard
-    :name="proxyGroup.name"
-    :content-scrollable="false"
-    @contextmenu.prevent.stop="handlerLatencyTest"
-  >
+  <CollapseCard :name="proxyGroup.name">
     <template v-slot:title>
       <div
         v-if="useLargeProxyGroupIcon"

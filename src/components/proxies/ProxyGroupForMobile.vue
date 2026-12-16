@@ -12,7 +12,6 @@
       class="card absolute overflow-hidden transition-[width,transform,max-height] duration-200 ease-out will-change-transform"
       :class="modalMode && blurIntensity < 5 && 'backdrop-blur-sm!'"
       :style="cardStyle"
-      @contextmenu.prevent.stop="handlerLatencyTest"
       @transitionend="handlerTransitionEnd"
       ref="cardRef"
     >
@@ -76,7 +75,7 @@
 
       <div
         v-if="displayContent"
-        class="will-change-opacity max-h-108 overflow-y-auto overscroll-contain px-0 sm:px-3 py-2.5 transition-opacity duration-200 ease-out"
+        class="will-change-opacity max-h-108 overflow-y-auto overscroll-contain px-0 py-2.5 transition-opacity duration-200 ease-out sm:px-3"
         :class="[SCROLLABLE_PARENT_CLASS]"
         :style="{
           width: 'calc(100vw - 1rem)',
@@ -90,6 +89,7 @@
             :name="name"
             :now="proxyGroup.now"
             :render-proxies="renderProxies"
+            :render-all="true"
           />
           <ProxyPenetrationSection :group-name="name" />
         </div>
@@ -104,8 +104,8 @@ import { disableProxiesPageScroll } from '@/composables/proxies'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { isHiddenGroup } from '@/helper'
 import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
-import { openProxyGroupRulePenetrationDialog } from '@/store/proxyGroupRulePenetration'
 import { hiddenGroupMap, proxyGroupLatencyTest, proxyMap } from '@/store/proxies'
+import { openProxyGroupRulePenetrationDialog } from '@/store/proxyGroupRulePenetration'
 import { blurIntensity, groupProxiesByProvider, manageHiddenGroup } from '@/store/settings'
 import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'

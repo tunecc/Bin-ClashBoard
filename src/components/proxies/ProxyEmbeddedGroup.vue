@@ -1,8 +1,5 @@
 <template>
-  <div
-    class="pt-1 pb-0"
-    @contextmenu.prevent.stop="handlerLatencyTest"
-  >
+  <div class="pt-1 pb-0">
     <div
       class="cursor-pointer overflow-hidden"
       @click="showCollapse = !showCollapse"
@@ -132,14 +129,19 @@
       v-if="showCollapse && !isWindowResizing"
       class="pt-1.5"
     >
-      <Component
-        :is="groupProxiesByProvider ? ProxiesByProvider : ProxiesContent"
-        :name="name"
-        :now="proxyGroup.now"
-        :render-proxies="renderProxies"
-        :render-all="true"
-        @select="handleSelectionChange"
-      />
+      <div
+        class="max-h-108 overflow-y-auto overscroll-contain"
+        :class="[SCROLLABLE_PARENT_CLASS]"
+      >
+        <Component
+          :is="groupProxiesByProvider ? ProxiesByProvider : ProxiesContent"
+          :name="name"
+          :now="proxyGroup.now"
+          :render-proxies="renderProxies"
+          :render-all="true"
+          @select="handleSelectionChange"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -148,7 +150,7 @@
 import { useBounceOnVisible } from '@/composables/bouncein'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { isHiddenGroup } from '@/helper'
-import { prettyBytesHelper } from '@/helper/utils'
+import { prettyBytesHelper, SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import { isWindowResizing } from '@/helper/windowResizeState'
 import { activeConnections } from '@/store/connections'
 import {

@@ -5,13 +5,14 @@ import {
   updateProxyProviderAPI,
 } from '@/api'
 import {
+  allProxyGroups,
   domainGroups,
   domainGroupSearch,
   domainGroupSelectedName,
   domainRuleConfigChanged,
   domainRulesReloadRevision,
   nodeGroups,
-  policyGroups,
+  proxyRenderItems,
   renderGroups,
 } from '@/composables/proxies'
 import { useCtrlsBar } from '@/composables/useCtrlsBar'
@@ -685,17 +686,28 @@ export default defineComponent({
     }
 
     const globalCollapseTargets = computed<GlobalCollapseTarget[]>(() => {
-      if (proxiesTabShow.value === PROXY_TAB_TYPE.NODE) {
-        return renderGroups.value.map((name) => ({
-          type: 'group',
-          key: `penetration:${name}:level-1`,
-        }))
+      if (proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES) {
+        return proxyRenderItems.value.flatMap((item) => {
+          if (item.type === 'group') {
+            return [
+              {
+                type: 'group' as const,
+                key: item.name,
+              },
+            ]
+          }
+
+          return item.names.map((name) => ({
+            type: 'group' as const,
+            key: `penetration:${name}:level-1`,
+          }))
+        })
       }
 
       if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER) {
         const targets: GlobalCollapseTarget[] = []
 
-        renderGroups.value.forEach((providerName) => {
+        proxyProviederList.value.forEach(({ name: providerName }) => {
           const provider = proxyProviederList.value.find((item) => item.name === providerName)
 
           if (!provider) {
@@ -780,13 +792,11 @@ export default defineComponent({
         return {
           type,
           count:
-            type === PROXY_TAB_TYPE.POLICY
-              ? policyGroups.value.length
+            type === PROXY_TAB_TYPE.PROXIES
+              ? allProxyGroups.value.length
               : type === PROXY_TAB_TYPE.DOMAIN
                 ? domainGroups.value.length
-                : type === PROXY_TAB_TYPE.NODE
-                  ? nodeGroups.value.length
-                  : proxyProviederList.value.length,
+                : proxyProviederList.value.length,
         }
       })
     })
@@ -826,7 +836,7 @@ export default defineComponent({
         </button>
       )
 
-      const modeSelect = proxiesTabShow.value === PROXY_TAB_TYPE.POLICY && configs.value && (
+      const modeSelect = proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES && configs.value && (
         <select
           class={[
             'select select-sm shrink-0',

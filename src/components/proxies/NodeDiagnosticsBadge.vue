@@ -13,8 +13,8 @@
       aria-controls="node-diagnostics-popover"
       :aria-expanded="diagnosticsAnchor === anchor && Boolean(nodeDiagnostics)"
       title="悬停查看详情，点击重新检测延迟"
-      @mouseenter="open"
-      @mouseleave="scheduleNodeDiagnosticsClose"
+      @mouseenter="scheduleOpen"
+      @mouseleave="handleMouseLeave"
       @focus="open"
       @blur="scheduleNodeDiagnosticsClose"
       @click.stop="refreshLatency"
@@ -40,6 +40,7 @@ import {
   closeNodeDiagnostics,
   diagnosticsAnchor,
   isNodeLatencyPending,
+  keepNodeDiagnosticsOpen,
   nodeDiagnostics,
   openNodeDiagnostics,
   scheduleNodeDiagnosticsClose,
@@ -48,12 +49,33 @@ import { getLatencyByName } from '@/store/proxies'
 import { BoltIcon } from '@heroicons/vue/24/outline'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 
+const HOVER_OPEN_DELAY_MS = 500
 const props = defineProps<{ name: string; groupName?: string; loading?: boolean }>()
 const anchor = ref<HTMLButtonElement>()
 const latency = computed(() => getLatencyByName(props.name, props.groupName))
 const testingLatency = computed(() => isNodeLatencyPending(props.name))
+let hoverOpenTimer: ReturnType<typeof setTimeout> | undefined
+function clearHoverOpenTimer() {
+  if (hoverOpenTimer !== undefined) {
+    clearTimeout(hoverOpenTimer)
+    hoverOpenTimer = undefined
+  }
+}
 function open() {
+  clearHoverOpenTimer()
   if (anchor.value) openNodeDiagnostics(props.name, props.groupName, anchor.value)
+}
+function scheduleOpen() {
+  keepNodeDiagnosticsOpen()
+  clearHoverOpenTimer()
+  hoverOpenTimer = setTimeout(() => {
+    hoverOpenTimer = undefined
+    open()
+  }, HOVER_OPEN_DELAY_MS)
+}
+function handleMouseLeave() {
+  clearHoverOpenTimer()
+  scheduleNodeDiagnosticsClose()
 }
 function refreshLatency() {
   open()
@@ -65,6 +87,7 @@ async function focusPanel() {
   document.getElementById('node-diagnostics-popover')?.focus()
 }
 onBeforeUnmount(() => {
+  clearHoverOpenTimer()
   if (diagnosticsAnchor.value === anchor.value) closeNodeDiagnostics()
 })
 </script>

@@ -80,11 +80,18 @@ export enum RULE_TAB_TYPE {
 }
 
 export enum PROXY_TAB_TYPE {
-  POLICY = 'policyGroup',
-  DOMAIN = 'domainGroup',
-  NODE = 'nodeGroup',
+  PROXIES = 'proxies',
   PROVIDER = 'proxyProvider',
+  DOMAIN = 'domainGroup',
 }
+
+export enum FOLDER_MODE {
+  AUTO = 'auto',
+  ON = 'on',
+  OFF = 'off',
+}
+
+export const FOLDER_MODE_AUTO_THRESHOLD = 20
 
 export enum SORT_TYPE {
   HOST = 'host',

@@ -1,13 +1,29 @@
 import { isSingBox } from '@/api'
-import { GLOBAL, PROXY_TAB_TYPE } from '@/constant'
+import { FOLDER_MODE, FOLDER_MODE_AUTO_THRESHOLD, GLOBAL, PROXY_TAB_TYPE } from '@/constant'
 import { isHiddenGroup } from '@/helper'
 import { getDomainGroupNames, getDomainGroupRuleSetOptions } from '@/helper/proxyDomainGroups'
+import {
+  buildFolderGroups,
+  buildProxyRenderItems,
+  matchFolderRules,
+  VIRTUAL_ALL,
+  VIRTUAL_UNCAT,
+  type Folder,
+  type FolderMatchContext,
+  type ProxyRenderItem,
+} from '@/helper/proxyFolders'
 import { classifyProxyGroups } from '@/helper/proxyGroupClassification'
 import { fetchServerApi } from '@/store/auth'
 import { configs } from '@/store/config'
 import { proxiesTabShow, proxyGroupList, proxyMap, proxyProviederList } from '@/store/proxies'
+import { activeFolderId, folders } from '@/store/proxy-folders'
 import { rules } from '@/store/rules'
-import { customGlobalNode, displayGlobalByMode, manageHiddenGroup } from '@/store/settings'
+import {
+  customGlobalNode,
+  displayGlobalByMode,
+  manageHiddenGroup,
+  proxyFolderMode,
+} from '@/store/settings'
 import { isEmpty } from 'lodash'
 import { computed, ref } from 'vue'
 
@@ -17,32 +33,6 @@ const filterGroups = (all: string[]) => {
   }
 
   return all.filter((name) => !isHiddenGroup(name))
-}
-
-const getRenderGroups = () => {
-  if (isEmpty(proxyMap.value)) {
-    return []
-  }
-
-  if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER) {
-    return proxyProviederList.value.map((group) => group.name)
-  }
-
-  const currentGroups = getCurrentProxyGroups()
-
-  if (proxiesTabShow.value === PROXY_TAB_TYPE.POLICY) {
-    return currentGroups.filter((name) => isPolicyGroup(name))
-  }
-
-  if (proxiesTabShow.value === PROXY_TAB_TYPE.NODE) {
-    return currentGroups.filter((name) => !isPolicyGroup(name))
-  }
-
-  if (proxiesTabShow.value === PROXY_TAB_TYPE.DOMAIN) {
-    return []
-  }
-
-  return currentGroups
 }
 
 const getCurrentProxyGroups = () => {
@@ -59,18 +49,110 @@ const getCurrentProxyGroups = () => {
   return filterGroups([...proxyGroupList.value, GLOBAL])
 }
 
-const getChildGroupNames = (name: string, currentGroupSet: Set<string>) => {
-  const proxyGroup = proxyMap.value[name]
-
-  if (!proxyGroup?.all?.length) {
+export const allProxyGroups = computed(() => {
+  if (isEmpty(proxyMap.value)) {
     return []
   }
 
-  return proxyGroup.all.filter((member) => currentGroupSet.has(member))
+  return getCurrentProxyGroups()
+})
+
+const folderMatchContext = computed<FolderMatchContext>(() => {
+  const groupNames = allProxyGroups.value
+
+  return {
+    groupNames,
+    groupMembers: Object.fromEntries(
+      groupNames.map((name) => [name, proxyMap.value[name]?.all || []]),
+    ),
+  }
+})
+
+export const folderGroups = computed(() =>
+  buildFolderGroups(allProxyGroups.value, folders.value, folderMatchContext.value.groupMembers),
+)
+
+export const folderCount = (id: string) => {
+  if (id === VIRTUAL_ALL) {
+    return allProxyGroups.value.length
+  }
+
+  if (id === VIRTUAL_UNCAT) {
+    return folderGroups.value.uncategorized.length
+  }
+
+  return folderGroups.value.byFolder[id]?.length ?? 0
+}
+
+export const getFolderRuleMatchedGroups = (folder: Folder) => {
+  const context = folderMatchContext.value
+
+  return allProxyGroups.value.filter((name) => matchFolderRules(name, folder.rules, context))
+}
+
+export const isProxyFolderModeActive = computed(() => {
+  switch (proxyFolderMode.value) {
+    case FOLDER_MODE.ON:
+      return true
+    case FOLDER_MODE.OFF:
+      return false
+    default:
+      return allProxyGroups.value.length > FOLDER_MODE_AUTO_THRESHOLD
+  }
+})
+
+export const groupsInActiveFolder = computed<Set<string> | null>(() => {
+  if (!isProxyFolderModeActive.value) {
+    return null
+  }
+
+  const id = activeFolderId.value
+
+  if (id === VIRTUAL_ALL) {
+    return null
+  }
+
+  const list =
+    id === VIRTUAL_UNCAT
+      ? folderGroups.value.uncategorized
+      : (folderGroups.value.byFolder[id] ?? [])
+
+  return new Set(list)
+})
+
+const getVisibleProxyGroups = () => {
+  const groups = allProxyGroups.value
+  const filter = groupsInActiveFolder.value
+
+  if (!filter) {
+    return groups
+  }
+
+  return groups.filter((name) => filter.has(name))
+}
+
+const getRenderGroups = () => {
+  if (isEmpty(proxyMap.value)) {
+    return []
+  }
+
+  if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER) {
+    return proxyProviederList.value.map((group) => group.name)
+  }
+
+  if (proxiesTabShow.value === PROXY_TAB_TYPE.DOMAIN) {
+    return []
+  }
+
+  if (proxiesTabShow.value === PROXY_TAB_TYPE.PROXIES) {
+    return getVisibleProxyGroups()
+  }
+
+  return allProxyGroups.value
 }
 
 const proxyGroupClassification = computed(() => {
-  const groupNames = getCurrentProxyGroups()
+  const groupNames = allProxyGroups.value
 
   return classifyProxyGroups({
     groupNames,
@@ -102,61 +184,17 @@ export const domainGroupProviderNames = computed(() =>
 )
 export const nodeGroups = computed(() => proxyGroupClassification.value.nodeGroups)
 export const selectableProxyGroups = computed(() => getCurrentProxyGroups())
-export const nodeGroupBlocks = computed(() => {
-  const groups = nodeGroups.value
-  const groupSet = new Set(groups)
-  const referenced = new Set<string>()
 
-  groups.forEach((name) => {
-    getChildGroupNames(name, groupSet).forEach((childName) => {
-      referenced.add(childName)
-    })
-  })
+export type { ProxyRenderItem }
 
-  const assigned = new Set<string>()
-  const blocks: string[][] = []
-
-  const appendBlock = (rootName: string) => {
-    if (assigned.has(rootName) || !groupSet.has(rootName)) {
-      return
-    }
-
-    const block: string[] = []
-    const visited = new Set<string>()
-
-    const walk = (name: string) => {
-      if (visited.has(name) || assigned.has(name) || !groupSet.has(name)) {
-        return
-      }
-
-      visited.add(name)
-      assigned.add(name)
-      block.push(name)
-
-      getChildGroupNames(name, groupSet).forEach((childName) => {
-        walk(childName)
-      })
-    }
-
-    walk(rootName)
-
-    if (block.length > 0) {
-      blocks.push(block)
-    }
+export const proxyRenderItems = computed<ProxyRenderItem[]>(() => {
+  if (proxiesTabShow.value !== PROXY_TAB_TYPE.PROXIES) {
+    return []
   }
 
-  groups
-    .filter((name) => !referenced.has(name))
-    .forEach((name) => {
-      appendBlock(name)
-    })
-
-  groups.forEach((name) => {
-    appendBlock(name)
-  })
-
-  return blocks
+  return buildProxyRenderItems(renderGroups.value, isPolicyGroup)
 })
+
 export const renderGroups = computed(() => {
   const groups = getRenderGroups()
 

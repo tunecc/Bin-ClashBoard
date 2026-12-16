@@ -104,24 +104,19 @@
             {{ item.label }}
           </option>
         </select>
-        <label
+        <TextInput
           v-if="workspaceView === 'devices'"
-          class="input input-sm min-w-44 flex-1"
-        >
-          <input
-            v-model="query"
-            aria-label="搜索连接"
-            placeholder="搜索｜多个关键词用空格分隔"
-          /><button
-            v-if="query"
-            class="btn btn-ghost btn-xs btn-circle"
-            type="button"
-            aria-label="清空搜索"
-            @click.prevent="query = ''"
-          >
-            ×
-          </button></label
-        >
+          class="min-w-44 flex-1"
+          v-model="query"
+          input-class="min-w-0"
+          placeholder="搜索｜多个关键词用空格分隔"
+          clearable
+          before-close
+          :menus="connectionSearchHistory"
+          menus-deleteable
+          :menu-history-limit="SEARCH_HISTORY_LIMIT"
+          @update:menus="(value) => (connectionSearchHistory = value)"
+        />
         <button
           class="btn btn-ghost btn-sm btn-circle"
           :aria-expanded="settingsOpen"
@@ -223,13 +218,14 @@
 </template>
 
 <script setup lang="ts">
+import TextInput from '@/components/common/TextInput.vue'
 import ConnectionCardList from '@/components/connections/ConnectionCardList.vue'
 import ConnectionDetails from '@/components/connections/ConnectionDetails.vue'
 import ConnectionTable from '@/components/connections/ConnectionTable.vue'
 import DeviceConnections from '@/components/connections/DeviceConnections.vue'
 import RouteDiagnostics from '@/components/connections/RouteDiagnostics.vue'
 import ConnectionCtrl from '@/components/sidebar/ConnectionCtrl.tsx'
-import { CONNECTION_TAB_TYPE } from '@/constant'
+import { CONNECTION_TAB_TYPE, SEARCH_HISTORY_LIMIT } from '@/constant'
 import { canonicalIP } from '@/helper/networkDiagnostics'
 import { fetchConfigs } from '@/store/config'
 import {
@@ -251,7 +247,7 @@ import {
 import { connections, connectionTabShow, initConnections, isPaused } from '@/store/connections'
 import { initLogs } from '@/store/logs'
 import { fetchProxies } from '@/store/proxies'
-import { useConnectionCard } from '@/store/settings'
+import { connectionSearchHistory, useConnectionCard } from '@/store/settings'
 import { activeUuid } from '@/store/setup'
 import type { Connection } from '@/types'
 import {

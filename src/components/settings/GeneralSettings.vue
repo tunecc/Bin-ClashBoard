@@ -167,6 +167,7 @@
           class="toggle"
         />
       </div>
+      <KeyboardShortcutsSettings />
       <div
         v-if="isSingBox && isVisibleDisplayAllFeatures"
         class="setting-item"
@@ -209,6 +210,7 @@ import {
 } from '@/store/settings'
 import { EyeIcon, EyeSlashIcon, QuestionMarkCircleIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch } from 'vue'
+import KeyboardShortcutsSettings from './KeyboardShortcutsSettings.vue'
 import ZashboardSettings from './ZashboardSettings.vue'
 
 const { showTip } = useTooltip()

@@ -468,6 +468,49 @@ const en = {
   proxyCategoryFeatureEnabled: 'Wildcard grouping',
   proxyCategory: 'Categorize',
   proxyCategoryTooltip: 'Enter a wildcard and nodes will be grouped by the characters before it.',
+
+  keyboardShortcuts: 'Keyboard shortcuts',
+  keyboardShortcutsTip:
+    'Click the input and press a key or key combination to set a shortcut. Press Backspace or Delete to clear it.',
+  keyboardShortcutPageName: '{name} page',
+  toggleSidebar: 'Toggle sidebar',
+  switchToPreviousBackend: 'Switch to previous backend',
+  switchToNextBackend: 'Switch to next backend',
+  keyboardShortcutsConflict:
+    'Duplicate shortcuts detected: {keys}. Only the first one will take effect.',
+  resetKeyboardShortcuts: 'Reset shortcuts',
+  pressAnyKey: 'Press a key',
+  customCSS: 'Custom CSS',
+  customCSSTip:
+    'The styles below are injected into the page as-is. Invalid rules may break the layout.',
+  proxySearchModeGlobal: 'Node search',
+  proxySearchModeGroup: 'Policy group search',
+  speedtestMode: 'Speedtest mode',
+  speedtestModeDashboard: 'Dashboard controlled',
+  speedtestModeCore: 'Core controlled',
+  speedtestModeTip:
+    'Dashboard controlled keeps Selector, LoadBalance, and Smart groups on the dashboard-driven per-node test flow and shows per-node progress. Core controlled calls the core group latency API and lets the core test the whole group at once.',
+  syncSettingsConfirm:
+    'The backend has stored settings that will override the following local settings:\n\n{keys}\n\nDo you want to apply them?',
+  importSettingsConfirm:
+    'The imported settings will override the following local settings:\n\n{keys}\n\nDo you want to apply them?',
+  dontAskAgainAlwaysApply: "Don't ask again, always apply",
+  confirmBeforeOverride: 'Confirm before overriding local settings',
+  switchToAnotherBackend: 'Switch to another backend',
+  autoSwitchBackend: 'Switch to the first reachable backend',
+  noReachableBackend: 'None of the other backends are reachable.',
+  diagnosisUnauthorized: 'Wrong password: the backend rejected the credentials.',
+  diagnosisTimeout: 'The backend did not respond in time.',
+  diagnosisBadEndpoint: 'the address is reachable but is not this API, or the path is wrong.',
+  diagnosisOffline: 'The browser is offline; check your network connection.',
+  diagnosisCorsBlocked:
+    'The backend is reachable, but the browser blocked the response: the backend does not allow this origin (CORS). Set external-controller-cors in the core config.',
+  diagnosisMixedContent:
+    'The browser blocked the request: an HTTPS page cannot access an HTTP backend. Open the dashboard over HTTP, or serve the API over HTTPS.',
+  diagnosisMixedContentOrUnreachable:
+    'The backend is unreachable — or, if it is running, the browser blocked this HTTPS page from accessing the HTTP backend; try opening the dashboard over HTTP.',
+  diagnosisUnreachable:
+    'The backend is unreachable; check that the address and port are correct and that the core is running.',
 }
 
 export type LANG_MESSAGE = typeof en

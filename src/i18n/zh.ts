@@ -460,6 +460,44 @@ const zh: LANG_MESSAGE = {
   proxyCategory: '\u5206\u7c7b',
   proxyCategoryTooltip:
     '\u8f93\u5165\u901a\u914d\u7b26\uff0c\u8282\u70b9\u4f1a\u4f9d\u636e\u901a\u914d\u7b26\u524d\u9762\u7684\u5b57\u7b26\u6765\u5206\u7c7b\u3002',
+
+  keyboardShortcuts: '快捷键设置',
+  keyboardShortcutsTip:
+    '点击输入框后可直接按单键或组合键设置快捷键，按 Backspace 或 Delete 可清空。',
+  keyboardShortcutPageName: '{name}页',
+  toggleSidebar: '展开/收起侧边栏',
+  switchToPreviousBackend: '切换到上一个后端',
+  switchToNextBackend: '切换到下一个后端',
+  keyboardShortcutsConflict: '检测到重复快捷键：{keys}。只有第一项会生效。',
+  resetKeyboardShortcuts: '重置快捷键',
+  pressAnyKey: '按下任意键',
+  customCSS: '自定义 CSS',
+  customCSSTip: '以下样式会原样注入页面，无效的规则可能导致界面显示异常。',
+  proxySearchModeGlobal: '节点搜索',
+  proxySearchModeGroup: '策略组搜索',
+  speedtestMode: '测速方式',
+  speedtestModeDashboard: '面板控制',
+  speedtestModeCore: '核心控制',
+  speedtestModeTip:
+    '面板控制会让 Selector、LoadBalance、Smart 组沿用面板逐个测试节点的逻辑，并展示每个节点的测试进度。核心控制会调用核心的组测速接口，由核心一次性完成整组测速。',
+  syncSettingsConfirm: '后端存储的设置将覆盖以下本地设置:\n\n{keys}\n\n是否应用?',
+  importSettingsConfirm: '导入的设置将覆盖以下本地设置:\n\n{keys}\n\n是否应用?',
+  dontAskAgainAlwaysApply: '不再提示，以后自动应用',
+  confirmBeforeOverride: '覆盖本地设置前确认',
+  switchToAnotherBackend: '切换到其他后端',
+  autoSwitchBackend: '切换到第一个可用的后端',
+  noReachableBackend: '其他后端也都连不上',
+  diagnosisUnauthorized: '密码不对，后端拒绝了这次请求',
+  diagnosisTimeout: '后端没有在规定时间内响应',
+  diagnosisBadEndpoint: '地址能连上，但对面不是这个 API，或者路径写错了',
+  diagnosisOffline: '浏览器当前处于离线状态，请检查网络连接',
+  diagnosisCorsBlocked:
+    '后端能连上，但浏览器按同源策略拦下了响应：后端没有放行当前来源（CORS）。请在内核配置里设置 external-controller-cors',
+  diagnosisMixedContent:
+    '浏览器拦下了这次请求：HTTPS 页面不能访问 HTTP 后端。请用 HTTP 打开面板，或者给 API 配上 HTTPS',
+  diagnosisMixedContentOrUnreachable:
+    '后端连不上 —— 也可能后端是好的，只是浏览器不允许 HTTPS 页面访问 HTTP 后端；可以试着用 HTTP 打开面板',
+  diagnosisUnreachable: '后端连不上，请检查地址与端口是否正确、内核是否在运行',
 }
 
 export default zh

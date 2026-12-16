@@ -478,6 +478,48 @@ const ru: LANG_MESSAGE = {
   proxyCategory: '\u041a\u043b\u0430\u0441\u0441\u0438\u0444\u0438\u043a\u0430\u0446\u0438\u044f',
   proxyCategoryTooltip:
     '\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u043f\u043e\u0434\u0441\u0442\u0430\u043d\u043e\u0432\u043e\u0447\u043d\u044b\u0439 \u0441\u0438\u043c\u0432\u043e\u043b, \u0438 \u0443\u0437\u043b\u044b \u0431\u0443\u0434\u0443\u0442 \u0441\u0433\u0440\u0443\u043f\u043f\u0438\u0440\u043e\u0432\u0430\u043d\u044b \u043f\u043e \u0441\u0438\u043c\u0432\u043e\u043b\u0430\u043c \u043f\u0435\u0440\u0435\u0434 \u043d\u0438\u043c.',
+
+  keyboardShortcuts: 'Горячие клавиши',
+  keyboardShortcutsTip:
+    'Нажмите на поле и затем нужную клавишу или сочетание клавиш. Для очистки используйте Backspace или Delete.',
+  keyboardShortcutPageName: 'Страница {name}',
+  toggleSidebar: 'Переключить боковую панель',
+  switchToPreviousBackend: 'Переключиться на предыдущий бэкенд',
+  switchToNextBackend: 'Переключиться на следующий бэкенд',
+  keyboardShortcutsConflict:
+    'Обнаружены повторяющиеся горячие клавиши: {keys}. Сработает только первое совпадение.',
+  resetKeyboardShortcuts: 'Сбросить горячие клавиши',
+  pressAnyKey: 'Нажмите клавишу',
+  customCSS: 'Пользовательский CSS',
+  customCSSTip:
+    'Указанные стили встраиваются в страницу как есть. Некорректные правила могут сломать вёрстку.',
+  proxySearchModeGlobal: 'Поиск узлов',
+  proxySearchModeGroup: 'Поиск групп политик',
+  speedtestMode: 'Режим теста скорости',
+  speedtestModeDashboard: 'Управление панелью',
+  speedtestModeCore: 'Управление ядром',
+  speedtestModeTip:
+    'Управление панелью оставляет группы Selector, LoadBalance и Smart на тестировании отдельных узлов из панели и показывает прогресс по узлам. Управление ядром вызывает API группового теста ядра, чтобы ядро проверило всю группу сразу.',
+  syncSettingsConfirm:
+    'В бэкенде сохранены настройки, которые перезапишут следующие локальные настройки:\n\n{keys}\n\nПрименить их?',
+  importSettingsConfirm:
+    'Импортированные настройки перезапишут следующие локальные настройки:\n\n{keys}\n\nПрименить их?',
+  dontAskAgainAlwaysApply: 'Больше не спрашивать, применять автоматически',
+  confirmBeforeOverride: 'Подтверждать перезапись локальных настроек',
+  switchToAnotherBackend: 'Переключиться на другой бэкенд',
+  autoSwitchBackend: 'Переключиться на первый доступный бэкенд',
+  noReachableBackend: 'Ни один из остальных бэкендов недоступен.',
+  diagnosisUnauthorized: 'Неверный пароль: бэкенд отклонил учётные данные.',
+  diagnosisTimeout: 'Бэкенд не ответил вовремя.',
+  diagnosisBadEndpoint: 'адрес доступен, но это не тот API, или путь указан неверно.',
+  diagnosisOffline: 'Браузер не в сети; проверьте сетевое подключение.',
+  diagnosisCorsBlocked:
+    'Бэкенд доступен, но браузер заблокировал ответ: бэкенд не разрешает этот источник (CORS). Укажите external-controller-cors в конфигурации ядра.',
+  diagnosisMixedContent:
+    'Браузер заблокировал запрос: HTTPS-страница не может обращаться к HTTP-бэкенду. Откройте панель по HTTP или настройте HTTPS для API.',
+  diagnosisMixedContentOrUnreachable:
+    'Бэкенд недоступен — или, если он работает, браузер заблокировал доступ HTTPS-страницы к HTTP-бэкенду; попробуйте открыть панель по HTTP.',
+  diagnosisUnreachable: 'Бэкенд недоступен; проверьте адрес, порт и работу ядра.',
 }
 
 export default ru

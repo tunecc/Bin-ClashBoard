@@ -460,6 +460,44 @@ const zhTW: LANG_MESSAGE = {
   proxyCategory: '\u5206\u985e',
   proxyCategoryTooltip:
     '\u8f38\u5165\u901a\u914d\u7b26\uff0c\u7bc0\u9ede\u6703\u4f9d\u64da\u901a\u914d\u7b26\u524d\u9762\u7684\u5b57\u5143\u4f86\u5206\u985e\u3002',
+
+  keyboardShortcuts: '快捷鍵設定',
+  keyboardShortcutsTip:
+    '點擊輸入框後可直接按單鍵或組合鍵設定快捷鍵，按 Backspace 或 Delete 可清空。',
+  keyboardShortcutPageName: '{name}頁',
+  toggleSidebar: '展開/收起側邊欄',
+  switchToPreviousBackend: '切換到上一個後端',
+  switchToNextBackend: '切換到下一個後端',
+  keyboardShortcutsConflict: '偵測到重複快捷鍵：{keys}。只有第一項會生效。',
+  resetKeyboardShortcuts: '重設快捷鍵',
+  pressAnyKey: '按下任意鍵',
+  customCSS: '自訂 CSS',
+  customCSSTip: '以下樣式會原樣注入頁面，無效的規則可能導致介面顯示異常。',
+  proxySearchModeGlobal: '節點搜尋',
+  proxySearchModeGroup: '策略組搜尋',
+  speedtestMode: '測速方式',
+  speedtestModeDashboard: '面板控制',
+  speedtestModeCore: '核心控制',
+  speedtestModeTip:
+    '面板控制會讓 Selector、LoadBalance、Smart 組沿用面板逐個測試節點的邏輯，並顯示每個節點的測試進度。核心控制會呼叫核心的組測速介面，由核心一次完成整組測速。',
+  syncSettingsConfirm: '後端儲存的設定將覆蓋以下本地設定:\n\n{keys}\n\n是否套用?',
+  importSettingsConfirm: '匯入的設定將覆蓋以下本地設定:\n\n{keys}\n\n是否套用?',
+  dontAskAgainAlwaysApply: '不再提示，以後自動套用',
+  confirmBeforeOverride: '覆蓋本地設定前確認',
+  switchToAnotherBackend: '切換到其他後端',
+  autoSwitchBackend: '切換到第一個可用的後端',
+  noReachableBackend: '其他後端也都連不上',
+  diagnosisUnauthorized: '密碼不對，後端拒絕了這次請求',
+  diagnosisTimeout: '後端沒有在規定時間內回應',
+  diagnosisBadEndpoint: '位址能連上，但對面不是這個 API，或者路徑寫錯了',
+  diagnosisOffline: '瀏覽器目前處於離線狀態，請檢查網路連線',
+  diagnosisCorsBlocked:
+    '後端能連上，但瀏覽器按同源策略攔下了回應：後端沒有放行目前來源（CORS）。請在核心設定裡設定 external-controller-cors',
+  diagnosisMixedContent:
+    '瀏覽器攔下了這次請求：HTTPS 頁面不能存取 HTTP 後端。請用 HTTP 開啟面板，或者給 API 配上 HTTPS',
+  diagnosisMixedContentOrUnreachable:
+    '後端連不上 —— 也可能後端是好的，只是瀏覽器不允許 HTTPS 頁面存取 HTTP 後端；可以試著用 HTTP 開啟面板',
+  diagnosisUnreachable: '後端連不上，請檢查位址與埠號是否正確、核心是否在執行',
 }
 
 export default zhTW

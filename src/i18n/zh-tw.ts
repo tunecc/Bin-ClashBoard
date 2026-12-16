@@ -305,6 +305,10 @@ const zhTW: LANG_MESSAGE = {
   backendConfigSaved: '後端配置儲存成功',
   saveFailed: '儲存失敗',
   checking: '檢查中...',
+  backendConnecting: '正在連線...',
+  backendReachable: '連線正常',
+  backendUnreachable: '連線失敗',
+  retry: '重試',
   copySuccess: '複製成功',
   importFromBackend: '從後端匯入',
   importFromBackendTip:

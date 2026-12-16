@@ -69,6 +69,15 @@
           </div>
         </div>
 
+        <ReachabilityIndicator
+          v-if="editForm"
+          class="min-h-5"
+          :status="reachability.status.value"
+          :latency="reachability.latency.value"
+          :message="reachability.message.value"
+          @retry="reachability.retry"
+        />
+
         <DesktopDockerHelp />
         <DiagnosticConfigImport
           v-if="selectedBackend"
@@ -150,7 +159,7 @@
         <button
           class="btn btn-primary btn-sm"
           @click="handleSave"
-          :disabled="isSaving"
+          :disabled="!canSave"
         >
           <span
             v-if="isSaving"
@@ -164,9 +173,11 @@
 </template>
 
 <script setup lang="ts">
-import { isBackendAvailable } from '@/api'
+import { probeBackend } from '@/api'
 import DialogWrapper from '@/components/common/DialogWrapper.vue'
+import ReachabilityIndicator from '@/components/common/ReachabilityIndicator.vue'
 import TextInput from '@/components/common/TextInput.vue'
+import { useBackendReachability } from '@/composables/backendReachability'
 import { showNotification } from '@/helper/notification'
 import { fetchServerApi } from '@/store/auth'
 import { activeBackend, backendList, updateBackend } from '@/store/setup'
@@ -201,6 +212,10 @@ const editingBackendUuid = ref<string>('')
 const isSaving = ref(false)
 const isTestingRuleSourceSsh = ref(false)
 const ruleSourceSshStatus = ref('')
+
+// 编辑期间实时探测:地址 / 密码改成什么样才通,改的时候就看得见。
+const reachability = useBackendReachability(editForm)
+const canSave = computed(() => reachability.status.value === 'online' && !isSaving.value)
 
 const selectedBackend = computed(() => {
   return backendList.value.find((b) => b.uuid === editingBackendUuid.value) || null
@@ -330,9 +345,10 @@ const handleSave = async () => {
       ...editForm.value,
     }
 
-    const isAvailable = await isBackendAvailable(testBackend, 10000)
+    const result = await probeBackend(testBackend, 10000)
 
-    if (!isAvailable) {
+    if (!result.ok) {
+      reachability.retry()
       showNotification({
         content: t('backendConnectionFailed'),
         type: 'alert-error',

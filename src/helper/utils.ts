@@ -58,6 +58,8 @@ export const shouldUseServerProxy = (end: Omit<Backend, 'uuid'> | Backend | null
   return true
 }
 
+export const getBackendProbeUrl = (end: Omit<Backend, 'uuid'>) => getUrlFromBackend(end)
+
 export const getLabelFromBackend = (end: Omit<Backend, 'uuid'>) => {
   return end.label || getHostFromBackend(end)
 }

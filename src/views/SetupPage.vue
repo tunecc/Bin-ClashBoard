@@ -152,11 +152,24 @@
         </div>
       </div>
 
+      <ReachabilityIndicator
+        class="min-h-5"
+        :status="reachability.status.value"
+        :latency="reachability.latency.value"
+        :message="reachability.message.value"
+        @retry="reachability.retry"
+      />
+
       <button
         class="btn btn-primary btn-sm w-full"
+        :disabled="!canSubmit"
         @click="handleSubmit(form)"
       >
-        {{ $t('submit') }}
+        <span
+          v-if="isSubmitting"
+          class="loading loading-spinner loading-xs"
+        ></span>
+        {{ isSubmitting ? $t('backendConnecting') : $t('submit') }}
       </button>
       <Draggable
         class="flex flex-1 flex-col gap-2"
@@ -222,14 +235,18 @@
 </template>
 
 <script setup lang="ts">
+import { probeBackend } from '@/api'
 import ImportSettings from '@/components/common/ImportSettings.vue'
+import ReachabilityIndicator from '@/components/common/ReachabilityIndicator.vue'
 import TextInput from '@/components/common/TextInput.vue'
 import DesktopDockerHelp from '@/components/settings/DesktopDockerHelp.vue'
 import EditBackendModal from '@/components/settings/EditBackendModal.vue'
 import LanguageSelect from '@/components/settings/LanguageSelect.vue'
+import { useBackendReachability } from '@/composables/backendReachability'
 import { ROUTE_NAME } from '@/constant'
+import { describeProbeFailure } from '@/helper/connectivity'
 import { showNotification } from '@/helper/notification'
-import { getBackendFromUrl, getLabelFromBackend, getUrlFromBackend } from '@/helper/utils'
+import { getBackendFromUrl, getBackendProbeUrl, getLabelFromBackend } from '@/helper/utils'
 import router from '@/router'
 import { fetchServerApi } from '@/store/auth'
 import { activeUuid, addBackend, backendList, removeBackend } from '@/store/setup'
@@ -240,7 +257,7 @@ import {
   QuestionMarkCircleIcon,
   TrashIcon,
 } from '@heroicons/vue/24/outline'
-import { reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Draggable from 'vuedraggable'
 
@@ -283,6 +300,10 @@ const showEditModal = ref(false)
 const editingBackendUuid = ref<string>('')
 const isTestingRuleSourceSsh = ref(false)
 const ruleSourceSshStatus = ref('')
+const isSubmitting = ref(false)
+
+const reachability = useBackendReachability(computed(() => form))
+const canSubmit = computed(() => reachability.status.value === 'online' && !isSubmitting.value)
 
 const getBackendPayload = (backend: Partial<BackendForm>): BackendForm =>
   ((normalized) => ({
@@ -394,14 +415,17 @@ const detectRuleSourceSsh = async () => {
   }
 }
 
-const handleSubmit = async (backendForm: Omit<Backend, 'uuid'>, quiet = false) => {
-  const payload = getBackendPayload(backendForm)
-  const { protocol, host, port, password } = payload
+const login = async (backend: BackendForm) => {
+  addBackend(backend)
+  await router.push({ name: ROUTE_NAME.proxies })
+}
 
-  if (!protocol || !host || !port) {
-    alert('Please fill in all the fields.')
-    return
-  }
+const handleSubmit = async (backendForm: Partial<BackendForm>, quiet = false) => {
+  const payload = getBackendPayload(backendForm)
+  const { protocol, host, port } = payload
+
+  if (!protocol || !host || !port) return
+  if (isSubmitting.value) return
 
   if (
     window.location.protocol === 'https:' &&
@@ -414,40 +438,28 @@ const handleSubmit = async (backendForm: Omit<Backend, 'uuid'>, quiet = false) =
     })
   }
 
+  isSubmitting.value = true
+
   try {
-    const headers: Record<string, string> = {}
-    const versionUrl = '/api/controller/version'
-    headers['x-zashboard-target-base'] = getUrlFromBackend(payload)
-    headers['x-zashboard-target-secret'] = password
+    const result = await probeBackend({ uuid: '', ...payload })
 
-    const data = await fetchServerApi(versionUrl, {
-      method: 'GET',
-      headers,
-    })
-
-    if (data.status !== 200) {
-      if (!quiet) {
-        alert(data.statusText)
+    if (!result.ok) {
+      // 表单自身的失败已经由指示器呈现,让它重探一轮拿到最新结论即可;
+      // URL 带来的后端不在表单里,只能单独提示。
+      if (backendForm === form) {
+        if (!quiet) reachability.retry()
+      } else if (!quiet) {
+        showNotification({
+          content: await describeProbeFailure(result, getBackendProbeUrl(payload)),
+          type: 'alert-error',
+        })
       }
       return
     }
 
-    const { version, message } = await data.json()
-
-    if (!version) {
-      if (!quiet) {
-        alert(message)
-      }
-      return
-    }
-
-    addBackend(payload)
-
-    router.push({ name: ROUTE_NAME.proxies })
-  } catch (e) {
-    if (!quiet) {
-      alert(e)
-    }
+    await login(payload)
+  } finally {
+    isSubmitting.value = false
   }
 }
 

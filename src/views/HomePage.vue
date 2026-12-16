@@ -55,31 +55,11 @@
     </RouterView>
 
     <NodeDiagnosticsPopover />
-    <DialogWrapper v-model="autoSwitchBackendDialog">
-      <div class="mb-2">
-        {{ $t('currentBackendUnavailable') }}
-      </div>
-      <div class="flex justify-end gap-2">
-        <button
-          class="btn btn-sm"
-          @click="autoSwitchBackendDialog = false"
-        >
-          {{ $t('cancel') }}
-        </button>
-        <button
-          class="btn btn-primary btn-sm"
-          @click="autoSwitchBackend"
-        >
-          {{ $t('confirm') }}
-        </button>
-      </div>
-    </DialogWrapper>
   </div>
 </template>
 
 <script setup lang="ts">
-import { isBackendAvailable } from '@/api'
-import DialogWrapper from '@/components/common/DialogWrapper.vue'
+import { probeActiveBackend } from '@/api'
 import NodeDiagnosticsPopover from '@/components/proxies/NodeDiagnosticsPopover.vue'
 import SideBar from '@/components/sidebar/SideBar.vue'
 import { dockTop } from '@/composables/paddingViews'
@@ -87,8 +67,8 @@ import { useSettings } from '@/composables/settings'
 import { useSwipeRouter } from '@/composables/swipe'
 import { ROUTE_ICON_MAP } from '@/constant'
 import { renderRoutes } from '@/helper'
-import { showNotification } from '@/helper/notification'
-import { getLabelFromBackend, isMiddleScreen, SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
+import { isMiddleScreen, SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
+import { backendSessionToken } from '@/store/backendConnection'
 import { fetchConfigs } from '@/store/config'
 import { initConnections, stopConnections } from '@/store/connections'
 import { initLogs, stopLogs } from '@/store/logs'
@@ -96,8 +76,7 @@ import { initSatistic, stopSatistic } from '@/store/overview'
 import { fetchProxies } from '@/store/proxies'
 import { fetchRules } from '@/store/rules'
 import { isSidebarCollapsed } from '@/store/settings'
-import { activeBackend, activeUuid, backendList } from '@/store/setup'
-import type { Backend } from '@/types'
+import { activeBackend, activeUuid } from '@/store/setup'
 import { useDocumentVisibility, useElementBounding } from '@vueuse/core'
 import { ref, watch } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
@@ -116,88 +95,43 @@ watch(
   { immediate: true },
 )
 
-watch(
-  activeUuid,
-  () => {
-    if (!activeUuid.value) {
-      stopConnections()
-      stopLogs()
-      stopSatistic()
-      return
-    }
-    fetchConfigs()
-    fetchProxies()
-    fetchRules()
-    initConnections()
-    initLogs()
-    initSatistic()
-  },
-  {
-    immediate: true,
-  },
-)
-
-const autoSwitchBackendDialog = ref(false)
-
-const autoSwitchBackend = async () => {
-  const otherEnds = backendList.value.filter((end) => end.uuid !== activeUuid.value)
-
-  autoSwitchBackendDialog.value = false
-  const avaliable = await Promise.race<Backend>(
-    otherEnds.map((end) => {
-      return new Promise((resolve, reject) => {
-        setTimeout(() => {
-          reject()
-        }, 10000)
-        isBackendAvailable(end).then((res) => {
-          if (res) {
-            resolve(end)
-          }
-        })
-      })
-    }),
-  )
-
-  if (avaliable) {
-    activeUuid.value = avaliable.uuid
-    showNotification({
-      content: 'backendSwitchTo',
-      params: {
-        backend: getLabelFromBackend(avaliable),
-      },
-    })
+const startSession = () => {
+  if (!activeUuid.value) {
+    stopConnections()
+    stopLogs()
+    stopSatistic()
+    return
   }
+  fetchConfigs()
+  fetchProxies()
+  fetchRules()
+  initConnections()
+  initLogs()
+  initSatistic()
 }
+
+watch(activeUuid, startSession, {
+  immediate: true,
+})
+
+// 用户在连接失败提示层点击重试并重新连上后，重建当前后端的数据流与常驻流。
+watch(backendSessionToken, () => {
+  if (!activeUuid.value) return
+  startSession()
+})
 
 const documentVisible = useDocumentVisibility()
 
+// 息屏 / 切走期间后端可能已经没了(睡眠、换网、内核重启)。回到前台先确认一次,
+// 探测失败会把 BackendConnectionError 顶出来,由它给出诊断、重试和切换后端。
 watch(
   documentVisible,
   async () => {
-    if (
-      !activeBackend.value ||
-      backendList.value.length < 2 ||
-      documentVisible.value !== 'visible'
-    ) {
-      return
-    }
-    try {
-      const activeBackendUuid = activeBackend.value.uuid
-      const isAvailable = await isBackendAvailable(activeBackend.value)
-
-      if (activeBackendUuid !== activeUuid.value) {
-        return
-      }
-
-      if (!isAvailable) {
-        autoSwitchBackendDialog.value = true
-      }
-    } catch {
-      autoSwitchBackendDialog.value = true
-    }
+    if (!activeBackend.value || documentVisible.value !== 'visible') return
+    await probeActiveBackend()
   },
   {
-    immediate: true,
+    immediate: false,
   },
 )
 

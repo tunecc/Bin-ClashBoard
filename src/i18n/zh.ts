@@ -305,6 +305,10 @@ const zh: LANG_MESSAGE = {
   backendConfigSaved: '后端配置保存成功',
   saveFailed: '保存失败',
   checking: '检查中...',
+  backendConnecting: '正在连接...',
+  backendReachable: '连接正常',
+  backendUnreachable: '连接失败',
+  retry: '重试',
   copySuccess: '复制成功',
   importFromBackend: '从后端导入',
   importFromBackendTip:

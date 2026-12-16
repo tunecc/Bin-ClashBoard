@@ -1,12 +1,20 @@
 import { ROUTE_NAME } from '@/constant'
+import type { ProbeFailureKind, ProbeResult } from '@/helper/connectivity'
+import { describeProbeFailure } from '@/helper/connectivity'
 import { showNotification } from '@/helper/notification'
-import { getUrlFromBackend, shouldUseServerProxy } from '@/helper/utils'
+import { getBackendProbeUrl, getUrlFromBackend, shouldUseServerProxy } from '@/helper/utils'
 import router from '@/router'
 import {
   ACCESS_PASSWORD_REQUIRED_CODE,
   fetchServerApi,
   markServerAuthenticationRequired,
 } from '@/store/auth'
+import {
+  backendConnectionLatency,
+  backendConnectionMessage,
+  backendConnectionStatus,
+  backendConnectionUuid,
+} from '@/store/backendConnection'
 import { autoUpgradeCore, checkUpgradeCore } from '@/store/settings'
 import { activeBackend, activeUuid } from '@/store/setup'
 import type {
@@ -94,21 +102,72 @@ export const isSingBox = computed(() => version.value?.includes('sing-box'))
 export const zashboardVersion = ref(__APP_VERSION__)
 const UI_RELEASES_API = 'https://api.github.com/repos/Fourgetu/Bin-ClashBoard/releases/latest'
 
+let activeBackendProbeGeneration = 0
+
+// 探测当前后端并刷新版本 / 升级状态。探测状态写入 store/backendConnection,
+// 供全局连接失败提示层与重试流程使用。
+export const probeActiveBackend = async () => {
+  const backend = activeBackend.value
+  const current = ++activeBackendProbeGeneration
+
+  if (!backend) {
+    backendConnectionUuid.value = ''
+    backendConnectionStatus.value = 'idle'
+    backendConnectionLatency.value = 0
+    backendConnectionMessage.value = ''
+    version.value = ''
+    isCoreUpdateAvailable.value = false
+    return
+  }
+
+  const uuid = backend.uuid
+  backendConnectionUuid.value = uuid
+  backendConnectionStatus.value = 'probing'
+  backendConnectionLatency.value = 0
+  backendConnectionMessage.value = ''
+  version.value = ''
+  isCoreUpdateAvailable.value = false
+
+  const result = await probeBackend(backend, 8000)
+
+  if (current !== activeBackendProbeGeneration || activeUuid.value !== uuid) return
+
+  if (!result.ok) {
+    const message = await describeProbeFailure(result, getBackendProbeUrl(backend))
+    if (current !== activeBackendProbeGeneration || activeUuid.value !== uuid) return
+    backendConnectionStatus.value = 'failed'
+    backendConnectionLatency.value = 0
+    backendConnectionMessage.value = message
+    return
+  }
+
+  backendConnectionStatus.value = 'connected'
+  backendConnectionLatency.value = result.latency
+  backendConnectionMessage.value = ''
+  version.value = result.version || ''
+
+  if (isSingBox.value || !checkUpgradeCore.value || backend.disableUpgradeCore) return
+
+  // 版本更新检查不阻塞连接状态；失败不影响已建立的后端连接
+  void (async () => {
+    try {
+      const available = await fetchBackendUpdateAvailableAPI()
+      if (current !== activeBackendProbeGeneration || activeUuid.value !== uuid) return
+      isCoreUpdateAvailable.value = available
+
+      if (available && autoUpgradeCore.value) {
+        await upgradeCoreAPI('auto')
+      }
+    } catch {
+      // ignore update check failures
+    }
+  })()
+}
+
 watch(
   activeBackend,
-  async (val) => {
-    if (val) {
-      const { data } = await fetchVersionAPI()
-
-      version.value = data?.version || ''
-      if (isSingBox.value || !checkUpgradeCore.value || activeBackend.value?.disableUpgradeCore)
-        return
-      isCoreUpdateAvailable.value = await fetchBackendUpdateAvailableAPI()
-
-      if (isCoreUpdateAvailable.value && autoUpgradeCore.value) {
-        upgradeCoreAPI('auto')
-      }
-    }
+  () => {
+    void probeActiveBackend()
   },
   { immediate: true },
 )
@@ -325,9 +384,26 @@ export const fetchTrafficAPI = <T>() => {
   return createWebSocket<T>('traffic')
 }
 
-export const isBackendAvailable = async (backend: Backend, timeout: number = 10000) => {
+// 连通性探测。打的就是面板实际在用的那条 API(/version),所以它通了就是真通了。
+// 失败时区分「密码不对 / 端点不对 / 超时 / 不透明网络错误」四类,由 helper/connectivity
+// 的 describeProbeFailure 翻译成给用户看的一句话。
+export const probeBackend = async (
+  backend: Backend,
+  timeout: number = 10000,
+  signal?: AbortSignal,
+): Promise<ProbeResult> => {
   const controller = new AbortController()
   const timeoutId = setTimeout(() => controller.abort(), timeout)
+  const onAbort = () => controller.abort()
+
+  if (signal?.aborted) {
+    controller.abort()
+  } else {
+    signal?.addEventListener('abort', onAbort, { once: true })
+  }
+
+  const startAt = Date.now()
+  const latency = () => Date.now() - startAt
 
   try {
     const headers: Record<string, string> = {}
@@ -347,12 +423,54 @@ export const isBackendAvailable = async (backend: Backend, timeout: number = 100
       signal: controller.signal,
     })
 
-    return res.ok
-  } catch {
-    return false
+    if (res.ok) {
+      const data = await res.json().catch((error) => {
+        if (controller.signal.aborted) throw error
+        return null
+      })
+
+      if (typeof data?.version === 'string' && data.version.length > 0) {
+        return { ok: true, latency: latency(), version: data.version }
+      }
+
+      return {
+        ok: false,
+        latency: latency(),
+        kind: 'http',
+        status: res.status,
+        message: 'Invalid Clash API version response',
+      }
+    }
+
+    const status = res.status
+    // 同源服务端代理在上游不可达时返回 502/503/504,归入网络不可达而非端点错误
+    const kind: ProbeFailureKind =
+      status === 401 ? 'unauthorized' : [502, 503, 504].includes(status) ? 'network' : 'http'
+
+    return {
+      ok: false,
+      latency: latency(),
+      kind,
+      status,
+      message: `HTTP ${status}`,
+    }
+  } catch (e) {
+    // 外部取消(切走了 / 组件卸载)不是失败,但调用方已经不看结果了,归入超时即可。
+    return {
+      ok: false,
+      latency: latency(),
+      kind: controller.signal.aborted ? 'timeout' : 'network',
+      message: e instanceof Error ? e.message : String(e),
+    }
   } finally {
     clearTimeout(timeoutId)
+    signal?.removeEventListener('abort', onAbort)
   }
+}
+
+export const isBackendAvailable = async (backend: Backend, timeout: number = 10000) => {
+  const result = await probeBackend(backend, timeout)
+  return result.ok
 }
 
 const CACHE_DURATION = 1000 * 60 * 60

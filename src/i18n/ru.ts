@@ -314,6 +314,10 @@ const ru: LANG_MESSAGE = {
   backendConfigSaved: 'Конфигурация бэкенда успешно сохранена',
   saveFailed: 'Не удалось сохранить',
   checking: 'Проверка...',
+  backendConnecting: 'Подключение...',
+  backendReachable: 'Подключено',
+  backendUnreachable: 'Ошибка подключения',
+  retry: 'Повторить',
   copySuccess: 'Копирование успешно',
   importFromBackend: 'Импортировать из бэкенда',
   importFromBackendTip:

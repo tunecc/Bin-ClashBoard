@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, type Ref, watch } from 'vue'
 import { RouterView } from 'vue-router'
+import BackendConnectionError from './components/common/BackendConnectionError.vue'
 import ConfirmDialogHost from './components/common/ConfirmDialogHost.vue'
 import { useKeyboard } from './composables/keyboard'
 import { EMOJIS, FONTS, IS_APPLE_DEVICE } from './constant'
@@ -193,6 +194,7 @@ useKeyboard()
   >
     <RouterView />
     <ConfirmDialogHost />
+    <BackendConnectionError />
     <div
       ref="toast"
       class="toast-sm toast toast-end toast-top z-[100000] max-w-80 text-sm md:max-w-96 md:translate-y-8"

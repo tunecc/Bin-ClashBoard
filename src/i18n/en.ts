@@ -309,6 +309,10 @@ const en = {
   backendConfigSaved: 'Backend configuration saved successfully',
   saveFailed: 'Save failed',
   checking: 'Checking...',
+  backendConnecting: 'Connecting...',
+  backendReachable: 'Connected',
+  backendUnreachable: 'Connection failed',
+  retry: 'Retry',
   copySuccess: 'Copied successfully',
   importFromBackend: 'Import from backend',
   importFromBackendTip:

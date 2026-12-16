@@ -26,21 +26,41 @@ import {
 } from '@/store/settings'
 import { isEmpty } from 'lodash'
 import { computed, ref } from 'vue'
+import {
+  isProxyNodeSearchMode,
+  matchProxySearchKeyword,
+  proxyGroupContainsMatchingNode,
+  proxyProviderContainsMatchingNode,
+  proxySearchKeyword,
+} from './proxySearch'
 
-const filterGroups = (all: string[]) => {
-  if (manageHiddenGroup.value) {
-    return all
+const filterGroups = (all: string[], respectHiddenGroups = true) => {
+  if (!proxySearchKeyword.value) {
+    if (!respectHiddenGroups || manageHiddenGroup.value) {
+      return all
+    }
+
+    return all.filter((name) => !isHiddenGroup(name))
   }
 
-  return all.filter((name) => !isHiddenGroup(name))
+  const matchesGroup = isProxyNodeSearchMode.value
+    ? proxyGroupContainsMatchingNode
+    : (name: string) => matchProxySearchKeyword(name)
+
+  return all.filter(matchesGroup)
 }
 
 const getCurrentProxyGroups = () => {
   if (displayGlobalByMode.value) {
     if (configs.value?.mode.toUpperCase() === GLOBAL) {
-      return [
-        isSingBox.value && proxyMap.value[customGlobalNode.value] ? customGlobalNode.value : GLOBAL,
-      ]
+      return filterGroups(
+        [
+          isSingBox.value && proxyMap.value[customGlobalNode.value]
+            ? customGlobalNode.value
+            : GLOBAL,
+        ],
+        false,
+      )
     }
 
     return filterGroups(proxyGroupList.value)
@@ -137,7 +157,17 @@ const getRenderGroups = () => {
   }
 
   if (proxiesTabShow.value === PROXY_TAB_TYPE.PROVIDER) {
-    return proxyProviederList.value.map((group) => group.name)
+    const names = proxyProviederList.value.map((group) => group.name)
+
+    if (!proxySearchKeyword.value) {
+      return names
+    }
+
+    const matchesProvider = isProxyNodeSearchMode.value
+      ? proxyProviderContainsMatchingNode
+      : (name: string) => matchProxySearchKeyword(name)
+
+    return names.filter(matchesProvider)
   }
 
   if (proxiesTabShow.value === PROXY_TAB_TYPE.DOMAIN) {

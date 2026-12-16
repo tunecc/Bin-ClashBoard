@@ -9,7 +9,7 @@
       v-model="inputValue"
       ref="inputRef"
       type="text"
-      :class="['input input-sm join-item w-full', inputPaddingClass]"
+      :class="['input input-sm join-item w-full', inputClass, inputPaddingClass]"
       :placeholder="placeholder || ''"
       :maxlength="maxlength"
       :name="name || ''"
@@ -50,6 +50,7 @@ const props = defineProps<{
   autocomplete?: string
   maxlength?: number | string
   clearable?: boolean
+  inputClass?: string
   menus?: string[]
   menusDeleteable?: boolean
 }>()

@@ -483,6 +483,8 @@ const en = {
   customCSS: 'Custom CSS',
   customCSSTip:
     'The styles below are injected into the page as-is. Invalid rules may break the layout.',
+  searchProxyNode: 'Search proxy nodes',
+  searchProxyGroup: 'Search proxy groups',
   proxySearchModeGlobal: 'Node search',
   proxySearchModeGroup: 'Policy group search',
   speedtestMode: 'Speedtest mode',

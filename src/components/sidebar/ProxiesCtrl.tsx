@@ -15,6 +15,7 @@ import {
   proxyRenderItems,
   renderGroups,
 } from '@/composables/proxies'
+import { isProxyNodeSearchMode, toggleProxySearchMode } from '@/composables/proxySearch'
 import { useCtrlsBar } from '@/composables/useCtrlsBar'
 import { PROXY_SORT_TYPE, PROXY_TAB_TYPE, ROUTE_NAME, SETTINGS_MENU_KEY } from '@/constant'
 import { getProxyNodeProtocolDescription, isPassRuleProxy, isProxyGroup } from '@/helper'
@@ -71,7 +72,9 @@ import {
   CheckIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  GlobeAltIcon,
   PlusIcon,
+  RectangleGroupIcon,
   WrenchScrewdriverIcon,
 } from '@heroicons/vue/24/outline'
 import { every } from 'lodash'
@@ -907,19 +910,41 @@ export default defineComponent({
         </button>
       )
 
+      const searchPlaceholder = isProxyNodeSearchMode.value
+        ? `${t('searchProxyNode')} | Regex`
+        : `${t('searchProxyGroup')} | Regex`
       const searchInput = (
-        <TextInput
+        <div
           class={[
+            'relative',
             isLargeCtrlsBar.value
               ? 'w-32 max-w-80 flex-1'
               : moveRefreshToSecondRow
                 ? 'w-full'
                 : 'w-32 flex-1',
           ]}
-          v-model={proxiesFilter.value}
-          placeholder={`${t('search')} | ${t('searchMultiple')}`}
-          clearable={true}
-        />
+        >
+          <button
+            class="btn btn-circle btn-ghost btn-xs absolute top-1/2 left-1 z-20 h-6 min-h-6 w-6 -translate-y-1/2 p-0"
+            title={
+              isProxyNodeSearchMode.value ? t('proxySearchModeGlobal') : t('proxySearchModeGroup')
+            }
+            onClick={toggleProxySearchMode}
+          >
+            {isProxyNodeSearchMode.value ? (
+              <GlobeAltIcon class="h-3.5 w-3.5" />
+            ) : (
+              <RectangleGroupIcon class="h-3.5 w-3.5" />
+            )}
+          </button>
+          <TextInput
+            class="w-full"
+            inputClass="pl-7"
+            v-model={proxiesFilter.value}
+            placeholder={searchPlaceholder}
+            clearable={true}
+          />
+        </div>
       )
 
       const searchSection = <div class={['flex min-w-0 flex-1 items-center']}>{searchInput}</div>

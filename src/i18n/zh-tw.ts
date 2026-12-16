@@ -473,6 +473,8 @@ const zhTW: LANG_MESSAGE = {
   pressAnyKey: '按下任意鍵',
   customCSS: '自訂 CSS',
   customCSSTip: '以下樣式會原樣注入頁面，無效的規則可能導致介面顯示異常。',
+  searchProxyNode: '搜尋節點',
+  searchProxyGroup: '搜尋代理組',
   proxySearchModeGlobal: '節點搜尋',
   proxySearchModeGroup: '策略組搜尋',
   speedtestMode: '測速方式',

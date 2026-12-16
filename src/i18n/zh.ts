@@ -473,6 +473,8 @@ const zh: LANG_MESSAGE = {
   pressAnyKey: '按下任意键',
   customCSS: '自定义 CSS',
   customCSSTip: '以下样式会原样注入页面，无效的规则可能导致界面显示异常。',
+  searchProxyNode: '搜索节点',
+  searchProxyGroup: '搜索代理组',
   proxySearchModeGlobal: '节点搜索',
   proxySearchModeGroup: '策略组搜索',
   speedtestMode: '测速方式',

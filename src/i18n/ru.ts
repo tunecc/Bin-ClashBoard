@@ -493,6 +493,8 @@ const ru: LANG_MESSAGE = {
   customCSS: 'Пользовательский CSS',
   customCSSTip:
     'Указанные стили встраиваются в страницу как есть. Некорректные правила могут сломать вёрстку.',
+  searchProxyNode: 'Поиск узлов прокси',
+  searchProxyGroup: 'Поиск групп прокси',
   proxySearchModeGlobal: 'Поиск узлов',
   proxySearchModeGroup: 'Поиск групп политик',
   speedtestMode: 'Режим теста скорости',

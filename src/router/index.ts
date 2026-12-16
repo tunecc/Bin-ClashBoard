@@ -11,6 +11,7 @@ import { activeBackend } from '@/store/setup'
 import ConnectionsPage from '@/views/ConnectionsPage.vue'
 import HomePage from '@/views/HomePage.vue'
 import LoginPage from '@/views/LoginPage.vue'
+import LogsPage from '@/views/LogsPage.vue'
 import OverviewPage from '@/views/OverviewPage.vue'
 import ProxiesPage from '@/views/ProxiesPage.vue'
 import RulesPage from '@/views/RulesPage.vue'
@@ -51,7 +52,7 @@ const childrenRouter = [
   {
     path: 'logs',
     name: ROUTE_NAME.logs,
-    redirect: { name: ROUTE_NAME.connections, query: { tab: 'logs' } },
+    component: LogsPage,
   },
   {
     path: 'rules',

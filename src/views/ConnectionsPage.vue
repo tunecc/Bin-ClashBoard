@@ -26,25 +26,6 @@
 
       <template v-if="tab === 'connections'">
         <div
-          v-if="workspaceView === 'devices'"
-          class="bg-base-200/70 flex gap-1 rounded-full p-1"
-          role="group"
-          aria-label="分组方式"
-        >
-          <button
-            v-for="mode in GROUP_MODES"
-            :key="mode.key"
-            class="rounded-full px-3 py-1 text-sm"
-            :class="
-              groupMode === mode.key ? 'bg-success/25 text-success' : 'text-base-content/55'
-            "
-            :aria-pressed="groupMode === mode.key"
-            @click="groupMode = mode.key"
-          >
-            {{ mode.label }}
-          </button>
-        </div>
-        <div
           class="bg-base-200/70 flex gap-1 rounded-full p-1"
           role="group"
           aria-label="连接视图"
@@ -58,6 +39,23 @@
             "
             :aria-pressed="workspaceView === mode.key"
             @click="workspaceView = mode.key"
+          >
+            {{ mode.label }}
+          </button>
+        </div>
+        <div
+          v-if="workspaceView === 'devices'"
+          class="bg-base-200/70 flex gap-1 rounded-full p-1"
+          role="group"
+          aria-label="分组方式"
+        >
+          <button
+            v-for="mode in GROUP_MODES"
+            :key="mode.key"
+            class="rounded-full px-3 py-1 text-sm"
+            :class="groupMode === mode.key ? 'bg-success/25 text-success' : 'text-base-content/55'"
+            :aria-pressed="groupMode === mode.key"
+            @click="groupMode = mode.key"
           >
             {{ mode.label }}
           </button>
@@ -191,7 +189,9 @@
             {{ field.label }}
           </label>
         </div>
-        <div class="border-base-content/10 text-base-content/45 flex flex-wrap items-center gap-1 border-t pt-2">
+        <div
+          class="border-base-content/10 text-base-content/45 flex flex-wrap items-center gap-1 border-t pt-2"
+        >
           <span class="badge badge-xs badge-primary badge-soft">策略组</span>→
           <span class="badge badge-xs badge-warning badge-soft">节点组</span>→
           <span class="badge badge-xs badge-ghost">节点</span>
@@ -203,10 +203,6 @@
       v-if="tab === 'route'"
       :initial-target="routeTarget"
       :initial-source="routeSource"
-    />
-    <LogsPage
-      v-else-if="tab === 'logs'"
-      embedded
     />
     <DeviceConnections
       v-else-if="workspaceView === 'devices'"
@@ -235,15 +231,16 @@ import RouteDiagnostics from '@/components/connections/RouteDiagnostics.vue'
 import ConnectionCtrl from '@/components/sidebar/ConnectionCtrl.tsx'
 import { CONNECTION_TAB_TYPE } from '@/constant'
 import { canonicalIP } from '@/helper/networkDiagnostics'
+import { fetchConfigs } from '@/store/config'
 import {
-  CARD_FIELDS,
-  GROUP_MODES,
   cancelDevices,
+  CARD_FIELDS,
   cardFields,
   deviceFilter,
   deviceOptions,
   devicesLoading,
   fetchDevices,
+  GROUP_MODES,
   groupMode,
   query,
   settingsOpen,
@@ -252,29 +249,26 @@ import {
   workspaceView,
 } from '@/store/connectionWorkspace'
 import { connections, connectionTabShow, initConnections, isPaused } from '@/store/connections'
-import { fetchConfigs } from '@/store/config'
 import { initLogs } from '@/store/logs'
 import { fetchProxies } from '@/store/proxies'
 import { useConnectionCard } from '@/store/settings'
 import { activeUuid } from '@/store/setup'
 import type { Connection } from '@/types'
-import LogsPage from '@/views/LogsPage.vue'
 import {
   ArrowsRightLeftIcon,
-  DocumentTextIcon,
   InformationCircleIcon,
   MapIcon,
   Squares2X2Icon,
 } from '@heroicons/vue/24/outline'
-import { computed, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 const route = useRoute(),
   router = useRouter()
 
-// 顶部一行的视图切换：卡片（新版工作区）/ 表格（原始列表）
+// 顶部一行的视图切换：表格（原始列表）/ 卡片（新版工作区）
 const VIEW_MODES = [
-  { key: 'devices', label: '卡片' },
   { key: 'classic', label: '表格' },
+  { key: 'devices', label: '卡片' },
 ] as const
 
 // 直接进入「连接」页时内核数据流尚未启动，这里补齐（与概览页重复调用是安全的，store 会自行取消上一次订阅）
@@ -292,12 +286,13 @@ watch(
   { immediate: true },
 )
 const tabs = [
-  { key: 'route', label: '路由', icon: MapIcon },
   { key: 'connections', label: '连接', icon: ArrowsRightLeftIcon },
-  { key: 'logs', label: '日志', icon: DocumentTextIcon },
+  { key: 'route', label: '路由', icon: MapIcon },
 ]
 const tab = computed(() =>
-  ['route', 'logs'].includes(String(route.query.tab)) ? String(route.query.tab) : 'connections',
+  ['route', 'connections'].includes(String(route.query.tab))
+    ? String(route.query.tab)
+    : 'connections',
 )
 const deviceCount = computed(
   () => new Set(connections.value.map((conn) => canonicalIP(conn.metadata.sourceIP))).size,
@@ -306,6 +301,11 @@ const connectionCount = computed(() => connections.value.length)
 onUnmounted(cancelDevices)
 const routeTarget = ref(''),
   routeSource = ref('')
+onMounted(() => {
+  if (route.query.tab === 'logs') {
+    void router.replace({ name: 'logs' })
+  }
+})
 const setTab = (value: string) => router.replace({ query: { ...route.query, tab: value } })
 const inspectRoute = (connection: Connection) => {
   routeTarget.value =

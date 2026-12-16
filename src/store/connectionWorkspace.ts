@@ -60,7 +60,7 @@ export const cardFields = useStorage<string[]>('config/connection-card-fields', 
   'inbound',
   'traffic',
 ])
-export const workspaceView = useStorage('config/connection-workspace-view', 'devices')
+export const workspaceView = useStorage('config/connection-workspace-view', 'classic')
 
 export const query = ref('')
 export const deviceFilter = ref('')
@@ -88,9 +88,7 @@ export const deviceName = (ip: string) => {
 export const deviceOptions = computed(() => {
   const ips = new Set<string>()
   for (const conn of connections.value) ips.add(canonicalIP(conn.metadata.sourceIP))
-  return [...ips]
-    .sort((a, b) => a.localeCompare(b))
-    .map((ip) => ({ ip, label: deviceName(ip) }))
+  return [...ips].sort((a, b) => a.localeCompare(b)).map((ip) => ({ ip, label: deviceName(ip) }))
 })
 
 let controller: AbortController | undefined

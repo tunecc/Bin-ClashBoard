@@ -300,7 +300,9 @@ const normalizeBackendForm = (backend: Partial<BackendForm>): BackendForm => ({
   ruleSourceSshPassword: backend.ruleSourceSshPassword || '',
 })
 
-const form = reactive<BackendForm>(createDefaultBackendForm())
+const urlBackend = getBackendFromUrl()
+const originBackend = !urlBackend && backendList.value.length === 0 ? getOriginBackend() : null
+const form = reactive<BackendForm>(normalizeBackendForm(originBackend ?? {}))
 const showEditModal = ref(false)
 const editingBackendUuid = ref<string>('')
 const isTestingRuleSourceSsh = ref(false)
@@ -503,18 +505,13 @@ const autoDetect = async (candidates: BackendForm[]) => {
   if (controller.signal.aborted) return
   controller.abort()
 
-  if (detected) {
-    Object.assign(form, detected.backend)
-  }
+  Object.assign(form, detected?.backend ?? createDefaultBackendForm())
   if (detected?.ok) await login(detected.backend)
 }
 
-const backend = getBackendFromUrl()
-
-if (backend) {
-  handleSubmit(normalizeBackendForm(backend))
+if (urlBackend) {
+  handleSubmit(normalizeBackendForm(urlBackend))
 } else if (backendList.value.length === 0) {
-  const originBackend = getOriginBackend()
   const defaultForm = createDefaultBackendForm()
   const candidates = [...(originBackend ? [normalizeBackendForm(originBackend)] : []), defaultForm]
 

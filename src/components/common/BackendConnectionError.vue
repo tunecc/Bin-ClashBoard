@@ -58,7 +58,7 @@
               v-for="backend in otherBackends"
               :key="backend.uuid"
               class="hover:bg-base-200 flex items-center gap-2 rounded-lg px-2 py-1.5 text-left transition-colors"
-              @click="activeUuid = backend.uuid"
+              @click="switchTo(backend)"
             >
               <ServerIcon class="text-base-content/40 h-4 w-4 flex-none" />
               <span class="min-w-0 flex-1 truncate text-sm">
@@ -110,6 +110,7 @@ import {
   requestBackendSessionReload,
 } from '@/store/backendConnection'
 import { activeBackend, activeUuid, backendList } from '@/store/setup'
+import type { Backend } from '@/types'
 import { ChevronRightIcon, ExclamationTriangleIcon, ServerIcon } from '@heroicons/vue/24/outline'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -170,6 +171,10 @@ watch(
   },
   { immediate: true },
 )
+
+const switchTo = (backend: Backend) => {
+  activeUuid.value = backend.uuid
+}
 
 const retry = async () => {
   await probeActiveBackend()

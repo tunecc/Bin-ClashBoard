@@ -41,19 +41,23 @@ const props = withDefaults(
     name: string
     contentScrollable?: boolean
     disableCollapse?: boolean
+    forceOpen?: boolean
   }>(),
   {
     contentScrollable: true,
     disableCollapse: false,
+    forceOpen: false,
   },
 )
 
 const showCollapse = computed({
   get() {
-    return collapseGroupMap.value[props.name]
+    return Boolean(props.forceOpen || collapseGroupMap.value[props.name])
   },
   set(value) {
-    collapseGroupMap.value[props.name] = value
+    if (!props.forceOpen) {
+      collapseGroupMap.value[props.name] = value
+    }
   },
 })
 
@@ -76,7 +80,9 @@ watch(
   { immediate: true },
 )
 
-const shouldRenderContent = computed(() => (props.disableCollapse || showContent.value) && !isWindowResizing.value)
+const shouldRenderContent = computed(
+  () => (props.disableCollapse || showContent.value) && !isWindowResizing.value,
+)
 
 const handlerTransitionEnd = () => {
   if (!isExpanded.value) {

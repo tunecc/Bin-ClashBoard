@@ -5,9 +5,7 @@
       class="h-4 w-4 shrink-0 outline-none"
       @mouseenter="tipForFixed"
     />
-    <div
-      class="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap"
-    >
+    <div class="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
       <template
         v-for="(routeName, index) in routeNames"
         :key="`${routeName}-${index}`"
@@ -19,6 +17,10 @@
         <ProxyName
           :name="routeName"
           class="text-base-content/80 text-xs md:text-sm"
+          :class="
+            isNowAGroup && 'hover:bg-base-300 hover:-mx-1 hover:rounded-lg hover:px-1 hover:shadow'
+          "
+          @click="handlerClickNow"
         />
       </template>
     </div>
@@ -32,9 +34,10 @@
 </template>
 
 <script setup lang="ts">
+import { openProxyGroupChain } from '@/composables/proxyGroupChain'
 import { PROXY_TYPE } from '@/constant'
 import { useTooltip } from '@/helper/tooltip'
-import { getProxyRouteChain, proxyMap } from '@/store/proxies'
+import { getProxyRouteChain, proxyGroupList, proxyMap } from '@/store/proxies'
 import { displayFinalOutbound } from '@/store/settings'
 import { ArrowRightCircleIcon, CheckCircleIcon, LockClosedIcon } from '@heroicons/vue/24/outline'
 import { computed } from 'vue'
@@ -54,6 +57,16 @@ const { t } = useI18n()
 const isFixed = computed(() => {
   return proxyGroup.value.fixed === proxyGroup.value.now
 })
+
+const isNowAGroup = computed(() => {
+  return proxyGroupList.value.includes(proxyGroup.value.now)
+})
+
+const handlerClickNow = (e: Event) => {
+  if (!isNowAGroup.value) return
+  e.stopPropagation()
+  openProxyGroupChain(props.name)
+}
 
 const routeNames = computed(() => {
   const now = proxyGroup.value.now

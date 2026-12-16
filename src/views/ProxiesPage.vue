@@ -76,6 +76,7 @@
       </div>
     </div>
     <ProxyGroupRulePenetrationDialog />
+    <ProxyGroupChainModal />
   </div>
 </template>
 
@@ -84,6 +85,7 @@ import FolderManagerPanel from '@/components/proxies/folders/FolderManagerPanel.
 import FolderTopBar from '@/components/proxies/folders/FolderTopBar.vue'
 import ProxyDomainGroupView from '@/components/proxies/ProxyDomainGroupView.vue'
 import ProxyGroup from '@/components/proxies/ProxyGroup.vue'
+import ProxyGroupChainModal from '@/components/proxies/ProxyGroupChainModal.vue'
 import ProxyGroupForMobile from '@/components/proxies/ProxyGroupForMobile.vue'
 import ProxyGroupRulePenetrationDialog from '@/components/proxies/ProxyGroupRulePenetrationDialog.vue'
 import ProxyGroupUnit from '@/components/proxies/ProxyGroupUnit.vue'

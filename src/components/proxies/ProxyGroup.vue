@@ -1,5 +1,8 @@
 <template>
-  <CollapseCard :name="proxyGroup.name">
+  <CollapseCard
+    :name="proxyGroup.name"
+    :force-open="forceOpen"
+  >
     <template v-slot:title>
       <div
         v-if="useLargeProxyGroupIcon"
@@ -207,6 +210,7 @@ import ProxyPreview from './ProxyPreview.vue'
 
 const props = defineProps<{
   name: string
+  forceOpen?: boolean
 }>()
 const { t } = useI18n()
 const proxyGroup = computed(() => proxyMap.value[props.name])

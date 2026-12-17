@@ -210,7 +210,7 @@ export const getProxyProviderName = (proxyName: string) => {
 }
 
 export const getHistoryByName = (proxyName: string, groupName?: string) => {
-  if (independentLatencyTest.value && !isSingBox.value) {
+  if (groupName && independentLatencyTest.value && !isSingBox.value) {
     const proxyNode = proxyMap.value[proxyName]
     const url = getTestUrl(groupName)
 
@@ -218,18 +218,20 @@ export const getHistoryByName = (proxyName: string, groupName?: string) => {
       return []
     }
 
-    if (!proxyNode?.extra) {
-      proxyNode.extra = {}
+    if (!proxyNode.extra) {
+      const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]
+
+      return nowNode?.history
     }
 
-    if (!proxyNode.extra?.[url]) {
+    if (!proxyNode.extra[url]) {
       proxyNode.extra[url] = {
         history: [],
         alive: true,
       }
     }
 
-    return proxyNode?.extra?.[url]?.history
+    return proxyNode.extra[url].history
   }
 
   const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]

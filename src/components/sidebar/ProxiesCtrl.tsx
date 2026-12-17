@@ -539,20 +539,25 @@ export default defineComponent({
       if (isCustomRuleParamTestingAll.value) return
 
       const options = customRuleParamTestableOptions.value
-      const nodesByUrl = new Map<string, Set<string>>()
+      const nodesByBucket = new Map<
+        string,
+        { groupName?: string; url: string; nodes: Set<string> }
+      >()
 
       options.forEach((option) => {
         const node = getCustomRuleParamLatencyTarget(option)
 
         if (!node) return
 
-        const url = getTestUrl(getCustomRuleParamLatencyGroup(option))
-        const nodes = nodesByUrl.get(url) || new Set<string>()
-        nodes.add(node)
-        nodesByUrl.set(url, nodes)
+        const groupName = getCustomRuleParamLatencyGroup(option)
+        const url = getTestUrl(groupName)
+        const bucketKey = `${groupName ?? ''}\u0000${url}`
+        const bucket = nodesByBucket.get(bucketKey) || { groupName, url, nodes: new Set<string>() }
+        bucket.nodes.add(node)
+        nodesByBucket.set(bucketKey, bucket)
       })
 
-      if (nodesByUrl.size === 0) return
+      if (nodesByBucket.size === 0) return
 
       isCustomRuleParamTestingAll.value = true
       options.forEach((option) => setCustomRuleParamTesting(option, true))
@@ -560,11 +565,12 @@ export default defineComponent({
       try {
         let testIndex = 0
 
-        for (const [url, nodes] of nodesByUrl) {
+        for (const { groupName, url, nodes } of nodesByBucket.values()) {
           await proxyNodesLatencyTest('domain-rule-param', [...nodes], {
             displayName: t('params'),
             keyName: `domain-rule-param-${customRuleParamTab.value}-${testIndex++}`,
             url,
+            groupName,
           })
         }
       } finally {

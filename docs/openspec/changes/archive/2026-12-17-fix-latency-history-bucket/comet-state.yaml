@@ -1,0 +1,1572 @@
+# comet-execution: managed-run
+change_id: d25ef263-e5c6-414c-8e52-bab7274bd2fe
+workflow: hotfix
+language: zh-CN
+phase: archive
+context_compression: off
+build_mode: direct
+build_pause: null
+subagent_dispatch: null
+tdd_mode: direct
+review_mode: off
+isolation: current
+verify_mode: light
+auto_transition: true
+base_ref: 077c47181d2b7d04f6cc1bcd45242374349d406f
+design_doc: null
+plan: null
+verify_result: pass
+verify_failures: 0
+verification_report: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+branch_status: pending
+created_at: 2026-12-17
+verified_at: 2026-12-17
+archive_confirmation: confirmed
+archived: true
+bound_branch: main
+run_checkpoint:
+  schema: comet.workflow-run-checkpoint.v1
+  hash: ee98a57d0b26808c906c0f5d540015862a49f6e8f29d23891e345f98f62a0504
+  run:
+    protocolVersion: 1
+    schemaVersion: 1
+    runId: fix-latency-history-bucket
+    revision: 1
+    workflow:
+      id: comet-classic-hotfix
+      version: '2'
+      hash: 5480802081bede1c5965af403b082b79cb2f5cdf6ba5586eefdf37891d3fccea
+    definitionHashes:
+      '["comet-classic-hotfix","2"]': 5480802081bede1c5965af403b082b79cb2f5cdf6ba5586eefdf37891d3fccea
+    initialStateHash: 96cacabb1b8b16c245dca26b0b453d108c81831d2333eacad37aa342d05cdbbf
+    input:
+      change: fix-latency-history-bucket
+      changeDir: docs/openspec/changes/fix-latency-history-bucket
+      workspaceBaseline:
+        ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+    state:
+      archiveConfirmation: confirmed
+      archived: true
+      autoTransition: true
+      baseRef: 077c47181d2b7d04f6cc1bcd45242374349d406f
+      boundBranch: main
+      branchStatus: pending
+      buildMode: direct
+      buildPause: null
+      checkEpoch: 5
+      classicMigration: null
+      classicProfile: null
+      contextCompression: off
+      createdAt: 2026-12-17
+      designDoc: null
+      directOverride: null
+      handoffContext: null
+      handoffHash: null
+      isolation: current
+      language: zh-CN
+      phase: archive
+      plan: null
+      reviewMode: off
+      subagentDispatch: null
+      tddMode: direct
+      verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+      verifiedAt: 2026-12-17
+      verifyFailures: 0
+      verifyMode: light
+      verifyResult: pass
+      workflow: hotfix
+    status: waiting
+    sequence: 12
+    actions:
+      - attempt: 1
+        claim:
+          executorId: comet-classic-guard
+          token: portable-8d3b831f70dce8749f56d2411844d32b449d02c328a23b4c43889057ad92f341
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:1
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs: {}
+        inputHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+        outcome:
+          actionId: fix-latency-history-bucket:1
+          attempt: 1
+          claimToken: portable-8d3b831f70dce8749f56d2411844d32b449d02c328a23b4c43889057ad92f341
+          inputHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+          outcomeId: fc251484-41c5-493b-bf38-4788dc7987da
+          output:
+            event: open-complete
+            requirementsEvidence:
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: ee9953b9246a79793cd0985055791456e5e62305411ad7ff589c0d136fa9295a
+            outcomeId: fc251484-41c5-493b-bf38-4788dc7987da
+        reconciliations: []
+        ref: comet-hotfix
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.open
+        type: invoke_skill
+      - attempt: 1
+        claim:
+          executorId: comet-classic-state
+          sessionId: hotfix-fix-latency-history-bucket-claude
+          token: portable-d0490f0a7d42e5a7c0f7b9fb6dab48064b6fc50afbedc9654499733380514ed5
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:3
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+        inputHash: e85a045d412553f6c7653542a8559f5c603055feaa11d8822bab417b011165af
+        outcome:
+          actionId: fix-latency-history-bucket:3
+          attempt: 1
+          claimToken: portable-d0490f0a7d42e5a7c0f7b9fb6dab48064b6fc50afbedc9654499733380514ed5
+          inputHash: e85a045d412553f6c7653542a8559f5c603055feaa11d8822bab417b011165af
+          outcomeId: 37839851-fb31-400c-a14a-3e63f5bf5954
+          output:
+            checks:
+              - name: node --test server/test/latency-history.test.mjs
+                note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                result: passed
+              - name: corepack pnpm run type-check
+                note: vue-tsc --build --force 退出码 0
+                result: passed
+              - name: corepack pnpm run build
+                note:
+                  vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                  http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                result: passed
+              - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                result: passed
+            event: build-complete
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: ff39179c20bf81962bb0e0cb1277d02390b11af5100ba33f8e1da641f9ebece3
+            outcomeId: 37839851-fb31-400c-a14a-3e63f5bf5954
+        reconciliations: []
+        ref: comet-build
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.build.execute
+        type: invoke_skill
+      - attempt: 1
+        claim:
+          executorId: comet-classic-guard
+          token: portable-54c1c7b759ac80c88ae1e3066c94678c14b4c3750e36cd1d3b9420d24b1915af
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:4
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.build.execute:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+        inputHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+        outcome:
+          actionId: fix-latency-history-bucket:4
+          attempt: 1
+          claimToken: portable-54c1c7b759ac80c88ae1e3066c94678c14b4c3750e36cd1d3b9420d24b1915af
+          inputHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+          outcomeId: a7c4aa94-84d1-4a55-b367-be24bd2c1dd7
+          output:
+            checks:
+              - name: node --test server/test/latency-history.test.mjs
+                note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                result: passed
+              - name: corepack pnpm run type-check
+                note: vue-tsc --build --force 退出码 0
+                result: passed
+              - name: corepack pnpm run build
+                note:
+                  vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                  http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                result: passed
+              - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                result: passed
+            event: verification-ready
+            verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: f484e75809a541d4e6f8096563e4a5197c8acedf6cb38a342f54625f381d5eb2
+            outcomeId: a7c4aa94-84d1-4a55-b367-be24bd2c1dd7
+        reconciliations: []
+        ref: comet-verify
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.verify.run
+        type: invoke_skill
+      - attempt: 1
+        claim:
+          executorId: comet-classic-state
+          token: portable-384bab7c05c58ddbc967f0f5c21365fac7333c8fb887144ff61880adce600f06
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:6
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.build.execute:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.verify.report.evidence:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+            hotfix.verify.run:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        inputHash: 8d0af8a5d97029e47d1c47e4b87f9fcd07b6ed117257ace8bc8d4e78b0c10caf
+        outcome:
+          actionId: fix-latency-history-bucket:6
+          attempt: 1
+          claimToken: portable-384bab7c05c58ddbc967f0f5c21365fac7333c8fb887144ff61880adce600f06
+          inputHash: 8d0af8a5d97029e47d1c47e4b87f9fcd07b6ed117257ace8bc8d4e78b0c10caf
+          outcomeId: 84ba4909-d18d-4855-acf0-34a8a765cbd7
+          output:
+            remote: tunecc
+            summary:
+              修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+              src/store/proxies.ts、新增
+              src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+              与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+            targetBranch: main
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: 6b94956d1bec79b1b8535ab4b4ff6ed66895b77c8fb3313113d57c0ee3da75b4
+            outcomeId: 84ba4909-d18d-4855-acf0-34a8a765cbd7
+        reconciliations: []
+        ref: comet-archive
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.archive.prepare
+        type: invoke_skill
+      - attempt: 1
+        claim:
+          executorId: comet-classic-archive-preflight
+          token: portable-00a62dc3792f08ee7154150ecb1739d2545956a2641eb59bd1e64c7ca0fd28c5
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:8
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.archive.confirm:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+            hotfix.archive.prepare:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+            hotfix.build.execute:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.verify.report.evidence:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+            hotfix.verify.run:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        inputHash: f59f07cbc49f4ddb98dd528299fea68d86e4cec81570a29c4227193ce361e638
+        outcome:
+          actionId: fix-latency-history-bucket:8
+          attempt: 1
+          claimToken: portable-00a62dc3792f08ee7154150ecb1739d2545956a2641eb59bd1e64c7ca0fd28c5
+          inputHash: f59f07cbc49f4ddb98dd528299fea68d86e4cec81570a29c4227193ce361e638
+          outcomeId: 997d512c-f0e6-4c7a-a349-fa325bbc3bbe
+          output:
+            baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+            deliveryAction: push
+            deliveryPaths:
+              - server/test/latency-history.test.mjs
+              - src/components/proxies/ProxyDomainGroupView.vue
+              - src/components/sidebar/ProxiesCtrl.tsx
+              - src/helper/latencyHistory.ts
+              - src/store/proxies.ts
+            remote: tunecc
+            remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+            targetBranch: main
+            verifiedBranch: main
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: d746266c3cf778b6f13437f692e214817694d661e011fe260e9c34970f3cfcef
+            outcomeId: 997d512c-f0e6-4c7a-a349-fa325bbc3bbe
+        reconciliations: []
+        ref: classic-archive-preflight
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.archive.preflight
+        type: call_tool
+      - attempt: 1
+        claim:
+          executorId: comet-classic-archive
+          token: portable-51390f16abaa40e371863881aeb12f6e97aaef4dc9437bd17938bc19a6e29e67
+        executionOrigin:
+          workflow:
+            hash: 919a5c20169cd396011d40bf1a03b9ad444f4b344df269f12bc0cffd327861ce
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:9
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.archive.confirm:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+            hotfix.archive.preflight:
+              baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+              deliveryAction: push
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+              remote: tunecc
+              remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+              targetBranch: main
+              verifiedBranch: main
+            hotfix.archive.prepare:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+            hotfix.build.execute:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.verify.report.evidence:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+            hotfix.verify.run:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        inputHash: 19631a62fd911668502b23e3a64413d2a894e00ea4bea33d0f976e7e1b2e44ec
+        outcome:
+          actionId: fix-latency-history-bucket:9
+          artifacts: []
+          attempt: 1
+          claimToken: portable-51390f16abaa40e371863881aeb12f6e97aaef4dc9437bd17938bc19a6e29e67
+          inputHash: 19631a62fd911668502b23e3a64413d2a894e00ea4bea33d0f976e7e1b2e44ec
+          outcomeId: 432a3d74-ddce-4b07-af93-03f182d2d7db
+          output:
+            archiveDirectory: docs/openspec/changes/archive/2026-12-17-fix-latency-history-bucket
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: 845de368bd0ff22ad5f45e29e8ff7c45652ed64ec1a19612188dfad01aef96bf
+            outcomeId: 432a3d74-ddce-4b07-af93-03f182d2d7db
+        reconciliations: []
+        ref: classic-archive
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.archive.execute
+        type: call_tool
+      - attempt: 1
+        id: fix-latency-history-bucket:10
+        input:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.archive.confirm:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+            hotfix.archive.execute:
+              archiveDirectory: docs/openspec/changes/archive/2026-12-17-fix-latency-history-bucket
+            hotfix.archive.preflight:
+              baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+              deliveryAction: push
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+              remote: tunecc
+              remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+              targetBranch: main
+              verifiedBranch: main
+            hotfix.archive.prepare:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+            hotfix.build.execute:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+            hotfix.open:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.open.evidence:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+            hotfix.verify.report.evidence:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+            hotfix.verify.run:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        inputHash: 0766c38704b65ebbdf46254ff0c12a55376a7fde59f7874b30afa7f3fdcd457e
+        protocolVersion: 1
+        reason: 命令 repair-delivery 已取代待执行 Action
+        receipts: []
+        reconciliations: []
+        ref: comet-archive
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: cancelled
+        stepId: hotfix.archive.deliver
+        type: invoke_skill
+      - attempt: 1
+        claim:
+          executorId: comet-classic-check
+          token: portable-be7f3748adfaa8d93931d9b23033a275ea85bc3012e367f80ede41fe4e06bb85
+        executionOrigin:
+          workflow:
+            hash: 5480802081bede1c5965af403b082b79cb2f5cdf6ba5586eefdf37891d3fccea
+            id: comet-classic-hotfix
+            version: '2'
+        id: fix-latency-history-bucket:11
+        input:
+          activation:
+            deliveryRepair:
+              archiveActionId: fix-latency-history-bucket:9
+              checkActionId: fix-latency-history-bucket:8
+              checkpointHash: 54513bfe257f99991521a2171dbb3dd984c65ffc438bcf55a562177fb3745f3d
+              reports:
+                checks:
+                  - name: node --test server/test/latency-history.test.mjs
+                    note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                    result: passed
+                  - name: corepack pnpm run type-check
+                    note: vue-tsc --build --force 退出码 0
+                    result: passed
+                  - name: corepack pnpm run build
+                    note:
+                      vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                      http://192.168.3.22:2048 探测 10005ms
+                      超时，属外部网络环境限制，已在回复中向用户报告
+                    result: passed
+                  - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                    note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                    result: passed
+            expectedRevision: 16
+            fromPhase: archive
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs: {}
+        inputHash: f5980dfadcd67517945ec30859f31c39b1f355ea12f40d8277869ac03a8b7d0a
+        outcome:
+          actionId: fix-latency-history-bucket:11
+          attempt: 1
+          claimToken: portable-be7f3748adfaa8d93931d9b23033a275ea85bc3012e367f80ede41fe4e06bb85
+          inputHash: f5980dfadcd67517945ec30859f31c39b1f355ea12f40d8277869ac03a8b7d0a
+          outcomeId: fix-latency-history-bucket:11:1:executor-result
+          output:
+            checks:
+              - name: node --test server/test/latency-history.test.mjs
+                note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                result: passed
+              - name: corepack pnpm run type-check
+                note: vue-tsc --build --force 退出码 0
+                result: passed
+              - name: corepack pnpm run build
+                note:
+                  vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                  http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                result: passed
+              - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                result: passed
+            deliveryPaths:
+              - server/test/latency-history.test.mjs
+              - src/components/proxies/ProxyDomainGroupView.vue
+              - src/components/sidebar/ProxiesCtrl.tsx
+              - src/helper/latencyHistory.ts
+              - src/store/proxies.ts
+          status: succeeded
+        protocolVersion: 1
+        receipts:
+          - hash: abae9e67998179e53a02364874021e82d9159bda1a3dace50c837339a718b2b2
+            outcomeId: fix-latency-history-bucket:11:1:executor-result
+        reconciliations: []
+        ref: classic-check
+        requiredCapabilities: []
+        retry: manual
+        runId: fix-latency-history-bucket
+        status: succeeded
+        stepId: hotfix.delivery.check
+        type: call_tool
+    commands:
+      - id: 549118e0509c1e51b72dd7a76f26ad543549d16abcb67f22779325878eff0e8c
+        name: repair-delivery
+        inputHash: cac63c68f245649e8dc75d8f37a4861fa8035e4cd2eea4b8fe75f770238aa36b
+        actionId: fix-latency-history-bucket:11
+    actionContexts:
+      fix-latency-history-bucket:1:
+        results: {}
+        sequence: 1
+      fix-latency-history-bucket:10:
+        results:
+          hotfix.archive.confirm:
+            sequence: 7
+            value:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+          hotfix.archive.execute:
+            sequence: 9
+            value:
+              archiveDirectory: docs/openspec/changes/archive/2026-12-17-fix-latency-history-bucket
+          hotfix.archive.preflight:
+            sequence: 8
+            value:
+              baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+              deliveryAction: push
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+              remote: tunecc
+              remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+              targetBranch: main
+              verifiedBranch: main
+          hotfix.archive.prepare:
+            sequence: 6
+            value:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.report.evidence:
+            sequence: 5
+            value:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        sequence: 10
+      fix-latency-history-bucket:11:
+        results: {}
+        sequence: 11
+      fix-latency-history-bucket:3:
+        results:
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+        sequence: 3
+      fix-latency-history-bucket:4:
+        results:
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+        sequence: 4
+      fix-latency-history-bucket:6:
+        results:
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.report.evidence:
+            sequence: 5
+            value:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        sequence: 6
+      fix-latency-history-bucket:8:
+        results:
+          hotfix.archive.confirm:
+            sequence: 7
+            value:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+          hotfix.archive.prepare:
+            sequence: 6
+            value:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.report.evidence:
+            sequence: 5
+            value:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        sequence: 8
+      fix-latency-history-bucket:9:
+        results:
+          hotfix.archive.confirm:
+            sequence: 7
+            value:
+              choice: push
+              proposal:
+                input:
+                  change: fix-latency-history-bucket
+                  changeDir: docs/openspec/changes/fix-latency-history-bucket
+                  workspaceBaseline:
+                    ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+                outputs:
+                  hotfix.archive.prepare:
+                    remote: tunecc
+                    summary:
+                      修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                      src/store/proxies.ts、新增
+                      src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                      与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                    targetBranch: main
+          hotfix.archive.preflight:
+            sequence: 8
+            value:
+              baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+              deliveryAction: push
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+              remote: tunecc
+              remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+              targetBranch: main
+              verifiedBranch: main
+          hotfix.archive.prepare:
+            sequence: 6
+            value:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.report.evidence:
+            sequence: 5
+            value:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        sequence: 9
+    waits:
+      - id: fix-latency-history-bucket:7
+        stepId: hotfix.archive.confirm
+        sequence: 7
+        status: resolved
+        proposal:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.archive.prepare:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+        proposalHash: b57da7c85c4e729b34e70816ec7f0587fb5622101064aa5fb2ee77f5187a63ef
+        choices:
+          - local
+          - push
+          - pr
+          - reverify
+          - later
+        results:
+          hotfix.archive.prepare:
+            sequence: 6
+            value:
+              remote: tunecc
+              summary:
+                修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                src/store/proxies.ts、新增
+                src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+              targetBranch: main
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.report.evidence:
+            sequence: 5
+            value:
+              contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+              ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        decision:
+          id: classic-archive-b57da7c85c4e729b34e70816ec7f0587fb5622101064aa5fb2ee77f5187a63ef-push
+          choice: push
+          proposalHash: b57da7c85c4e729b34e70816ec7f0587fb5622101064aa5fb2ee77f5187a63ef
+      - id: fix-latency-history-bucket:12
+        stepId: hotfix.delivery.confirm
+        sequence: 12
+        status: pending
+        proposal:
+          input:
+            change: fix-latency-history-bucket
+            changeDir: docs/openspec/changes/fix-latency-history-bucket
+            workspaceBaseline:
+              ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+          outputs:
+            hotfix.delivery.check:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+        proposalHash: cce2831bbcd0ef332e14107dd07de733d85d3e59d817e8277d37daca4d086fa4
+        choices:
+          - approved
+          - later
+        results:
+          hotfix.delivery.check:
+            sequence: 11
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              deliveryPaths:
+                - server/test/latency-history.test.mjs
+                - src/components/proxies/ProxyDomainGroupView.vue
+                - src/components/sidebar/ProxiesCtrl.tsx
+                - src/helper/latencyHistory.ts
+                - src/store/proxies.ts
+    evidenceWaits:
+      - id: fix-latency-history-bucket:2
+        stepId: hotfix.open.evidence
+        sequence: 2
+        kind: classic-open-artifacts
+        status: resolved
+        results:
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+        receipt:
+          ref: docs/openspec/changes/fix-latency-history-bucket
+          contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+          submissionId: fd806484-54ad-4a63-8066-f78d3275995f
+      - id: fix-latency-history-bucket:5
+        stepId: hotfix.verify.report.evidence
+        sequence: 5
+        kind: classic-verification-report
+        status: resolved
+        results:
+          hotfix.build.execute:
+            sequence: 3
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: build-complete
+          hotfix.open:
+            sequence: 1
+            value:
+              event: open-complete
+              requirementsEvidence:
+                ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.open.evidence:
+            sequence: 2
+            value:
+              contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+              ref: docs/openspec/changes/fix-latency-history-bucket
+          hotfix.verify.run:
+            sequence: 4
+            value:
+              checks:
+                - name: node --test server/test/latency-history.test.mjs
+                  note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+                  result: passed
+                - name: corepack pnpm run type-check
+                  note: vue-tsc --build --force 退出码 0
+                  result: passed
+                - name: corepack pnpm run build
+                  note:
+                    vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                    http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+                  result: passed
+                - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+                  note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+                  result: passed
+              event: verification-ready
+              verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+        receipt:
+          ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+          contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+          submissionId: 25facbab-5c70-43fd-8fbb-20d2e8131234
+    ready: []
+    joins: {}
+    outputs:
+      hotfix.archive.confirm:
+        sequence: 7
+        value:
+          choice: push
+          proposal:
+            input:
+              change: fix-latency-history-bucket
+              changeDir: docs/openspec/changes/fix-latency-history-bucket
+              workspaceBaseline:
+                ref: b1912204-d323-4a99-ab6d-00cda9484f6e
+            outputs:
+              hotfix.archive.prepare:
+                remote: tunecc
+                summary:
+                  修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+                  src/store/proxies.ts、新增
+                  src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+                  与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+                targetBranch: main
+      hotfix.archive.execute:
+        sequence: 9
+        value:
+          archiveDirectory: docs/openspec/changes/archive/2026-12-17-fix-latency-history-bucket
+      hotfix.archive.preflight:
+        sequence: 8
+        value:
+          baseCommit: 077c47181d2b7d04f6cc1bcd45242374349d406f
+          deliveryAction: push
+          deliveryPaths:
+            - server/test/latency-history.test.mjs
+            - src/components/proxies/ProxyDomainGroupView.vue
+            - src/components/sidebar/ProxiesCtrl.tsx
+            - src/helper/latencyHistory.ts
+            - src/store/proxies.ts
+          remote: tunecc
+          remoteIdentity: 2411c0fc897f39bb4d3421004eb53aa94aed9b82ce187bb2f7381eaab77106c2
+          targetBranch: main
+          verifiedBranch: main
+      hotfix.archive.prepare:
+        sequence: 6
+        value:
+          remote: tunecc
+          summary:
+            修复独立延迟测试开启时 setHistory 缺少 groupName/url 导致测速结果写入默认 history 的缺陷；改动
+            src/store/proxies.ts、新增
+            src/helper/latencyHistory.ts、ProxiesCtrl.tsx、ProxyDomainGroupView.vue
+            与回归测试；当前分支 main，目标远端 tunecc，归档后将提交实现与 OpenSpec 归档产物。
+          targetBranch: main
+      hotfix.build.execute:
+        sequence: 3
+        value:
+          checks:
+            - name: node --test server/test/latency-history.test.mjs
+              note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+              result: passed
+            - name: corepack pnpm run type-check
+              note: vue-tsc --build --force 退出码 0
+              result: passed
+            - name: corepack pnpm run build
+              note:
+                vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+              result: passed
+            - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+              note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+              result: passed
+          event: build-complete
+      hotfix.delivery.check:
+        sequence: 11
+        value:
+          checks:
+            - name: node --test server/test/latency-history.test.mjs
+              note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+              result: passed
+            - name: corepack pnpm run type-check
+              note: vue-tsc --build --force 退出码 0
+              result: passed
+            - name: corepack pnpm run build
+              note:
+                vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+              result: passed
+            - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+              note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+              result: passed
+          deliveryPaths:
+            - server/test/latency-history.test.mjs
+            - src/components/proxies/ProxyDomainGroupView.vue
+            - src/components/sidebar/ProxiesCtrl.tsx
+            - src/helper/latencyHistory.ts
+            - src/store/proxies.ts
+      hotfix.open:
+        sequence: 1
+        value:
+          event: open-complete
+          requirementsEvidence:
+            ref: docs/openspec/changes/fix-latency-history-bucket
+      hotfix.open.evidence:
+        sequence: 2
+        value:
+          contentHash: eaabfb71a74b9e885cbaef9ca8228ccf8e86786a9c740d826033c11155e0e85a
+          ref: docs/openspec/changes/fix-latency-history-bucket
+      hotfix.verify.report.evidence:
+        sequence: 5
+        value:
+          contentHash: ad2aebe6a4757645262117f7cde1f263f2566f7e3ec5292b9742d0c557b64485
+          ref: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+      hotfix.verify.run:
+        sequence: 4
+        value:
+          checks:
+            - name: node --test server/test/latency-history.test.mjs
+              note: 8 pass / 0 fail；修复前因 src/helper/latencyHistory.ts 缺失失败，修复后通过
+              result: passed
+            - name: corepack pnpm run type-check
+              note: vue-tsc --build --force 退出码 0
+              result: passed
+            - name: corepack pnpm run build
+              note:
+                vite build 成功，PWA 预缓存 26 entries；同命令链路的 deploy:devboard 构建成功但开发板
+                http://192.168.3.22:2048 探测 10005ms 超时，属外部网络环境限制，已在回复中向用户报告
+              result: passed
+            - name: node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs
+              note: 128 pass / 0 fail / 0 skipped（macOS 跳过 Linux ELF Mihomo probe）
+              result: passed
+          event: verification-ready
+          verificationReport: docs/superpowers/reports/fix-latency-history-bucket-verification.md
+    children: []
+    lineage: []
+  sourceRevision: 19
+  sourceHash: c95a9ffd7b43191922e98bc31e3ec19d9f60ff8161a173666d01bcfdf1960b13
+direct_override: null
+handoff_context: null
+handoff_hash: null
+classic_profile: null
+classic_migration: null
+check_epoch: 5

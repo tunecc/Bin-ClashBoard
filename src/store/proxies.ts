@@ -19,6 +19,7 @@ import {
   TEST_URL,
 } from '@/constant'
 import { isProxyGroup } from '@/helper'
+import { resolveLatencyHistory } from '@/helper/latencyHistory'
 import { showNotification } from '@/helper/notification'
 import type { History, Proxy, ProxyProvider } from '@/types'
 import { useStorage } from '@vueuse/core'
@@ -210,33 +211,15 @@ export const getProxyProviderName = (proxyName: string) => {
 }
 
 export const getHistoryByName = (proxyName: string, groupName?: string) => {
-  if (groupName && independentLatencyTest.value && !isSingBox.value) {
-    const proxyNode = proxyMap.value[proxyName]
-    const url = getTestUrl(groupName)
-
-    if (!proxyNode) {
-      return []
-    }
-
-    if (!proxyNode.extra) {
-      const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]
-
-      return nowNode?.history
-    }
-
-    if (!proxyNode.extra[url]) {
-      proxyNode.extra[url] = {
-        history: [],
-        alive: true,
-      }
-    }
-
-    return proxyNode.extra[url].history
-  }
-
+  const proxyNode = proxyMap.value[proxyName]
   const nowNode = proxyMap.value[getNowProxyNodeName(proxyName)]
 
-  return nowNode?.history
+  return resolveLatencyHistory(proxyNode, nowNode, {
+    groupName,
+    bucketUrl: getTestUrl(groupName),
+    independentLatencyTest: independentLatencyTest.value,
+    isSingBox: isSingBox.value,
+  })
 }
 
 export const getIPv6ByName = (proxyName: string) => {
@@ -418,8 +401,8 @@ export const proxyLatencyTest = async (
   }
 }
 
-const setHistory = (proxyName: string, delay: number) => {
-  const history = getHistoryByName(proxyName)
+const setHistory = (proxyName: string, delay: number, groupName?: string) => {
+  const history = getHistoryByName(proxyName, groupName)
   const now = new Date()
 
   history.push({
@@ -442,6 +425,7 @@ const testLatencyOneByOneWithTip = async (
   url = speedtestUrlWithDefault.value,
   displayName = proxyGroupName,
   keyName = proxyGroupName,
+  groupName?: string,
 ) => {
   const total = nodes.length
   let testDone = 0
@@ -454,9 +438,9 @@ const testLatencyOneByOneWithTip = async (
 
         if (res.status !== 200) {
           testFailed++
-          setHistory(name, NOT_CONNECTED)
+          setHistory(name, NOT_CONNECTED, groupName)
         } else {
-          setHistory(name, res.data.delay)
+          setHistory(name, res.data.delay, groupName)
         }
         testDone++
         showNotification({
@@ -495,6 +479,7 @@ export const proxyNodesLatencyTest = async (
     displayName?: string
     keyName?: string
     url?: string
+    groupName?: string
   },
 ) => {
   if (!nodes.length) return
@@ -503,9 +488,11 @@ export const proxyNodesLatencyTest = async (
     displayName = scopeName,
     keyName = scopeName,
     url = getTestUrl(scopeName),
+    groupName,
   } = options ?? {}
+  const writeGroupName = options && 'groupName' in options ? groupName : scopeName
 
-  return testLatencyOneByOneWithTip(scopeName, nodes, url, displayName, keyName)
+  return testLatencyOneByOneWithTip(scopeName, nodes, url, displayName, keyName, writeGroupName)
 }
 
 export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
@@ -522,7 +509,14 @@ export const proxyGroupLatencyTest = async (proxyGroupName: string) => {
     if (proxyNode.fixed) {
       deleteFixedProxyAPI(proxyGroupName)
     }
-    return testLatencyOneByOneWithTip(proxyGroupName, all, url)
+    return testLatencyOneByOneWithTip(
+      proxyGroupName,
+      all,
+      url,
+      proxyGroupName,
+      proxyGroupName,
+      proxyGroupName,
+    )
   }
 
   const timeout = Math.max(5000, speedtestTimeout.value)

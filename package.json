@@ -43,6 +43,7 @@
     "ipaddr.js": "^2.3.0",
     "lodash": "^4.17.23",
     "misans": "^4.1.0",
+    "mmdb-lib": "^3.0.5",
     "p-limit": "^7.3.0",
     "prettier-plugin-organize-imports": "^4.3.0",
     "prettier-plugin-tailwindcss": "^0.7.2",

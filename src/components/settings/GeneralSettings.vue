@@ -110,6 +110,40 @@
           </option>
         </select>
       </div>
+      <div
+        v-if="isVisibleGeoipCountryDatabaseURL"
+        class="setting-item"
+      >
+        <div class="setting-item-label">
+          {{ $t('geoipCountryDatabaseURL') }}
+          <QuestionMarkCircleIcon
+            class="h-4 w-4 cursor-pointer"
+            @mouseenter="showTip($event, $t('geoipDatabaseURLTip'))"
+          />
+        </div>
+        <TextInput
+          class="flex-2"
+          v-model="geoipCountryDatabaseURL"
+          :clearable="true"
+        />
+      </div>
+      <div
+        v-if="isVisibleGeoipASNDatabaseURL"
+        class="setting-item"
+      >
+        <div class="setting-item-label">
+          {{ $t('geoipASNDatabaseURL') }}
+          <QuestionMarkCircleIcon
+            class="h-4 w-4 cursor-pointer"
+            @mouseenter="showTip($event, $t('geoipDatabaseURLTip'))"
+          />
+        </div>
+        <TextInput
+          class="flex-2"
+          v-model="geoipASNDatabaseURL"
+          :clearable="true"
+        />
+      </div>
 
       <div
         v-if="isVisibleScrollAnimationEffect"
@@ -191,6 +225,7 @@
 
 <script setup lang="ts">
 import { isSingBox } from '@/api'
+import TextInput from '@/components/common/TextInput.vue'
 import { useIsSettingVisible } from '@/composables/settings'
 import { GENERAL_ITEM_KEYS } from '@/config/settingsItems'
 import { IP_INFO_API } from '@/constant'
@@ -202,6 +237,8 @@ import {
   autoDisconnectIdleUDPTime,
   disablePullToRefresh,
   displayAllFeatures,
+  geoipASNDatabaseURL,
+  geoipCountryDatabaseURL,
   IPInfoAPI,
   scrollAnimationEffect,
   setAccessAuthenticated,
@@ -221,6 +258,8 @@ const isVisiblePasswordAccess = useIsSettingVisible(k.passwordAccess)
 const isVisibleAccessPassword = useIsSettingVisible(k.accessPassword)
 const isVisibleAutoDisconnectIdleUDPTime = useIsSettingVisible(k.autoDisconnectIdleUDPTime)
 const isVisibleIPInfoAPI = useIsSettingVisible(k.IPInfoAPI)
+const isVisibleGeoipCountryDatabaseURL = useIsSettingVisible(k.geoipCountryDatabaseURL)
+const isVisibleGeoipASNDatabaseURL = useIsSettingVisible(k.geoipASNDatabaseURL)
 const isVisibleScrollAnimationEffect = useIsSettingVisible(k.scrollAnimationEffect)
 const isVisibleSwipeInPages = useIsSettingVisible(k.swipeInPages)
 const isVisibleSwipeInTabs = useIsSettingVisible(k.swipeInTabs)
@@ -263,6 +302,8 @@ const hasVisibleGeneralItems = computed(() => {
     (accessPasswordEnabled.value && isVisibleAccessPassword.value) ||
     (autoDisconnectIdleUDP.value && isVisibleAutoDisconnectIdleUDPTime.value) ||
     isVisibleIPInfoAPI.value ||
+    isVisibleGeoipCountryDatabaseURL.value ||
+    isVisibleGeoipASNDatabaseURL.value ||
     isVisibleScrollAnimationEffect.value ||
     isVisibleSwipeInPages.value ||
     (swipeInPages.value && isVisibleSwipeInTabs.value) ||

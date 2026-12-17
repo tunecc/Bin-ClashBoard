@@ -218,6 +218,7 @@
 </template>
 
 <script setup lang="ts">
+import { setConnectionGeoIPEnabled } from '@/api/connection-geoip'
 import TextInput from '@/components/common/TextInput.vue'
 import ConnectionCardList from '@/components/connections/ConnectionCardList.vue'
 import ConnectionDetails from '@/components/connections/ConnectionDetails.vue'
@@ -225,7 +226,11 @@ import ConnectionTable from '@/components/connections/ConnectionTable.vue'
 import DeviceConnections from '@/components/connections/DeviceConnections.vue'
 import RouteDiagnostics from '@/components/connections/RouteDiagnostics.vue'
 import ConnectionCtrl from '@/components/sidebar/ConnectionCtrl.tsx'
-import { CONNECTION_TAB_TYPE, SEARCH_HISTORY_LIMIT } from '@/constant'
+import {
+  CONNECTION_TAB_TYPE,
+  CONNECTIONS_TABLE_ACCESSOR_KEY,
+  SEARCH_HISTORY_LIMIT,
+} from '@/constant'
 import { canonicalIP } from '@/helper/networkDiagnostics'
 import { fetchConfigs } from '@/store/config'
 import {
@@ -247,7 +252,12 @@ import {
 import { connections, connectionTabShow, initConnections, isPaused } from '@/store/connections'
 import { initLogs } from '@/store/logs'
 import { fetchProxies } from '@/store/proxies'
-import { connectionSearchHistory, useConnectionCard } from '@/store/settings'
+import {
+  connectionCardLines,
+  connectionSearchHistory,
+  connectionTableColumns,
+  useConnectionCard,
+} from '@/store/settings'
 import { activeUuid } from '@/store/setup'
 import type { Connection } from '@/types'
 import {
@@ -256,7 +266,7 @@ import {
   MapIcon,
   Squares2X2Icon,
 } from '@heroicons/vue/24/outline'
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, onMounted, onScopeDispose, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 const route = useRoute(),
   router = useRouter()
@@ -297,6 +307,13 @@ const connectionCount = computed(() => connections.value.length)
 onUnmounted(cancelDevices)
 const routeTarget = ref(''),
   routeSource = ref('')
+const isGeoIPVisible = computed(() =>
+  useConnectionCard.value
+    ? connectionCardLines.value.some((line) => line.includes(CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP))
+    : connectionTableColumns.value.includes(CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP),
+)
+watch(isGeoIPVisible, setConnectionGeoIPEnabled, { immediate: true })
+onScopeDispose(() => setConnectionGeoIPEnabled(false))
 onMounted(() => {
   if (route.query.tab === 'logs') {
     void router.replace({ name: 'logs' })

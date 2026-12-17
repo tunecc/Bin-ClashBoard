@@ -14,6 +14,10 @@ export const TEST_URL = 'https://www.gstatic.com/generate_204'
 export const IPV6_TEST_URL = 'https://ipv6.google.com/generate_204'
 export const NOT_CONNECTED = 0
 export const SEARCH_HISTORY_LIMIT = 20
+export const GEOIP_COUNTRY_DATABASE_URL =
+  'https://testingcf.jsdelivr.net/gh/P3TERX/GeoLite.mmdb@download/GeoLite2-Country.mmdb'
+export const GEOIP_ASN_DATABASE_URL =
+  'https://testingcf.jsdelivr.net/gh/P3TERX/GeoLite.mmdb@download/GeoLite2-ASN.mmdb'
 export enum LANG {
   EN_US = 'en-US',
   ZH_CN = 'zh-CN',
@@ -52,6 +56,7 @@ export enum CONNECTIONS_TABLE_ACCESSOR_KEY {
   SniffHost = 'sniffHost',
   Destination = 'destination',
   DestinationType = 'destinationType',
+  GeoIP = 'geoip',
   RemoteAddress = 'remoteAddress',
   InboundUser = 'inboundUser',
 }

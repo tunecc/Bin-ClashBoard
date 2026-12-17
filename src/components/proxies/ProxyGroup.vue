@@ -22,7 +22,10 @@
           <div class="flex min-w-0 items-center gap-1">
             <div class="flex min-w-0 flex-1 items-center gap-1">
               <span class="shrink-0 text-base">
-                {{ name }}
+                <HighlightText
+                  :text="name"
+                  :filter="highlightFilter"
+                />
               </span>
               <button
                 type="button"
@@ -37,6 +40,7 @@
               <span class="text-base-content/60 min-w-0 truncate text-xs">
                 {{ proxyGroup.type }}
               </span>
+              <ProxyGroupFilter :group-name="name" />
             </div>
             <button
               v-if="manageHiddenGroup"
@@ -85,7 +89,10 @@
               :margin="proxyGroupIconMargin"
             />
             <span class="">
-              {{ name }}
+              <HighlightText
+                :text="name"
+                :filter="highlightFilter"
+              />
             </span>
           </div>
           <button
@@ -115,6 +122,7 @@
               class="h-3 w-3"
             />
           </button>
+          <ProxyGroupFilter :group-name="name" />
         </div>
         <LatencyTag
           :class="twMerge('bg-base-200/50 hover:bg-base-200 z-10')"
@@ -171,6 +179,7 @@
 
 <script setup lang="ts">
 import { useBounceOnVisible } from '@/composables/bouncein'
+import { getProxyHighlightFilter } from '@/composables/proxySearch'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { isHiddenGroup } from '@/helper'
 import { prettyBytesHelper } from '@/helper/utils'
@@ -195,9 +204,11 @@ import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
+import HighlightText from '../common/HighlightText.vue'
 import LatencyTag from './LatencyTag.vue'
 import ProxiesByProvider from './ProxiesByProvider.vue'
 import ProxiesContent from './ProxiesContent.vue'
+import ProxyGroupFilter from './ProxyGroupFilter.vue'
 import ProxyGroupNow from './ProxyGroupNow.vue'
 import ProxyIcon from './ProxyIcon.vue'
 import ProxyPenetrationSection from './ProxyPenetrationSection.vue'
@@ -210,6 +221,7 @@ const props = defineProps<{
 const { t } = useI18n()
 const proxyGroup = computed(() => proxyMap.value[props.name])
 const allProxies = computed(() => proxyGroup.value.all ?? [])
+const highlightFilter = computed(() => getProxyHighlightFilter(props.name))
 const { renderProxies } = useRenderProxies(allProxies, props.name)
 const isLatencyTesting = ref(false)
 const handlerLatencyTest = async () => {

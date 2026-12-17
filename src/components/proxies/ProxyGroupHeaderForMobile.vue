@@ -7,7 +7,10 @@
       class="text-md truncate"
       :class="proxyGroup.icon && 'pr-10'"
     >
-      {{ proxyGroup.name }}
+      <HighlightText
+        :text="proxyGroup.name"
+        :filter="highlightFilter"
+      />
     </div>
     <div
       class="text-base-content/40 flex min-w-0 items-center gap-2 truncate text-[11px]"
@@ -70,6 +73,7 @@
 </template>
 
 <script setup lang="ts">
+import { getProxyHighlightFilter } from '@/composables/proxySearch'
 import { isHiddenGroup } from '@/helper'
 import { prettyBytesHelper } from '@/helper/utils'
 import { activeConnections } from '@/store/connections'
@@ -80,6 +84,7 @@ import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HighlightText from '../common/HighlightText.vue'
 import LatencyTag from './LatencyTag.vue'
 import ProxyGroupNow from './ProxyGroupNow.vue'
 import ProxyIcon from './ProxyIcon.vue'
@@ -97,6 +102,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const proxyGroup = computed(() => proxyMap.value[props.name])
+const highlightFilter = computed(() => getProxyHighlightFilter(props.name))
 
 const downloadTotal = computed(() => {
   return activeConnections.value

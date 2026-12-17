@@ -808,6 +808,27 @@ div::-webkit-scrollbar-thumb:hover {
   }
 }
 
+.setting-item-highlight {
+  animation: setting-item-highlight 1.8s ease-out;
+}
+
+@keyframes setting-item-highlight {
+  0%,
+  35% {
+    background-color: color-mix(in oklab, var(--color-primary) 24%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .setting-item-highlight {
+    animation: none;
+    background-color: color-mix(in oklab, var(--color-primary) 20%, transparent);
+  }
+}
+
 .connection-settings-modal .settings-grid {
   @apply bg-base-100 grid grid-cols-1 overflow-hidden rounded-xl;
 }
@@ -947,5 +968,53 @@ div::-webkit-scrollbar-thumb:hover {
   .floating-menu-enter-active,
   .floating-menu-leave-active {
     transition: none;
+  }
+}
+
+.collapse-motion {
+  --collapse-motion-duration: 0.26s;
+  --collapse-motion-ease: cubic-bezier(0.34, 0.1, 0.2, 1);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: max-content max-content;
+}
+
+.collapse-motion > .collapse-motion-header {
+  grid-area: 1 / 1;
+}
+
+.collapse-motion > .collapse-motion-body {
+  grid-area: 2 / 1;
+  display: grid;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.collapse-motion-preview,
+.collapse-motion-content {
+  grid-area: 1 / 1;
+  align-self: start;
+  opacity: 1;
+}
+
+.collapse-motion-body-transitioning > :is(.collapse-motion-preview, .collapse-motion-content) {
+  position: absolute;
+  inset: 0 0 auto;
+}
+
+.collapse-motion-open .collapse-motion-preview,
+.collapse-motion:not(.collapse-motion-open) .collapse-motion-content {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.collapse-motion-placeholder {
+  position: relative;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapse-motion {
+    --collapse-motion-duration: 0s;
   }
 }

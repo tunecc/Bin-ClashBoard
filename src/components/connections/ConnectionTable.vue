@@ -169,6 +169,7 @@
 
 <script setup lang="ts">
 import { blockConnectionByIdAPI, disconnectByIdAPI } from '@/api'
+import { getConnectionGeoIPInfoSync } from '@/api/connection-geoip'
 import { useConnections } from '@/composables/connections'
 import {
   CONNECTIONS_TABLE_ACCESSOR_KEY,
@@ -187,7 +188,7 @@ import {
 import { showNotification } from '@/helper/notification'
 import { getIPLabelFromMap } from '@/helper/sourceip'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
-import { isClosedOnlyView, renderConnections } from '@/store/connections'
+import { connectionFilter, isClosedOnlyView, renderConnections } from '@/store/connections'
 import {
   connectionTableColumns,
   proxyChainDirection,
@@ -227,6 +228,7 @@ import { useStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, h, ref, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HighlightText from '../common/HighlightText.vue'
 import ProxyName from '../proxies/ProxyName.vue'
 const { handlerInfo } = useConnections()
 const columnWidthMap = useStorage('config/table-column-width', {
@@ -245,6 +247,7 @@ const columnWidthMap = useStorage('config/table-column-width', {
   [CONNECTIONS_TABLE_ACCESSOR_KEY.SourcePort]: 100,
   [CONNECTIONS_TABLE_ACCESSOR_KEY.SniffHost]: 200,
   [CONNECTIONS_TABLE_ACCESSOR_KEY.Destination]: 150,
+  [CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP]: 200,
   [CONNECTIONS_TABLE_ACCESSOR_KEY.ConnectTime]: 100,
 } as Record<CONNECTIONS_TABLE_ACCESSOR_KEY, number>)
 const GROUPED_COLUMN_WIDTH_MAP: Partial<Record<CONNECTIONS_TABLE_ACCESSOR_KEY, number>> = {
@@ -254,6 +257,11 @@ const GROUPED_COLUMN_WIDTH_MAP: Partial<Record<CONNECTIONS_TABLE_ACCESSOR_KEY, n
 
 const isManualTable = computed(() => tableWidthMode.value === TABLE_WIDTH_MODE.MANUAL)
 const { t } = useI18n()
+const highlightCell = ({ getValue }: { getValue: () => unknown }) =>
+  h(HighlightText, {
+    text: String(getValue() ?? ''),
+    filter: connectionFilter.value,
+  })
 const columns: ColumnDef<Connection>[] = [
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Close),
@@ -310,27 +318,32 @@ const columns: ColumnDef<Connection>[] = [
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Type),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Type,
     accessorFn: getNetworkTypeFromConnection,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Process),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Process,
     accessorFn: getProcessFromConnection,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Host),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Host,
     accessorFn: getHostFromConnection,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.SniffHost),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.SniffHost,
     accessorFn: (original) => original.metadata.sniffHost || '-',
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Rule),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Rule,
     accessorFn: (original) =>
       !original.rulePayload ? original.rule : `${original.rule}: ${original.rulePayload}`,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Chains),
@@ -353,7 +366,7 @@ const columns: ColumnDef<Connection>[] = [
 
       // 完整显示所有代理链
       originChains.forEach((chain, index) => {
-        chains.unshift(h(ProxyName, { name: chain, key: chain }))
+        chains.unshift(h(ProxyName, { name: chain, key: chain, filter: connectionFilter.value }))
 
         if (index < originChains.length - 1) {
           chains.unshift(
@@ -379,7 +392,7 @@ const columns: ColumnDef<Connection>[] = [
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Outbound,
     accessorFn: (original) => original.chains[0],
     cell: ({ row }) => {
-      return h(ProxyName, { name: row.original.chains[0] })
+      return h(ProxyName, { name: row.original.chains[0], filter: connectionFilter.value })
     },
   },
   {
@@ -428,31 +441,52 @@ const columns: ColumnDef<Connection>[] = [
     accessorFn: (original) => {
       return getIPLabelFromMap(original.metadata.sourceIP)
     },
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.SourcePort),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.SourcePort,
     accessorFn: (original) => original.metadata.sourcePort,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.Destination),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.Destination,
     accessorFn: getDestinationFromConnection,
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.DestinationType),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.DestinationType,
     accessorFn: getDestinationTypeFromConnection,
+    cell: highlightCell,
+  },
+  {
+    header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP),
+    id: CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP,
+    accessorFn: (original) => original.metadata.destinationIP,
+    cell: ({ row }) => {
+      const { country, organization } = getConnectionGeoIPInfoSync(
+        row.original.metadata.destinationIP,
+      )
+
+      return h(HighlightText, {
+        text: [country, organization].filter(Boolean).join(' / ') || '-',
+        filter: connectionFilter.value,
+      })
+    },
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.RemoteAddress),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.RemoteAddress,
     accessorFn: (original) => original.metadata.remoteDestination || '-',
+    cell: highlightCell,
   },
   {
     header: () => t(CONNECTIONS_TABLE_ACCESSOR_KEY.InboundUser),
     id: CONNECTIONS_TABLE_ACCESSOR_KEY.InboundUser,
     accessorFn: getInboundUserFromConnection,
+    cell: highlightCell,
   },
 ]
 

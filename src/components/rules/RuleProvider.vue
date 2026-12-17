@@ -5,7 +5,11 @@
   >
     <div class="flex h-6 items-center gap-2 leading-6">
       <span>{{ index }}.</span>
-      <span class="text-main">{{ ruleProvider.name }}</span>
+      <span class="text-main"
+        ><HighlightText
+          :text="ruleProvider.name"
+          :filter="rulesFilter"
+      /></span>
       <span class="text-base-content/80 text-xs">
         ({{ displayLocalRuleCount }}/{{ ruleProvider.ruleCount }})
       </span>
@@ -14,14 +18,7 @@
         :class="twMerge('btn btn-circle btn-xs btn-ghost')"
         @click.stop="updateRuleProviderClickHandler"
       >
-        <ArrowPathIcon
-          :class="
-            twMerge(
-              'h-4 w-4',
-              isButtonRefreshing && 'animate-spin',
-            )
-          "
-        />
+        <ArrowPathIcon :class="twMerge('h-4 w-4', isButtonRefreshing && 'animate-spin')" />
       </button>
     </div>
     <div class="text-base-content/80 flex flex-wrap items-center gap-2 text-xs">
@@ -29,13 +26,19 @@
         v-if="ruleProvider.behavior"
         class="badge badge-sm min-w-16"
       >
-        {{ ruleProvider.behavior }}
+        <HighlightText
+          :text="ruleProvider.behavior"
+          :filter="rulesFilter"
+        />
       </span>
       <span
         v-if="ruleProvider.vehicleType"
         class="badge badge-sm min-w-12"
       >
-        {{ ruleProvider.vehicleType }}
+        <HighlightText
+          :text="ruleProvider.vehicleType"
+          :filter="rulesFilter"
+        />
       </span>
       <span>{{ $t('updated') }} {{ fromNow(ruleProvider.updatedAt) }}</span>
     </div>
@@ -77,8 +80,9 @@ import {
   isRuleRefreshRunning,
   ruleCacheRefreshCount,
   ruleProviderLocalCountMap,
-  ruleRefreshState,
   ruleProviderSourceUrlMap,
+  ruleRefreshState,
+  rulesFilter,
   startBackgroundRuleRefresh,
 } from '@/store/rules'
 import type { RuleProvider } from '@/types'
@@ -86,6 +90,7 @@ import { ArrowPathIcon, DocumentDuplicateIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HighlightText from '../common/HighlightText.vue'
 
 const isUpdating = ref(false)
 const { t } = useI18n()

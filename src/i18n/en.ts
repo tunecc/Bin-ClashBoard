@@ -524,6 +524,16 @@ const en = {
     'The backend is unreachable — or, if it is running, the browser blocked this HTTPS page from accessing the HTTP backend; try opening the dashboard over HTTP.',
   diagnosisUnreachable:
     'The backend is unreachable; check that the address and port are correct and that the core is running.',
+  geoip: 'GeoIP',
+  geoipCountryDatabaseURL: 'GeoIP country database URL',
+  geoipASNDatabaseURL: 'GeoIP ASN database URL',
+  geoipDatabaseURLTip:
+    'Used to resolve GeoIP info (country / ASN) of connection IPs locally. The mmdb is loaded from this URL and cached in the browser. Leave empty to use the default.',
+  resolveClientHostname: 'Resolve source IP hostnames',
+  searchSettings: 'Search settings',
+  noSettingsFound: 'No matching settings found',
+  hiddenSearchResults: '{count} matching hidden settings',
+  clear: 'Clear',
 }
 
 export type LANG_MESSAGE = typeof en

@@ -1,0 +1,2543 @@
+# comet-execution: managed-run
+schema: comet.native.v4
+name: upstream-feature-parity
+language: zh-CN
+phase: archive
+status: done
+state_version: 8
+brief: brief.md
+document_constraints_version: 3
+spec_changes: []
+workspace:
+  isolation: current
+  change_branch: main
+  target_branch: main
+  finish: null
+loop:
+  stage: done
+  goal_cycle: 1
+  iteration: 1
+  attempt: 1
+  retry_epoch: 0
+  failed_iteration_count: 0
+  no_progress_count: 0
+  execution_failure_count: 0
+  previous_unresolved_ids: []
+  next_action: null
+acceptance:
+  - id: A1
+    source: brief.md
+    text:
+      A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape
+      重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider
+      分组及代理文件夹协同工作，不破坏当前选中节点定位。
+    result: passed
+    reason:
+      text: 桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies
+        在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token
+        与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与
+        provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。
+      truncated: false
+  - id: A2
+    source: brief.md
+    text: A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。
+    result: passed
+    reason:
+      text: HighlightText + getSearchTextParts
+        已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard
+        及 ProxyGroup/ProxyEmbeddedGroup
+        名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。
+      truncated: false
+  - id: A3
+    source: brief.md
+    text:
+      A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与
+      ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP
+      信息仍可用。
+    result: passed
+    reason:
+      text: ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示
+        country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB
+        分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN
+        URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。
+      truncated: false
+  - id: A4
+    source: brief.md
+    text:
+      A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP
+      或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。
+    result: passed
+    reason:
+      text: ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过
+        /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与
+        localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先
+        PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。
+      truncated: false
+  - id: A5
+    source: brief.md
+    text: A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。
+    result: passed
+    reason:
+      text:
+        SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与
+        section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage
+        切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。
+      truncated: false
+  - id: A6
+    source: brief.md
+    text:
+      'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循
+      `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端
+      `PanelReveal` 动画与既有交互不回退。'
+    result: passed
+    reason:
+      text: useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms
+        过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供
+        reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过
+        provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端
+        PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。
+      truncated: false
+  - id: A7
+    source: brief.md
+    text: A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork
+      Rules、Logs、Overview 连接历史、Connections
+      现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。
+    result: passed
+    reason:
+      text: docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork
+        Rules/Logs/Overview 连接历史/Connections
+        现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与
+        GeoIP 列。
+      truncated: false
+  - id: A8
+    source: brief.md
+    text:
+      A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm
+      type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行
+      `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。
+    result: passed
+    reason:
+      text:
+        既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120
+        项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048
+        因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。
+      truncated: false
+builder_handoff:
+  candidate_id: upstream-feature-parity:3
+  identity_provider: skill-coordinated
+  builder_execution_ref: claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  summary:
+    text:
+      完成 upstream-feature-parity 全部功能：1) 桌面策略组/节点组标题加入组内过滤（ProxyGroupFilter +
+      localStorage 按组持久化、正则/多
+      token/清空/Escape、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；2)
+      HighlightText/getSearchTextParts
+      接入连接表格与卡片、规则卡片与提供商、日志卡片、连接链路代理名、代理页节点卡片与分组名；3) 连接页新增本地 MMDB GeoIP 国家/ASN
+      列与卡片项（mmdb-lib、IndexedDB 分块缓存、可配置 URL、失效回退、不阻塞列表），保留原远程 IP 详情；4) 新增默认关闭的反查
+      DNS 开关与按后端/IP 缓存的 PTR 解析，失败/关闭回退原标签且不阻塞渲染；5) 设置页新增
+      SettingsSearch（标签/分类/分组标题/关键词匹配、键盘导航、隐藏项提示、跳转滚动与 1.8s 闪烁高亮、无结果提示）；6) 新增
+      use-collapse-motion 与 CollapseCard/ProxyEmbeddedGroup 的 WAAPI
+      高度/透明度及预览内容交叉淡入淡出动画，遵循 prefers-reduced-motion，保留移动端 PanelReveal；7) 新增
+      docs/virtual-table-evaluation.md 对比官方 VirtualTable 与 Fork
+      各表格并给出迁移建议，本轮未修改表格实现；8) 补齐四语言 i18n 与设置项关键词。type-check/build/120
+      项服务端测试与隔离浏览器交互验证均通过。
+    truncated: false
+  addressed_acceptance_ids:
+    - A1
+    - A2
+    - A3
+    - A4
+    - A5
+    - A6
+    - A7
+    - A8
+  checks:
+    - name:
+        text: pnpm type-check
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run type-check（vue-tsc --build --force）退出码 0，目录
+          /Users/tune/Develop/zashboard/Bin-ClashBoard。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A7
+        - A8
+    - name:
+        text: pnpm build
+        truncated: false
+      result: passed
+      note:
+        text:
+          corepack pnpm run build 退出码 0，vite v7.3.1 构建成功（仅既有 chunk 大小与 browserslist
+          提示），deploy:devboard 内的构建步骤同样成功。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A7
+        - A8
+    - name:
+        text: server tests
+        truncated: false
+      result: passed
+      note:
+        text: node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：120 pass / 0 fail / 0 skipped（macOS 按项目记忆跳过
+          Linux ELF Mihomo probe）。
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: isolated browser interaction checks
+        truncated: false
+      result: passed
+      note:
+        text: 隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）：A1
+          代理页组内过滤输入 HK 仅显示匹配节点且持久化 cache/proxy-group-filter-map={"Auto":"HK"}；A2
+          节点/分组名出现 3 处 <mark>，连接页 bing 2 处，规则页 Final 1 处，日志页 info 42 处；A3 手动启用
+          geoip 列后表头与列正常渲染不阻塞 46 行连接（mock 离线数据为 -）；A5 设置搜索搜
+          GeoIP/反向解析/延迟匹配并显示分组副标题，ArrowUp/ArrowDown/Enter/Escape、跳转高亮、隐藏项提示与可见性对话框、无结果提示正常；A6
+          CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI height/opacity
+          动画与 preview/content 交叉切换，收起后状态恢复；A8 既有页面加载正常，console 仅一条 mock/离线资源
+          ERR_CONNECTION_CLOSED。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A5
+        - A6
+        - A8
+    - name:
+        text: virtual table evaluation document
+        truncated: false
+      result: passed
+      note:
+        text:
+          已检查 docs/virtual-table-evaluation.md 实际文件内容：含结论摘要、官方 VirtualTable 能力、Fork
+          Rules/Logs/Overview 连接历史/Connections
+          现有实现盘点与逐项差异、收益/成本/风险、推荐顺序与最终建议，明确本轮不迁移表格。
+        truncated: false
+      acceptance_ids:
+        - A7
+  checks_truncated: false
+  known_limits:
+    - text: corepack pnpm run deploy:devboard：vite build 成功，但随后 curl
+        http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板当前网络不可达，按
+        A8 如实记录为环境限制；脚本返回 exit 1。
+      truncated: false
+    - text:
+        GeoIP 在线路径（从配置的 jsdelivr MMDB URL 下载、IndexedDB 分块缓存与真实国家/ASN 解析）未在当前
+        mock/离线环境取得真实公网连接数据，浏览器中列渲染结果为
+        '-'；代码路径、缓存/失效回退与不阻塞列表已核对，但真实在线解析结果需在可访问外网的浏览器环境复验。
+      truncated: false
+    - text:
+        反查 DNS 默认关闭与回退路径已实现并核对；mock 环境无可用 /dns/query PTR 成功响应，开启后的真实 PTR
+        主机名解析成功路径未在浏览器实测。
+      truncated: false
+    - text: 'prefers-reduced-motion: reduce 已通过 CSS 媒体查询与 matchMedia
+        实现，但未在浏览器中用媒体特性模拟实际验证。'
+      truncated: false
+  known_limits_truncated: false
+  review: null
+  submitted_at: 2026-12-17T10:06:20.957Z
+blockers: []
+verification:
+  candidate_id: upstream-feature-parity:3
+  identity_provider: skill-coordinated
+  verifier_execution_ref: claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  attempt: 1
+  assurance: self-reviewed
+  verdict: pass
+  checks: []
+  reported_checks:
+    - name:
+        text: pnpm type-check
+        truncated: false
+      result: passed
+      note:
+        text: 验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志
+          /tmp/verify-type-check.log。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A7
+        - A8
+    - name:
+        text: pnpm build
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules
+          transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地
+          http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A7
+        - A8
+    - name:
+        text: server tests
+        truncated: false
+      result: passed
+      note:
+        text: 验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志
+          /tmp/verify-tests.log。
+        truncated: false
+      acceptance_ids:
+        - A8
+    - name:
+        text: source inspection
+        truncated: false
+      result: passed
+      note:
+        text: 核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多
+          token、Escape/清空、proxyGroupFilterMap
+          持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入
+          ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP
+          列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认
+          false、PTR 按后端+IP 缓存与回退；SettingsSearch
+          标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI
+          高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A8
+    - name:
+        text: isolated browser interaction checks
+        truncated: false
+      result: passed
+      note:
+        text: 隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1
+          组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final
+          1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock
+          显示 -）；A5 设置搜索
+          GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6
+          CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI
+          动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A5
+        - A6
+        - A8
+    - name:
+        text: virtual table evaluation document
+        truncated: false
+      result: passed
+      note:
+        text:
+          已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable
+          能力、Rules/Logs/Connections/Overview ConnectionHistory
+          差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。
+        truncated: false
+      acceptance_ids:
+        - A7
+  summary:
+    text: 原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable
+      评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120
+      项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。
+    truncated: false
+  risks:
+    - text: corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048
+        在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。
+      truncated: false
+    - text:
+        GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock
+        环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。
+      truncated: false
+    - text: 反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。
+      truncated: false
+    - text: 'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia
+        实现，但未用浏览器媒体模拟实际验证。'
+      truncated: false
+  risks_truncated: false
+  completed_at: 2026-12-17T10:09:30.279Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text: 原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable
+        评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120
+        项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。
+      truncated: false
+    completed_at: 2026-12-17T10:09:30.279Z
+history_overflow:
+  dropped_entries: 0
+  first_dropped_at: null
+  last_dropped_at: null
+  outcome_counts:
+    pass: 0
+    fail: 0
+    blocked: 0
+    execution-error: 0
+    recovery: 0
+verification_result: pass
+verification_report: verification.md
+archived: true
+created_at: 2026-12-17T09:30:29.616Z
+archive_receipt:
+  runId: upstream-feature-parity
+  change: upstream-feature-parity
+  archiveRef: 2026-12-17-upstream-feature-parity
+  transactionId: 512a560d-a86e-4d75-8f93-76c9ab78998d
+  stateVersion: 8
+  specs: []
+run_checkpoint:
+  {
+    'schema': 'comet.workflow-run-checkpoint.v2',
+    'hash': '7db8d903dfd6ecb80e8d011d9503be1235ac7b96d3f271d87e80d00706c6c54d',
+    'run':
+      {
+        'protocolVersion': 1,
+        'schemaVersion': 1,
+        'runId': 'upstream-feature-parity',
+        'revision': 1,
+        'workflow':
+          {
+            'id': 'comet-native',
+            'version': '4',
+            'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'definitionHashes':
+          {
+            '["comet-native","4"]': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'initialStateHash': 'd440a2abf87c773b5789777b1866ebacd1740f2309e34a234b45970155d23beb',
+        'input':
+          {
+            'artifactRootRef': 'docs',
+            'name': 'upstream-feature-parity',
+            'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+          },
+        'state':
+          {
+            'acceptance':
+              [
+                {
+                  'id': 'A1',
+                  'reason':
+                    {
+                      'text': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                },
+                {
+                  'id': 'A2',
+                  'reason':
+                    {
+                      'text': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                },
+                {
+                  'id': 'A3',
+                  'reason':
+                    {
+                      'text': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                },
+                {
+                  'id': 'A4',
+                  'reason':
+                    {
+                      'text': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                },
+                {
+                  'id': 'A5',
+                  'reason':
+                    {
+                      'text': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                },
+                {
+                  'id': 'A6',
+                  'reason':
+                    {
+                      'text': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                },
+                {
+                  'id': 'A7',
+                  'reason':
+                    {
+                      'text': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                },
+                {
+                  'id': 'A8',
+                  'reason':
+                    {
+                      'text': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                },
+              ],
+            'archived': true,
+            'blockers': [],
+            'brief': 'brief.md',
+            'builder_handoff':
+              {
+                'addressed_acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                'builder_execution_ref': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                'candidate_id': 'upstream-feature-parity:3',
+                'checks':
+                  [
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'name': { 'text': 'pnpm type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0，目录 /Users/tune/Develop/zashboard/Bin-ClashBoard。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'name': { 'text': 'pnpm build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run build 退出码 0，vite v7.3.1 构建成功（仅既有 chunk 大小与 browserslist 提示），deploy:devboard 内的构建步骤同样成功。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'server tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped（macOS 按项目记忆跳过 Linux ELF Mihomo probe）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                      'name': { 'text': 'isolated browser interaction checks', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）：A1 代理页组内过滤输入 HK 仅显示匹配节点且持久化 cache/proxy-group-filter-map={"Auto":"HK"}；A2 节点/分组名出现 3 处 <mark>，连接页 bing 2 处，规则页 Final 1 处，日志页 info 42 处；A3 手动启用 geoip 列后表头与列正常渲染不阻塞 46 行连接（mock 离线数据为 -）；A5 设置搜索搜 GeoIP/反向解析/延迟匹配并显示分组副标题，ArrowUp/ArrowDown/Enter/Escape、跳转高亮、隐藏项提示与可见性对话框、无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI height/opacity 动画与 preview/content 交叉切换，收起后状态恢复；A8 既有页面加载正常，console 仅一条 mock/离线资源 ERR_CONNECTION_CLOSED。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'virtual table evaluation document', 'truncated': false },
+                      'note':
+                        {
+                          'text': '已检查 docs/virtual-table-evaluation.md 实际文件内容：含结论摘要、官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现盘点与逐项差异、收益/成本/风险、推荐顺序与最终建议，明确本轮不迁移表格。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'checks_truncated': false,
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'known_limits':
+                  [
+                    {
+                      'text': 'corepack pnpm run deploy:devboard：vite build 成功，但随后 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板当前网络不可达，按 A8 如实记录为环境限制；脚本返回 exit 1。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': "GeoIP 在线路径（从配置的 jsdelivr MMDB URL 下载、IndexedDB 分块缓存与真实国家/ASN 解析）未在当前 mock/离线环境取得真实公网连接数据，浏览器中列渲染结果为 '-'；代码路径、缓存/失效回退与不阻塞列表已核对，但真实在线解析结果需在可访问外网的浏览器环境复验。",
+                      'truncated': false,
+                    },
+                    {
+                      'text': '反查 DNS 默认关闭与回退路径已实现并核对；mock 环境无可用 /dns/query PTR 成功响应，开启后的真实 PTR 主机名解析成功路径未在浏览器实测。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'prefers-reduced-motion: reduce 已通过 CSS 媒体查询与 matchMedia 实现，但未在浏览器中用媒体特性模拟实际验证。',
+                      'truncated': false,
+                    },
+                  ],
+                'known_limits_truncated': false,
+                'review': null,
+                'submitted_at': '2026-12-17T10:06:20.957Z',
+                'summary':
+                  {
+                    'text': '完成 upstream-feature-parity 全部功能：1) 桌面策略组/节点组标题加入组内过滤（ProxyGroupFilter + localStorage 按组持久化、正则/多 token/清空/Escape、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；2) HighlightText/getSearchTextParts 接入连接表格与卡片、规则卡片与提供商、日志卡片、连接链路代理名、代理页节点卡片与分组名；3) 连接页新增本地 MMDB GeoIP 国家/ASN 列与卡片项（mmdb-lib、IndexedDB 分块缓存、可配置 URL、失效回退、不阻塞列表），保留原远程 IP 详情；4) 新增默认关闭的反查 DNS 开关与按后端/IP 缓存的 PTR 解析，失败/关闭回退原标签且不阻塞渲染；5) 设置页新增 SettingsSearch（标签/分类/分组标题/关键词匹配、键盘导航、隐藏项提示、跳转滚动与 1.8s 闪烁高亮、无结果提示）；6) 新增 use-collapse-motion 与 CollapseCard/ProxyEmbeddedGroup 的 WAAPI 高度/透明度及预览内容交叉淡入淡出动画，遵循 prefers-reduced-motion，保留移动端 PanelReveal；7) 新增 docs/virtual-table-evaluation.md 对比官方 VirtualTable 与 Fork 各表格并给出迁移建议，本轮未修改表格实现；8) 补齐四语言 i18n 与设置项关键词。type-check/build/120 项服务端测试与隔离浏览器交互验证均通过。',
+                    'truncated': false,
+                  },
+              },
+            'created_at': '2026-12-17T09:30:29.616Z',
+            'document_constraints_version': 3,
+            'history':
+              [
+                {
+                  'attempt': 1,
+                  'completed_at': '2026-12-17T10:09:30.279Z',
+                  'goal_cycle': 1,
+                  'iteration': 1,
+                  'outcome': 'pass',
+                  'summary':
+                    {
+                      'text': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                      'truncated': false,
+                    },
+                  'unresolved_ids': [],
+                },
+              ],
+            'history_overflow':
+              {
+                'dropped_entries': 0,
+                'first_dropped_at': null,
+                'last_dropped_at': null,
+                'outcome_counts':
+                  { 'blocked': 0, 'execution-error': 0, 'fail': 0, 'pass': 0, 'recovery': 0 },
+              },
+            'language': 'zh-CN',
+            'loop':
+              {
+                'attempt': 1,
+                'execution_failure_count': 0,
+                'failed_iteration_count': 0,
+                'goal_cycle': 1,
+                'iteration': 1,
+                'next_action': null,
+                'no_progress_count': 0,
+                'previous_unresolved_ids': [],
+                'retry_epoch': 0,
+                'stage': 'done',
+              },
+            'name': 'upstream-feature-parity',
+            'phase': 'archive',
+            'schema': 'comet.native.v4',
+            'spec_changes': [],
+            'state_version': 8,
+            'status': 'done',
+            'verification':
+              {
+                'assurance': 'self-reviewed',
+                'attempt': 1,
+                'candidate_id': 'upstream-feature-parity:3',
+                'checks': [],
+                'completed_at': '2026-12-17T10:09:30.279Z',
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'reported_checks':
+                  [
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'name': { 'text': 'pnpm type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'name': { 'text': 'pnpm build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A8'],
+                      'name': { 'text': 'server tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                      'name': { 'text': 'source inspection', 'truncated': false },
+                      'note':
+                        {
+                          'text': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                      'name': { 'text': 'isolated browser interaction checks', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'virtual table evaluation document', 'truncated': false },
+                      'note':
+                        {
+                          'text': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'risks':
+                  [
+                    {
+                      'text': 'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                      'truncated': false,
+                    },
+                    {
+                      'text': '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                      'truncated': false,
+                    },
+                  ],
+                'risks_truncated': false,
+                'summary':
+                  {
+                    'text': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                    'truncated': false,
+                  },
+                'verdict': 'pass',
+                'verifier_execution_ref': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+              },
+            'verification_report': 'verification.md',
+            'verification_result': 'pass',
+            'workspace':
+              {
+                'change_branch': 'main',
+                'finish': null,
+                'isolation': 'current',
+                'target_branch': 'main',
+              },
+          },
+        'status': 'completed',
+        'sequence': 8,
+        'actions':
+          [
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-cli',
+                  'token': 'portable-8bc0135a1233a939baf3b9a7f1d2f9df282d3297f65d83d5e1e711cf0bcbb542',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:1',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'e278c5430f873aa658cde4e70630a2dfca877de393034ebf83de7e06d021c009',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:1',
+                  'attempt': 1,
+                  'claimToken': 'portable-8bc0135a1233a939baf3b9a7f1d2f9df282d3297f65d83d5e1e711cf0bcbb542',
+                  'inputHash': 'e278c5430f873aa658cde4e70630a2dfca877de393034ebf83de7e06d021c009',
+                  'outcomeId': 'cc5ad742-d750-4b0d-bf57-52009d9d6634',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                          },
+                          {
+                            'id': 'A8',
+                            'source': 'brief.md',
+                            'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges': [],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '7bdc4a27416f1247f28b9e8b815fbd8553a6623edc4ff0bf3d3e90c910edb2cb',
+                    'outcomeId': 'cc5ad742-d750-4b0d-bf57-52009d9d6634',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-d61510e26d29a682444c2e42db1c534a5ca9df3c8deae1806da7a522af5e5c6e',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:3',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '49be3e1f41e51d4f71e4359bf1c8129ef5ff69afe894d7e069e4b26836d469a7',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:3',
+                  'attempt': 1,
+                  'claimToken': 'portable-d61510e26d29a682444c2e42db1c534a5ca9df3c8deae1806da7a522af5e5c6e',
+                  'inputHash': '49be3e1f41e51d4f71e4359bf1c8129ef5ff69afe894d7e069e4b26836d469a7',
+                  'outcomeId': 'receipt-61e37d0deff342e655eeada3d1ce5592be286d1d840300b426522b5e66fbf62c',
+                  'output':
+                    {
+                      'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                            'name': 'pnpm type-check',
+                            'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0，目录 /Users/tune/Develop/zashboard/Bin-ClashBoard。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                            'name': 'pnpm build',
+                            'note': 'corepack pnpm run build 退出码 0，vite v7.3.1 构建成功（仅既有 chunk 大小与 browserslist 提示），deploy:devboard 内的构建步骤同样成功。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'server tests',
+                            'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped（macOS 按项目记忆跳过 Linux ELF Mihomo probe）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                            'name': 'isolated browser interaction checks',
+                            'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）：A1 代理页组内过滤输入 HK 仅显示匹配节点且持久化 cache/proxy-group-filter-map={"Auto":"HK"}；A2 节点/分组名出现 3 处 <mark>，连接页 bing 2 处，规则页 Final 1 处，日志页 info 42 处；A3 手动启用 geoip 列后表头与列正常渲染不阻塞 46 行连接（mock 离线数据为 -）；A5 设置搜索搜 GeoIP/反向解析/延迟匹配并显示分组副标题，ArrowUp/ArrowDown/Enter/Escape、跳转高亮、隐藏项提示与可见性对话框、无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI height/opacity 动画与 preview/content 交叉切换，收起后状态恢复；A8 既有页面加载正常，console 仅一条 mock/离线资源 ERR_CONNECTION_CLOSED。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'virtual table evaluation document',
+                            'note': '已检查 docs/virtual-table-evaluation.md 实际文件内容：含结论摘要、官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现盘点与逐项差异、收益/成本/风险、推荐顺序与最终建议，明确本轮不迁移表格。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'knownLimits':
+                        [
+                          'corepack pnpm run deploy:devboard：vite build 成功，但随后 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板当前网络不可达，按 A8 如实记录为环境限制；脚本返回 exit 1。',
+                          "GeoIP 在线路径（从配置的 jsdelivr MMDB URL 下载、IndexedDB 分块缓存与真实国家/ASN 解析）未在当前 mock/离线环境取得真实公网连接数据，浏览器中列渲染结果为 '-'；代码路径、缓存/失效回退与不阻塞列表已核对，但真实在线解析结果需在可访问外网的浏览器环境复验。",
+                          '反查 DNS 默认关闭与回退路径已实现并核对；mock 环境无可用 /dns/query PTR 成功响应，开启后的真实 PTR 主机名解析成功路径未在浏览器实测。',
+                          'prefers-reduced-motion: reduce 已通过 CSS 媒体查询与 matchMedia 实现，但未在浏览器中用媒体特性模拟实际验证。',
+                        ],
+                      'requireIndependentReview': false,
+                      'summary': '完成 upstream-feature-parity 全部功能：1) 桌面策略组/节点组标题加入组内过滤（ProxyGroupFilter + localStorage 按组持久化、正则/多 token/清空/Escape、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；2) HighlightText/getSearchTextParts 接入连接表格与卡片、规则卡片与提供商、日志卡片、连接链路代理名、代理页节点卡片与分组名；3) 连接页新增本地 MMDB GeoIP 国家/ASN 列与卡片项（mmdb-lib、IndexedDB 分块缓存、可配置 URL、失效回退、不阻塞列表），保留原远程 IP 详情；4) 新增默认关闭的反查 DNS 开关与按后端/IP 缓存的 PTR 解析，失败/关闭回退原标签且不阻塞渲染；5) 设置页新增 SettingsSearch（标签/分类/分组标题/关键词匹配、键盘导航、隐藏项提示、跳转滚动与 1.8s 闪烁高亮、无结果提示）；6) 新增 use-collapse-motion 与 CollapseCard/ProxyEmbeddedGroup 的 WAAPI 高度/透明度及预览内容交叉淡入淡出动画，遵循 prefers-reduced-motion，保留移动端 PanelReveal；7) 新增 docs/virtual-table-evaluation.md 对比官方 VirtualTable 与 Fork 各表格并给出迁移建议，本轮未修改表格实现；8) 补齐四语言 i18n 与设置项关键词。type-check/build/120 项服务端测试与隔离浏览器交互验证均通过。',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'c57cc61fe3e189dc3ed4b8edafb8be071c45f76aba749e01857f57076859b75a',
+                    'outcomeId': 'receipt-61e37d0deff342e655eeada3d1ce5592be286d1d840300b426522b5e66fbf62c',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-builder',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'build.builder',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-9ff0d98cc4e2671c29c9708232fea3222ba16e2ebdefdd4138924dea86a32a7b',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:4',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '0e57c5169bbda2b5486c9e990d7ff24e1513332c74b3e27db2daa73acf29fbf8',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:4',
+                  'attempt': 1,
+                  'claimToken': 'portable-9ff0d98cc4e2671c29c9708232fea3222ba16e2ebdefdd4138924dea86a32a7b',
+                  'inputHash': '0e57c5169bbda2b5486c9e990d7ff24e1513332c74b3e27db2daa73acf29fbf8',
+                  'outcomeId': 'receipt-941dc7457b826024bbf82fea53f147bea16fedc77ae7301c5db0508a43114b6e',
+                  'output':
+                    {
+                      'candidateId': 'upstream-feature-parity:3',
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                            'name': 'pnpm type-check',
+                            'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                            'name': 'pnpm build',
+                            'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A8'],
+                            'name': 'server tests',
+                            'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                            'name': 'source inspection',
+                            'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                            'name': 'isolated browser interaction checks',
+                            'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'virtual table evaluation document',
+                            'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'response':
+                        {
+                          'kind': 'final-result',
+                          'result':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'attempt': 1,
+                              'iteration': 1,
+                              'requestReview':
+                                {
+                                  'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                                  'result': 'aligned',
+                                },
+                              'risks':
+                                [
+                                  'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                                  "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                                  '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                                  'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                                ],
+                              'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                              'verdict': 'pass',
+                            },
+                        },
+                      'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '7bae923503d6928d063b8793f1482b69a4fa0c58f52bea2abd80ddb9be0b3e2b',
+                    'outcomeId': 'receipt-941dc7457b826024bbf82fea53f147bea16fedc77ae7301c5db0508a43114b6e',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-verifier',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'verify.verifier',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-preflight',
+                  'token': 'portable-2a4d868da3c9139ca0ec0fde6598add060ce984e9e83942b3fbf185af9eaca14',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:6',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '354c67207a29eb4d3c01437a10b83fd5c1812a5503081ac58d1baca58ee548c3',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:6',
+                  'attempt': 1,
+                  'claimToken': 'portable-2a4d868da3c9139ca0ec0fde6598add060ce984e9e83942b3fbf185af9eaca14',
+                  'inputHash': '354c67207a29eb4d3c01437a10b83fd5c1812a5503081ac58d1baca58ee548c3',
+                  'outcomeId': 'upstream-feature-parity:6:1:executor-result',
+                  'output':
+                    {
+                      'archiveDirRef': 'docs/comet/archive/2026-12-17-upstream-feature-parity',
+                      'blockers': [],
+                      'candidateId': 'upstream-feature-parity:3',
+                      'capabilityPeers': [],
+                      'ready': true,
+                      'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+                      'reportStateVersion': 6,
+                      'requiresReverification': false,
+                      'specPreview': [],
+                      'stateVersion': 7,
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'ee620de8b15105885e7ecfd9ba447dd4f93cd963563192e3f1b4714c5bb837c7',
+                    'outcomeId': 'upstream-feature-parity:6:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-preflight',
+              'requiredCapabilities': [],
+              'retry': 'idempotent',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'archive.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-apply',
+                  'token': 'portable-5069ffad5a5250ed0f012cd1cd620a242775b27a84007037641dbfb86aaa29c5',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:7',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'd6a514f5d575a3bebcb594f4aa8f700672346b3122692d656b318de20ef9b594',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:7',
+                  'attempt': 1,
+                  'claimToken': 'portable-5069ffad5a5250ed0f012cd1cd620a242775b27a84007037641dbfb86aaa29c5',
+                  'inputHash': 'd6a514f5d575a3bebcb594f4aa8f700672346b3122692d656b318de20ef9b594',
+                  'outcomeId': 'upstream-feature-parity:7:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-upstream-feature-parity',
+                      'specCount': 0,
+                      'stateVersion': 7,
+                      'transactionId': '512a560d-a86e-4d75-8f93-76c9ab78998d',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'bb559226deabce13852d0a21c9a3175c64bd984ef3b27684558b2ede9b07a769',
+                    'outcomeId': 'upstream-feature-parity:7:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'archive.execute',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-finalize',
+                  'token': 'portable-4486c5f5306af4cb9f88fbdae7e90243c3a5ed5913d16bbf8e52b68304194021',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'upstream-feature-parity:8',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '6501ad3f09eb6316053ae5577b9859113f261d6625c71139fe4ee6df6116343a',
+              'outcome':
+                {
+                  'actionId': 'upstream-feature-parity:8',
+                  'attempt': 1,
+                  'claimToken': 'portable-4486c5f5306af4cb9f88fbdae7e90243c3a5ed5913d16bbf8e52b68304194021',
+                  'inputHash': '6501ad3f09eb6316053ae5577b9859113f261d6625c71139fe4ee6df6116343a',
+                  'outcomeId': 'upstream-feature-parity:8:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-upstream-feature-parity',
+                      'change': 'upstream-feature-parity',
+                      'runId': 'upstream-feature-parity',
+                      'specs': [],
+                      'stateVersion': 8,
+                      'transactionId': '512a560d-a86e-4d75-8f93-76c9ab78998d',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '34b9424173844fdd6b4301237b09d6d43ae3cbc6e994c423cdb53d581cdde2a4',
+                    'outcomeId': 'upstream-feature-parity:8:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-finalize',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'upstream-feature-parity',
+              'status': 'succeeded',
+              'stepId': 'archive.finalize',
+              'type': 'call_tool',
+            },
+          ],
+        'actionContexts':
+          {
+            'upstream-feature-parity:1': { 'results': {}, 'sequence': 1 },
+            'upstream-feature-parity:3': { 'results': {}, 'sequence': 3 },
+            'upstream-feature-parity:4': { 'results': {}, 'sequence': 4 },
+            'upstream-feature-parity:6': { 'results': {}, 'sequence': 6 },
+            'upstream-feature-parity:7': { 'results': {}, 'sequence': 7 },
+            'upstream-feature-parity:8': { 'results': {}, 'sequence': 8 },
+          },
+        'waits':
+          [
+            {
+              'id': 'upstream-feature-parity:2',
+              'stepId': 'shape.confirm',
+              'sequence': 2,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+              'proposalHash': 'b2fecea3746437e965c8d8c1bfce02d8e56423b0858fdb45a4a65377eb5d384c',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': 'a10e7fd073e97b5a150a748c0c84370fc63994e49555b5141e1d3de69f7a7ca3',
+                  'choice': 'approved',
+                  'proposalHash': 'b2fecea3746437e965c8d8c1bfce02d8e56423b0858fdb45a4a65377eb5d384c',
+                },
+            },
+            {
+              'id': 'upstream-feature-parity:5',
+              'stepId': 'verify.confirm',
+              'sequence': 5,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'upstream-feature-parity:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'upstream-feature-parity:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                'name': 'pnpm type-check',
+                                'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                'name': 'pnpm build',
+                                'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'server tests',
+                                'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                                'name': 'source inspection',
+                                'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                                'name': 'isolated browser interaction checks',
+                                'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'virtual table evaluation document',
+                                'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                                      "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                                      '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                                      'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                                    ],
+                                  'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+              'proposalHash': '0cc9d5af3bc2f5c44f4a33a9c75ff0d1a88335df7d32a2104e70f34debbc74ce',
+              'choices': ['approved', 'rejected', 'reverify'],
+              'results': {},
+              'decision':
+                {
+                  'id': '719261dd9f7130e3601311163c99d2b6f1d077164483d46b04c7d343f0433026',
+                  'choice': 'approved',
+                  'proposalHash': '0cc9d5af3bc2f5c44f4a33a9c75ff0d1a88335df7d32a2104e70f34debbc74ce',
+                  'reason': '验收通过：完成组内过滤、搜索高亮、连接页本地 MMDB GeoIP 与反查 DNS、设置搜索、VirtualTable 评估报告及策略组/节点组展开动画；type-check、build、120 项服务端测试与隔离浏览器验证通过，deploy:devboard 因开发板网络超时记为环境限制。',
+                },
+            },
+          ],
+        'ready': [],
+        'joins': {},
+        'outputs': {},
+        'children': [],
+        'lineage': [],
+      },
+    'sourceRevision': 14,
+    'sourceHash': '40287165a1377a6c271679e65218259b5b78fc83fbfbd067c1391007da200548',
+    'pool':
+      {
+        'version': 3,
+        'values':
+          [
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                  },
+                  {
+                    'id': 'A8',
+                    'source': 'brief.md',
+                    'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                  },
+                ],
+              'children': null,
+              'specChanges': [],
+            },
+            {
+              'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                    'name': 'pnpm type-check',
+                    'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0，目录 /Users/tune/Develop/zashboard/Bin-ClashBoard。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                    'name': 'pnpm build',
+                    'note': 'corepack pnpm run build 退出码 0，vite v7.3.1 构建成功（仅既有 chunk 大小与 browserslist 提示），deploy:devboard 内的构建步骤同样成功。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'server tests',
+                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped（macOS 按项目记忆跳过 Linux ELF Mihomo probe）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                    'name': 'isolated browser interaction checks',
+                    'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）：A1 代理页组内过滤输入 HK 仅显示匹配节点且持久化 cache/proxy-group-filter-map={"Auto":"HK"}；A2 节点/分组名出现 3 处 <mark>，连接页 bing 2 处，规则页 Final 1 处，日志页 info 42 处；A3 手动启用 geoip 列后表头与列正常渲染不阻塞 46 行连接（mock 离线数据为 -）；A5 设置搜索搜 GeoIP/反向解析/延迟匹配并显示分组副标题，ArrowUp/ArrowDown/Enter/Escape、跳转高亮、隐藏项提示与可见性对话框、无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI height/opacity 动画与 preview/content 交叉切换，收起后状态恢复；A8 既有页面加载正常，console 仅一条 mock/离线资源 ERR_CONNECTION_CLOSED。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'virtual table evaluation document',
+                    'note': '已检查 docs/virtual-table-evaluation.md 实际文件内容：含结论摘要、官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现盘点与逐项差异、收益/成本/风险、推荐顺序与最终建议，明确本轮不迁移表格。',
+                    'result': 'passed',
+                  },
+                ],
+              'knownLimits':
+                [
+                  'corepack pnpm run deploy:devboard：vite build 成功，但随后 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板当前网络不可达，按 A8 如实记录为环境限制；脚本返回 exit 1。',
+                  "GeoIP 在线路径（从配置的 jsdelivr MMDB URL 下载、IndexedDB 分块缓存与真实国家/ASN 解析）未在当前 mock/离线环境取得真实公网连接数据，浏览器中列渲染结果为 '-'；代码路径、缓存/失效回退与不阻塞列表已核对，但真实在线解析结果需在可访问外网的浏览器环境复验。",
+                  '反查 DNS 默认关闭与回退路径已实现并核对；mock 环境无可用 /dns/query PTR 成功响应，开启后的真实 PTR 主机名解析成功路径未在浏览器实测。',
+                  'prefers-reduced-motion: reduce 已通过 CSS 媒体查询与 matchMedia 实现，但未在浏览器中用媒体特性模拟实际验证。',
+                ],
+              'requireIndependentReview': false,
+              'summary': '完成 upstream-feature-parity 全部功能：1) 桌面策略组/节点组标题加入组内过滤（ProxyGroupFilter + localStorage 按组持久化、正则/多 token/清空/Escape、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；2) HighlightText/getSearchTextParts 接入连接表格与卡片、规则卡片与提供商、日志卡片、连接链路代理名、代理页节点卡片与分组名；3) 连接页新增本地 MMDB GeoIP 国家/ASN 列与卡片项（mmdb-lib、IndexedDB 分块缓存、可配置 URL、失效回退、不阻塞列表），保留原远程 IP 详情；4) 新增默认关闭的反查 DNS 开关与按后端/IP 缓存的 PTR 解析，失败/关闭回退原标签且不阻塞渲染；5) 设置页新增 SettingsSearch（标签/分类/分组标题/关键词匹配、键盘导航、隐藏项提示、跳转滚动与 1.8s 闪烁高亮、无结果提示）；6) 新增 use-collapse-motion 与 CollapseCard/ProxyEmbeddedGroup 的 WAAPI 高度/透明度及预览内容交叉淡入淡出动画，遵循 prefers-reduced-motion，保留移动端 PanelReveal；7) 新增 docs/virtual-table-evaluation.md 对比官方 VirtualTable 与 Fork 各表格并给出迁移建议，本轮未修改表格实现；8) 补齐四语言 i18n 与设置项关键词。type-check/build/120 项服务端测试与隔离浏览器交互验证均通过。',
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'upstream-feature-parity:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'upstream-feature-parity',
+                      'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'upstream-feature-parity:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                'name': 'pnpm type-check',
+                                'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                'name': 'pnpm build',
+                                'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A8'],
+                                'name': 'server tests',
+                                'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                                'name': 'source inspection',
+                                'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                                'name': 'isolated browser interaction checks',
+                                'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'virtual table evaluation document',
+                                'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                                      "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                                      '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                                      'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                                    ],
+                                  'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+            },
+            {
+              'candidateId': 'upstream-feature-parity:3',
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                    'name': 'pnpm type-check',
+                    'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                    'name': 'pnpm build',
+                    'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A8'],
+                    'name': 'server tests',
+                    'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                    'name': 'source inspection',
+                    'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                    'name': 'isolated browser interaction checks',
+                    'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'virtual table evaluation document',
+                    'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                    'result': 'passed',
+                  },
+                ],
+              'response':
+                {
+                  'kind': 'final-result',
+                  'result':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A2',
+                            'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A3',
+                            'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A4',
+                            'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A5',
+                            'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A6',
+                            'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A7',
+                            'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A8',
+                            'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'attempt': 1,
+                      'iteration': 1,
+                      'requestReview':
+                        {
+                          'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                          'result': 'aligned',
+                        },
+                      'risks':
+                        [
+                          'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                          "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                          '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                          'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                        ],
+                      'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                      'verdict': 'pass',
+                    },
+                },
+              'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+            },
+            {
+              'archiveDirRef': 'docs/comet/archive/2026-12-17-upstream-feature-parity',
+              'blockers': [],
+              'candidateId': 'upstream-feature-parity:3',
+              'capabilityPeers': [],
+              'ready': true,
+              'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+              'reportStateVersion': 6,
+              'requiresReverification': false,
+              'specPreview': [],
+              'stateVersion': 7,
+            },
+            {
+              'archiveRef': '2026-12-17-upstream-feature-parity',
+              'specCount': 0,
+              'stateVersion': 7,
+              'transactionId': '512a560d-a86e-4d75-8f93-76c9ab78998d',
+            },
+            {
+              'sequence': 2,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'upstream-feature-parity',
+                          'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'source': 'brief.md',
+                                    'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges': [],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 1,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': 'A1：桌面端每个策略组和节点组标题提供组内过滤入口；输入关键词后仅显示匹配成员，支持正则/空格多 token 匹配、清空和 Escape 重置；过滤状态按组独立持久化；与全局搜索、隐藏不可用节点、排序、虚拟列表/渐进加载、provider 分组及代理文件夹协同工作，不破坏当前选中节点定位。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': 'A2：搜索/组内过滤命中的文本在连接表格/卡片、规则卡片/提供商、日志卡片、连接链路代理名，以及代理页节点卡片名称和分组名称中高亮显示匹配片段；清空关键词后恢复普通文本；无效正则或特殊字符不导致页面报错。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': 'A3：连接页表格与卡片支持 GeoIP 列/项，展示目标 IP 解析出的国家/地区与 ASN/组织；GeoIP 数据来自本地 MMDB（国家库与 ASN 库可配置 URL，IndexedDB 分块缓存并支持失效回退），未启用或加载失败时不阻塞连接列表；Fork 原有连接详情远程 IP 信息仍可用。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': 'A4：连接设置提供反查 DNS 开关（默认关闭）；开启后连接页来源 IP 优先显示 PTR 主机名，失败/超时/关闭时回退原始 IP 或现有来源标签；反查结果按后端与 IP 缓存，切换后端或修改设置后刷新，且不阻塞连接渲染。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': 'A5：设置页提供搜索入口，输入关键词按设置项标签、所属分类、分组标题和关键词匹配；结果显示所属分类并支持上下键、Enter、Escape；点击/回车跳转到目标分类并滚动定位到具体设置项，目标设置项短暂闪烁高亮；隐藏设置项可提示进入设置自定义；无结果有明确提示。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': 'A6：桌面策略组与节点组展开/收起具有平滑高度与透明度过渡动画，预览与内容交叉淡入淡出，动画期间布局不异常跳动；遵循 `prefers-reduced-motion: reduce`（直接呈现最终状态）；动画结束后当前选中节点定位保持正确；移动端 `PanelReveal` 动画与既有交互不回退。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': 'A7：提供 `docs/virtual-table-evaluation.md`，覆盖官方 `VirtualTable` 与 Fork Rules、Logs、Overview 连接历史、Connections 现有实现的对比，说明迁移收益、成本、风险、推荐顺序与最终建议；本轮不修改这些表格实现。',
+                      },
+                      {
+                        'id': 'A8',
+                        'source': 'brief.md',
+                        'text': 'A8：保留 Fork 既有代理页、连接页、规则/日志、设置页、后端切换、文件夹/标签与 provider 分类等功能；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证关键交互；按项目规则执行 `deploy:devboard` 并报告结果（网络不可达时如实记录为环境限制）。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges': [],
+                },
+            },
+            {
+              'sequence': 3,
+              'value':
+                {
+                  'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                        'name': 'pnpm type-check',
+                        'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0，目录 /Users/tune/Develop/zashboard/Bin-ClashBoard。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                        'name': 'pnpm build',
+                        'note': 'corepack pnpm run build 退出码 0，vite v7.3.1 构建成功（仅既有 chunk 大小与 browserslist 提示），deploy:devboard 内的构建步骤同样成功。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'server tests',
+                        'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped（macOS 按项目记忆跳过 Linux ELF Mihomo probe）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                        'name': 'isolated browser interaction checks',
+                        'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）：A1 代理页组内过滤输入 HK 仅显示匹配节点且持久化 cache/proxy-group-filter-map={"Auto":"HK"}；A2 节点/分组名出现 3 处 <mark>，连接页 bing 2 处，规则页 Final 1 处，日志页 info 42 处；A3 手动启用 geoip 列后表头与列正常渲染不阻塞 46 行连接（mock 离线数据为 -）；A5 设置搜索搜 GeoIP/反向解析/延迟匹配并显示分组副标题，ArrowUp/ArrowDown/Enter/Escape、跳转高亮、隐藏项提示与可见性对话框、无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI height/opacity 动画与 preview/content 交叉切换，收起后状态恢复；A8 既有页面加载正常，console 仅一条 mock/离线资源 ERR_CONNECTION_CLOSED。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'virtual table evaluation document',
+                        'note': '已检查 docs/virtual-table-evaluation.md 实际文件内容：含结论摘要、官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现盘点与逐项差异、收益/成本/风险、推荐顺序与最终建议，明确本轮不迁移表格。',
+                        'result': 'passed',
+                      },
+                    ],
+                  'knownLimits':
+                    [
+                      'corepack pnpm run deploy:devboard：vite build 成功，但随后 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板当前网络不可达，按 A8 如实记录为环境限制；脚本返回 exit 1。',
+                      "GeoIP 在线路径（从配置的 jsdelivr MMDB URL 下载、IndexedDB 分块缓存与真实国家/ASN 解析）未在当前 mock/离线环境取得真实公网连接数据，浏览器中列渲染结果为 '-'；代码路径、缓存/失效回退与不阻塞列表已核对，但真实在线解析结果需在可访问外网的浏览器环境复验。",
+                      '反查 DNS 默认关闭与回退路径已实现并核对；mock 环境无可用 /dns/query PTR 成功响应，开启后的真实 PTR 主机名解析成功路径未在浏览器实测。',
+                      'prefers-reduced-motion: reduce 已通过 CSS 媒体查询与 matchMedia 实现，但未在浏览器中用媒体特性模拟实际验证。',
+                    ],
+                  'requireIndependentReview': false,
+                  'summary': '完成 upstream-feature-parity 全部功能：1) 桌面策略组/节点组标题加入组内过滤（ProxyGroupFilter + localStorage 按组持久化、正则/多 token/清空/Escape、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；2) HighlightText/getSearchTextParts 接入连接表格与卡片、规则卡片与提供商、日志卡片、连接链路代理名、代理页节点卡片与分组名；3) 连接页新增本地 MMDB GeoIP 国家/ASN 列与卡片项（mmdb-lib、IndexedDB 分块缓存、可配置 URL、失效回退、不阻塞列表），保留原远程 IP 详情；4) 新增默认关闭的反查 DNS 开关与按后端/IP 缓存的 PTR 解析，失败/关闭回退原标签且不阻塞渲染；5) 设置页新增 SettingsSearch（标签/分类/分组标题/关键词匹配、键盘导航、隐藏项提示、跳转滚动与 1.8s 闪烁高亮、无结果提示）；6) 新增 use-collapse-motion 与 CollapseCard/ProxyEmbeddedGroup 的 WAAPI 高度/透明度及预览内容交叉淡入淡出动画，遵循 prefers-reduced-motion，保留移动端 PanelReveal；7) 新增 docs/virtual-table-evaluation.md 对比官方 VirtualTable 与 Fork 各表格并给出迁移建议，本轮未修改表格实现；8) 补齐四语言 i18n 与设置项关键词。type-check/build/120 项服务端测试与隔离浏览器交互验证均通过。',
+                },
+            },
+            {
+              'sequence': 5,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'activation':
+                        {
+                          'report':
+                            {
+                              'attempt': 1,
+                              'candidateId': 'upstream-feature-parity:3',
+                              'iteration': 1,
+                              'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+                              'stateVersion': 6,
+                            },
+                        },
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'upstream-feature-parity',
+                          'task': "组内过滤 + 搜索高亮 → 连接页 GeoIP/反查 DNS → 设置搜索 → 评估 VirtualTable 统一\n\n还有我们的 展开节点的时候,就是策略组展开的时候。，那一个动画也要加上。",
+                        },
+                      'outputs':
+                        {
+                          'verify.verifier':
+                            {
+                              'candidateId': 'upstream-feature-parity:3',
+                              'checks':
+                                [
+                                  {
+                                    'acceptanceIds':
+                                      ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                    'name': 'pnpm type-check',
+                                    'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds':
+                                      ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                                    'name': 'pnpm build',
+                                    'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A8'],
+                                    'name': 'server tests',
+                                    'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                                    'name': 'source inspection',
+                                    'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                                    'name': 'isolated browser interaction checks',
+                                    'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'virtual table evaluation document',
+                                    'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'response':
+                                {
+                                  'kind': 'final-result',
+                                  'result':
+                                    {
+                                      'acceptance':
+                                        [
+                                          {
+                                            'id': 'A1',
+                                            'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A2',
+                                            'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A3',
+                                            'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A4',
+                                            'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A5',
+                                            'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A6',
+                                            'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A7',
+                                            'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A8',
+                                            'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                                            'result': 'passed',
+                                          },
+                                        ],
+                                      'attempt': 1,
+                                      'iteration': 1,
+                                      'requestReview':
+                                        {
+                                          'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                                          'result': 'aligned',
+                                        },
+                                      'risks':
+                                        [
+                                          'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                                          "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                                          '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                                          'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                                        ],
+                                      'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                                      'verdict': 'pass',
+                                    },
+                                },
+                              'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 4,
+              'value':
+                {
+                  'candidateId': 'upstream-feature-parity:3',
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                        'name': 'pnpm type-check',
+                        'note': '验收阶段复跑 corepack pnpm run type-check（vue-tsc --build --force）退出码 0，日志 /tmp/verify-type-check.log。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                        'name': 'pnpm build',
+                        'note': 'corepack pnpm run deploy:devboard 内的 vite build 成功（exit 0，1493 modules transformed，生成 dist/assets/index-Bzr97Cr9.js）；本地 http://127.0.0.1:2048/ 返回 200 且引用该新入口资源。外部开发板 curl 超时记录在 risks。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A8'],
+                        'name': 'server tests',
+                        'note': '验收阶段复跑 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 pass / 0 fail / 0 skipped，日志 /tmp/verify-tests.log。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A8'],
+                        'name': 'source inspection',
+                        'note': '核对当前工作树源码：ProxyGroupFilter + renderProxies 按组过滤（正则/空格多 token、Escape/清空、proxyGroupFilterMap 持久化、与全局搜索/隐藏不可用/排序/渐进加载/provider/文件夹协同）；HighlightText 已接入 ConnectionTable/ConnectionCard/ProxyName、RuleCard/RuleProvider、LogsCard、ProxyGroup/ProxyEmbeddedGroup/ProxyNodeCard；GeoIP 列/卡片项、MMDB 读取、IndexedDB 分块缓存与失效回退、远程 IP 详情保留；resolveClientHostname 默认 false、PTR 按后端+IP 缓存与回退；SettingsSearch 标签/分类/分组/关键词匹配、键盘导航、隐藏项与跳转高亮；useCollapseMotion WAAPI 高度/透明度、交叉淡入淡出、reduced-motion、移动端 PanelReveal 保留、选中节点定位在动画结束后对齐。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A5', 'A6', 'A8'],
+                        'name': 'isolated browser interaction checks',
+                        'note': '隔离上下文 upstream-feature-test（CDP，http://127.0.0.1:2048 mock/demo 后端）实测：A1 组内过滤 HK 仅显示匹配节点并持久化 {"Auto":"HK"}；A2 节点/分组名 3 处、连接页 bing 2 处、规则页 Final 1 处、日志页 info 42 处 <mark> 高亮；A3 启用 geoip 列后表头/列渲染且 46 行连接不被阻塞（离线 mock 显示 -）；A5 设置搜索 GeoIP/反向解析/延迟匹配、分组副标题、方向键/Enter/Escape、跳转高亮、隐藏项对话框与无结果提示正常；A6 CollapseCard 与 ProxyEmbeddedGroup 展开/收起触发 260ms WAAPI 动画与交叉淡入淡出，收起后状态恢复；A8 页面无应用异常。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'virtual table evaluation document',
+                        'note': '已读取 docs/virtual-table-evaluation.md 实际正文：结论摘要、现有实现盘点、官方 VirtualTable 能力、Rules/Logs/Connections/Overview ConnectionHistory 差异、收益/成本/风险、推荐顺序与后续验证建议齐全，明确本轮不迁移表格；git status 确认该文件存在。',
+                        'result': 'passed',
+                      },
+                    ],
+                  'response':
+                    {
+                      'kind': 'final-result',
+                      'result':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'reason': '桌面 ProxyGroup 与 ProxyEmbeddedGroup 标题均接入 ProxyGroupFilter；getRenderProxies 在全局搜索/隐藏不可用之后、排序之前应用按组关键词，toSearchRegexes 支持空格多 token 与正则、无效正则安全降级；输入清空/Escape 重置，proxyGroupFilterMap 按组持久化到 localStorage；与 provider 分组、代理文件夹、渐进加载/虚拟列表及现有选中节点对齐逻辑协同，浏览器实测过滤与持久化生效。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A2',
+                                'reason': 'HighlightText + getSearchTextParts 已接入连接表格/卡片、ProxyName（连接链路/出站）、RuleCard、RuleProvider、LogsCard、ProxyNodeCard 及 ProxyGroup/ProxyEmbeddedGroup 名称；无关键词时返回普通文本，非法正则/零宽匹配有降级与防死循环处理；浏览器实测各页面 <mark> 高亮数量符合预期。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A3',
+                                'reason': 'ConnectionTable/ConnectionCard 支持 GeoIP 列/项并展示 country/organization；mmdb.ts 解析 MMDB，geoip-chunk-store.ts 使用 IndexedDB 分块缓存并支持 generation 失效清理与 staleReader 回退；GeneralSettings 提供可配置国家/ASN URL；未启用或加载失败返回空信息且异步错误被吞掉不阻塞列表；ConnectionDetails 仍保留原远程 IP getIPInfo 接口。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A4',
+                                'reason': 'ConnectionsSettings 提供 resolveClientHostname 开关且默认 false；reverse-dns.ts 通过 /dns/query 查询 PTR，缓存键包含 activeBackend.uuid + IP 并带正/负 TTL、内存与 localStorage 缓存及 inflight 去重；getIPLabelFromMap 优先 PTR，失败/关闭/超时回退现有手动标签或原始 IP，异步解析不阻塞渲染，响应式状态会在结果到达或切换后端/设置后刷新。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A5',
+                                'reason': 'SettingsMenu 接入 SettingsSearch；匹配范围含标签、分类、分组标题、key 与 keywords；结果展示分类分组与 section 副标题，支持 ArrowUp/ArrowDown/Enter/Escape；选择后 SettingsPage 切换分类、滚动到具体 .setting-item 并添加 1.8s 闪烁高亮；隐藏项提示并可打开可见性对话框，无结果有提示；隔离浏览器实测通过。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A6',
+                                'reason': 'useCollapseMotion 使用 WAAPI 对 body height 与 preview/content opacity 做 260ms 过渡并交叉淡入淡出，CollapseCard 与 ProxyEmbeddedGroup 均接入；main.css 提供 reduced-motion 0s 规则且 JS 用 matchMedia 直接 settle；transitioning 期间通过 provide/inject 通知 ProxiesContent/ProxiesByProvider 在动画结束后重新对齐当前选中节点；移动端 PanelReveal 未被移除；浏览器实测展开/收起动画与状态恢复。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A7',
+                                'reason': 'docs/virtual-table-evaluation.md 存在且覆盖官方 VirtualTable 能力、Fork Rules/Logs/Overview 连接历史/Connections 现有实现对比、收益/成本/风险、推荐顺序与最终建议；本轮未迁移任何表格到 VirtualTable，仅按 A2/A3 对现有表格补充高亮与 GeoIP 列。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A8',
+                                'reason': '既有代理/连接/规则/日志/设置/后端切换/文件夹/标签/provider 分类代码保留并通过 type-check、vite build、120 项服务端测试与隔离浏览器关键交互验证；deploy:devboard 构建成功，外部开发板 http://192.168.3.22:2048 因网络不可达 curl 超时，已按验收要求在 risks 记录为环境限制。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'attempt': 1,
+                          'iteration': 1,
+                          'requestReview':
+                            {
+                              'reason': '对照原始请求、已确认 brief 范围与当前实现：官方范围 + 代理页节点/分组名称高亮、桌面策略组与节点组折叠动画且保留移动端 PanelReveal、本地 MMDB + 默认关闭反查 DNS 并保留远程 IP 信息、仅输出 VirtualTable 评估报告不迁移，均与用户确认决定一致，无未经授权的范围缩减。',
+                              'result': 'aligned',
+                            },
+                          'risks':
+                            [
+                              'corepack pnpm run deploy:devboard 的构建步骤成功，但 curl http://192.168.3.22:2048 在 10006ms 后 Connection timed out，开发板网络不可达，脚本返回 exit 1；已按 A8 如实记录为环境限制。',
+                              "GeoIP 在线路径（jsdelivr MMDB 下载、IndexedDB 分块缓存与真实国家/ASN 解析）在当前离线 mock 环境未取得真实公网数据，浏览器列显示 '-'；需在可访问外网环境复验真实解析结果。",
+                              '反查 DNS 的真实 PTR 成功响应在 mock 环境不可用；默认关闭、缓存键、回退逻辑与不阻塞渲染已核对，但 PTR 成功路径未实测。',
+                              'prefers-reduced-motion: reduce 通过 CSS 媒体查询与 matchMedia 实现，但未用浏览器媒体模拟实际验证。',
+                            ],
+                          'summary': '原始请求的组内过滤、搜索高亮、连接页 GeoIP/反查 DNS、设置搜索、VirtualTable 评估报告与策略组/节点组展开动画均已实现并核对源码与运行结果；A1–A8 全部通过，type-check、构建、120 项服务端测试与隔离浏览器交互验证通过；仅开发板网络不可达与真实外网 MMDB/PTR 成功路径存在环境限制，已如实记录。',
+                          'verdict': 'pass',
+                        },
+                    },
+                  'verifierExecutionRef': 'claude-f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                },
+            },
+            {
+              'sequence': 6,
+              'value':
+                {
+                  'archiveDirRef': 'docs/comet/archive/2026-12-17-upstream-feature-parity',
+                  'blockers': [],
+                  'candidateId': 'upstream-feature-parity:3',
+                  'capabilityPeers': [],
+                  'ready': true,
+                  'reportRef': 'docs/comet/changes/upstream-feature-parity/verification.md',
+                  'reportStateVersion': 6,
+                  'requiresReverification': false,
+                  'specPreview': [],
+                  'stateVersion': 7,
+                },
+            },
+            {
+              'sequence': 7,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-upstream-feature-parity',
+                  'specCount': 0,
+                  'stateVersion': 7,
+                  'transactionId': '512a560d-a86e-4d75-8f93-76c9ab78998d',
+                },
+            },
+            {
+              'sequence': 8,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-upstream-feature-parity',
+                  'change': 'upstream-feature-parity',
+                  'runId': 'upstream-feature-parity',
+                  'specs': [],
+                  'stateVersion': 8,
+                  'transactionId': '512a560d-a86e-4d75-8f93-76c9ab78998d',
+                },
+            },
+          ],
+        'nodes':
+          [
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': null, 'right': 0, 'height': 2 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 0, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 3, 'left': 4, 'right': 5, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 6, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': 8, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 9, 'right': 6, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 6, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': 11, 'right': 12, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 13, 'right': 6, 'height': 3 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': null, 'right': 15, 'height': 2 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 15, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 10, 'left': 19, 'right': 20, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 21, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': 23, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 24, 'right': 21, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 26, 'right': 27, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 28, 'right': 21, 'height': 3 },
+            { 'key': 'archive.finalize', 'value': 14, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': 30, 'height': 2 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 31, 'right': 27, 'height': 3 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 32, 'right': 21, 'height': 4 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': 36, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 35, 'right': 37, 'height': 3 },
+          ],
+        'maps': [null, 1, 3, 7, 10, 14, 16, 18, 22, 25, 29, 33, 34, 38],
+        'bindings':
+          [
+            { 'path': ['actions', '0', 'input', 'outputs'], 'map': 0 },
+            { 'path': ['actions', '1', 'input', 'outputs'], 'map': 1 },
+            { 'path': ['actions', '2', 'input', 'outputs'], 'map': 2 },
+            { 'path': ['actions', '3', 'input', 'outputs'], 'map': 3 },
+            { 'path': ['actions', '4', 'input', 'outputs'], 'map': 4 },
+            { 'path': ['actions', '5', 'input', 'outputs'], 'map': 5 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:1', 'results'], 'map': 0 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:3', 'results'], 'map': 6 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:4', 'results'], 'map': 7 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:6', 'results'], 'map': 8 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:7', 'results'], 'map': 9 },
+            { 'path': ['actionContexts', 'upstream-feature-parity:8', 'results'], 'map': 10 },
+            { 'path': ['outputs'], 'map': 11 },
+            { 'path': ['waits', '0', 'results'], 'map': 12 },
+            { 'path': ['waits', '1', 'results'], 'map': 13 },
+          ],
+      },
+    'storageHash': '3dab6c71134a1536bd3eafd2cd19251528d50ebaf5c583322ccf60888a003a40',
+  }

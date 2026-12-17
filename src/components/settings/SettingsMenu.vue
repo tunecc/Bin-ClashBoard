@@ -34,6 +34,12 @@
           </button>
         </li>
       </ul>
+      <div class="settings-menu-search w-32 shrink-0 sm:w-44 md:w-56">
+        <SettingsSearch
+          @select="handleSettingSelect"
+          @customize="showVisibilityDialog = true"
+        />
+      </div>
       <button
         type="button"
         class="settings-menu-action btn btn-square btn-sm my-auto shrink-0"
@@ -53,6 +59,7 @@ import { Cog6ToothIcon } from '@heroicons/vue/24/outline'
 import { useSwipe } from '@vueuse/core'
 import type { Component } from 'vue'
 import { ref } from 'vue'
+import SettingsSearch from './SettingsSearch.vue'
 import SettingsVisibilityDialog from './SettingsVisibilityDialog.vue'
 
 type MenuItem = {
@@ -69,6 +76,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: 'menu-click', key: SETTINGS_MENU_KEY): void
+  (e: 'setting-select', category: SETTINGS_MENU_KEY, settingKey: string): void
 }>()
 
 const showVisibilityDialog = ref(false)
@@ -101,6 +109,10 @@ const { isSwiping } = useSwipe(menuRef, {
 const handleMenuClick = (key: SETTINGS_MENU_KEY) => {
   if (isSwiping.value) return
   emit('menu-click', key)
+}
+
+const handleSettingSelect = (category: SETTINGS_MENU_KEY, settingKey: string) => {
+  emit('setting-select', category, settingKey)
 }
 
 const getMenuItemAtPosition = (x: number): SETTINGS_MENU_KEY | null => {

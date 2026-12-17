@@ -3,6 +3,7 @@ import { SETTINGS_MENU_KEY } from '@/constant'
 export type SettingsCategoryItem = {
   key: string
   label: string
+  keywords?: string[]
 }
 
 export type SettingsCategory = {
@@ -84,6 +85,16 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
         label: 'autoDisconnectIdleUDPTime',
       },
       { key: `${SETTINGS_MENU_KEY.general}.IPInfoAPI`, label: 'IPInfoAPI' },
+      {
+        key: `${SETTINGS_MENU_KEY.general}.geoipCountryDatabaseURL`,
+        label: 'geoipCountryDatabaseURL',
+        keywords: ['geoip', 'mmdb', 'country', 'database'],
+      },
+      {
+        key: `${SETTINGS_MENU_KEY.general}.geoipASNDatabaseURL`,
+        label: 'geoipASNDatabaseURL',
+        keywords: ['geoip', 'mmdb', 'asn', 'database'],
+      },
       {
         key: `${SETTINGS_MENU_KEY.general}.scrollAnimationEffect`,
         label: 'scrollAnimationEffect',
@@ -207,7 +218,16 @@ export const SETTINGS_CATEGORIES: SettingsCategory[] = [
       },
       { key: `${SETTINGS_MENU_KEY.connections}.tableWidthMode`, label: 'tableWidthMode' },
       { key: `${SETTINGS_MENU_KEY.connections}.tableSize`, label: 'tableSize' },
-      { key: `${SETTINGS_MENU_KEY.connections}.sourceIPLabels`, label: 'sourceIPLabels' },
+      {
+        key: `${SETTINGS_MENU_KEY.connections}.sourceIPLabels`,
+        label: 'sourceIPLabels',
+        keywords: ['source ip', 'label', 'reverse dns', 'ptr'],
+      },
+      {
+        key: `${SETTINGS_MENU_KEY.connections}.resolveClientHostname`,
+        label: 'resolveClientHostname',
+        keywords: ['reverse dns', 'ptr', 'hostname', 'source ip'],
+      },
     ],
   },
 ]

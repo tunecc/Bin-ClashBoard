@@ -12,12 +12,19 @@
     >
       <div class="min-h-6 leading-6">
         <span>{{ index }}.</span>
-        <span class="ml-2">{{ rule.type }}</span>
+        <span class="ml-2"
+          ><HighlightText
+            :text="rule.type"
+            :filter="rulesFilter"
+        /></span>
         <span
           class="text-main ml-2"
           v-if="rule.payload"
         >
-          {{ rule.payload }}
+          <HighlightText
+            :text="rule.payload"
+            :filter="rulesFilter"
+          />
         </span>
         <span
           v-if="typeof size === 'number' && size !== -1"
@@ -72,6 +79,7 @@
               />
               <ProxyName
                 :name="routeName"
+                :filter="rulesFilter"
                 class="text-base-content/80 text-xs md:text-sm"
               />
             </template>
@@ -79,6 +87,7 @@
           <ProxyName
             v-else
             :name="rule.proxy"
+            :filter="rulesFilter"
             class="text-base-content/80 text-xs md:text-sm"
           />
         </div>
@@ -114,13 +123,8 @@ import { NOT_CONNECTED } from '@/constant'
 import { getColorForLatency } from '@/helper'
 import { useTooltip } from '@/helper/tooltip'
 import { activeConnections } from '@/store/connections'
-import {
-  getProxyRouteChain,
-  getLatencyByName,
-  proxyGroupList,
-  proxyMap,
-} from '@/store/proxies'
-import { fetchRules, ruleProviderList } from '@/store/rules'
+import { getLatencyByName, getProxyRouteChain, proxyGroupList, proxyMap } from '@/store/proxies'
+import { fetchRules, ruleProviderList, rulesFilter } from '@/store/rules'
 import {
   disconnectOnRuleDisable,
   displayLatencyInRule,
@@ -138,6 +142,7 @@ import dayjs from 'dayjs'
 import { twMerge } from 'tailwind-merge'
 import { computed, createApp, defineComponent, h, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import HighlightText from '../common/HighlightText.vue'
 import ProxyGroup from '../proxies/ProxyGroup.vue'
 import ProxyName from '../proxies/ProxyName.vue'
 

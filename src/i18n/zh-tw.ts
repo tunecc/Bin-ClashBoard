@@ -511,6 +511,16 @@ const zhTW: LANG_MESSAGE = {
   diagnosisMixedContentOrUnreachable:
     '後端連不上 —— 也可能後端是好的，只是瀏覽器不允許 HTTPS 頁面存取 HTTP 後端；可以試著用 HTTP 開啟面板',
   diagnosisUnreachable: '後端連不上，請檢查位址與埠號是否正確、核心是否在執行',
+  geoip: 'GeoIP',
+  geoipCountryDatabaseURL: 'GeoIP 國家庫地址',
+  geoipASNDatabaseURL: 'GeoIP ASN 庫地址',
+  geoipDatabaseURLTip:
+    '用於在本機解析連線 IP 的 GeoIP 資訊（國家/ASN）。MMDB 從此地址載入並快取在瀏覽器中，留空使用預設地址。',
+  resolveClientHostname: '反向解析來源 IP 主機名稱',
+  searchSettings: '搜尋設定',
+  noSettingsFound: '找不到符合的設定',
+  hiddenSearchResults: '{count} 項符合的隱藏設定',
+  clear: '清除',
 }
 
 export default zhTW

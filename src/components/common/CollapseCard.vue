@@ -1,40 +1,57 @@
 <template>
   <div
-    :class="`collapse ${isExpanded ? 'collapse-open' : 'collapse-close'}`"
-    @transitionend="handlerTransitionEnd"
+    ref="placeholderRef"
+    class="collapse-motion-placeholder"
   >
     <div
-      class="collapse-title overflow-hidden pr-4"
-      :class="[!disableCollapse && 'cursor-pointer']"
-      @click="!disableCollapse && (showCollapse = !showCollapse)"
+      ref="cardRef"
+      v-bind="$attrs"
+      class="group collapse-motion collapse"
+      :class="expanded && 'collapse-motion-open'"
     >
-      <slot name="title" />
-      <slot
-        v-if="!isExpanded"
-        name="preview"
-      />
-    </div>
-    <div class="collapse-content !p-0">
       <div
-        v-if="shouldRenderContent"
-        class="px-4 pt-0 pb-4 max-md:px-3 max-md:pt-0 max-md:pb-3"
-        :class="[
-          contentScrollable && 'max-h-108 overflow-y-auto',
-          contentScrollable && SCROLLABLE_PARENT_CLASS,
-          !isExpanded && 'opacity-0',
-        ]"
+        ref="headerRef"
+        class="collapse-motion-header relative overflow-hidden px-4 pt-4 pr-4"
+        :class="[!disableCollapse && 'cursor-pointer']"
+        @click="!disableCollapse && (showCollapse = !showCollapse)"
       >
-        <slot name="content" />
+        <slot name="title" />
+      </div>
+      <div
+        ref="bodyRef"
+        class="collapse-motion-body"
+        :class="transitioning && 'collapse-motion-body-transitioning'"
+      >
+        <div
+          v-if="showPreview"
+          ref="previewRef"
+          class="collapse-motion-preview px-4 pb-4 max-md:px-3 max-md:pb-3"
+        >
+          <slot name="preview" />
+        </div>
+        <div
+          v-if="showContent"
+          ref="contentRef"
+          class="collapse-motion-content mt-2 px-4 pt-0 pb-4 max-md:px-3 max-md:pt-0 max-md:pb-3"
+          :class="[
+            contentScrollable && 'max-h-108 overflow-y-auto',
+            contentScrollable && SCROLLABLE_PARENT_CLASS,
+          ]"
+        >
+          <slot name="content" />
+        </div>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { provideCollapseTransition } from '@/composables/use-collapse-transition'
+import { useCollapseMotion } from '@/composables/use-collapse-motion'
 import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import { collapseGroupMap } from '@/store/settings'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed } from 'vue'
+
+defineOptions({ inheritAttrs: false })
 
 const props = withDefaults(
   defineProps<{
@@ -55,68 +72,24 @@ const showCollapse = computed({
     return Boolean(props.forceOpen || collapseGroupMap.value[props.name])
   },
   set(value) {
-    if (!props.forceOpen) {
+    if (!props.forceOpen && !props.disableCollapse) {
       collapseGroupMap.value[props.name] = value
     }
   },
 })
 
 const isExpanded = computed(() => props.disableCollapse || showCollapse.value)
-const showContent = ref(isExpanded.value)
-const transitioning = ref(false)
-provideCollapseTransition(transitioning)
 
-let transitionTimer: ReturnType<typeof setTimeout> | undefined
-
-const clearTransitionTimer = () => {
-  if (transitionTimer) {
-    clearTimeout(transitionTimer)
-    transitionTimer = undefined
-  }
-}
-
-const finishTransition = () => {
-  clearTransitionTimer()
-  transitioning.value = false
-  if (!isExpanded.value) {
-    showContent.value = false
-  }
-}
-
-const startTransition = () => {
-  clearTransitionTimer()
-  transitioning.value = true
-  transitionTimer = setTimeout(finishTransition, 300)
-}
-
-watch(showCollapse, (value, previous) => {
-  if (value) {
-    showContent.value = true
-  }
-  if (value !== previous) {
-    startTransition()
-  }
-})
-
-watch(
-  () => props.disableCollapse,
-  (value) => {
-    if (value) {
-      showContent.value = true
-      clearTransitionTimer()
-      transitioning.value = false
-    }
-  },
-  { immediate: true },
-)
-
-const shouldRenderContent = computed(() => props.disableCollapse || showContent.value)
-
-const handlerTransitionEnd = (event: TransitionEvent) => {
-  if (event.target !== event.currentTarget) return
-  if (event.propertyName && event.propertyName !== 'grid-template-rows') return
-  finishTransition()
-}
-
-onBeforeUnmount(clearTransitionTimer)
+const {
+  placeholderRef,
+  cardRef,
+  headerRef,
+  bodyRef,
+  previewRef,
+  contentRef,
+  expanded,
+  transitioning,
+  showContent,
+  showPreview,
+} = useCollapseMotion(isExpanded)
 </script>

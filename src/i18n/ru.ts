@@ -533,6 +533,16 @@ const ru: LANG_MESSAGE = {
   diagnosisMixedContentOrUnreachable:
     'Бэкенд недоступен — или, если он работает, браузер заблокировал доступ HTTPS-страницы к HTTP-бэкенду; попробуйте открыть панель по HTTP.',
   diagnosisUnreachable: 'Бэкенд недоступен; проверьте адрес, порт и работу ядра.',
+  geoip: 'GeoIP',
+  geoipCountryDatabaseURL: 'URL базы стран GeoIP',
+  geoipASNDatabaseURL: 'URL базы ASN GeoIP',
+  geoipDatabaseURLTip:
+    'Используется для локального определения GeoIP (страна / ASN) IP-адресов соединений. MMDB загружается по этому URL и кэшируется в браузере. Оставьте пустым для значения по умолчанию.',
+  resolveClientHostname: 'Разрешать имена исходных IP',
+  searchSettings: 'Поиск настроек',
+  noSettingsFound: 'Подходящие настройки не найдены',
+  hiddenSearchResults: '{count} скрытых совпадений',
+  clear: 'Очистить',
 }
 
 export default ru

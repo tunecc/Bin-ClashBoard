@@ -26,12 +26,16 @@
       /><span
         v-if="active"
         class="text-primary-content"
-        >{{ node.name }}</span
+        ><HighlightText
+          :text="node.name"
+          :filter="highlightFilter" /></span
       ><span
         v-else
         class="text-base-content"
-        >{{ node.name }}</span
-      >
+        ><HighlightText
+          :text="node.name"
+          :filter="highlightFilter"
+      /></span>
     </div>
 
     <div class="flex h-4 w-full items-center justify-between">
@@ -52,6 +56,8 @@
 </template>
 
 <script setup lang="ts">
+import HighlightText from '@/components/common/HighlightText.vue'
+import { getProxyHighlightFilter } from '@/composables/proxySearch'
 import { PROXY_CARD_SIZE, PROXY_SORT_TYPE } from '@/constant'
 import {
   highlightProxyNode,
@@ -103,6 +109,7 @@ const props = defineProps<{
 
 const cardRef = ref()
 const node = computed(() => proxyMap.value[props.name])
+const highlightFilter = computed(() => getProxyHighlightFilter(props.groupName))
 // 策略组不能直接做节点检测，这里沿它当前的选择下钻到真实节点，组卡片也能查到信息
 const diagnosticsName = computed(() => getNowProxyNodeName(props.name))
 const isLatencyTesting = ref(false)

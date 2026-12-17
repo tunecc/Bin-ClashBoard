@@ -1,7 +1,7 @@
 import { PROXY_SEARCH_MODE, PROXY_TAB_TYPE } from '@/constant'
 import { toSearchRegex } from '@/helper/search'
 import { proxiesFilter, proxiesTabShow, proxyMap, proxyProviederList } from '@/store/proxies'
-import { proxyProviderSearchMode, proxySearchMode } from '@/store/settings'
+import { proxyGroupFilterMap, proxyProviderSearchMode, proxySearchMode } from '@/store/settings'
 import { computed } from 'vue'
 
 export const proxySearchKeyword = computed(() => proxiesFilter.value.trim())
@@ -31,6 +31,18 @@ export const matchProxySearchKeyword = (name: string, keyword = proxySearchKeywo
 
 export const proxyGroupContainsMatchingNode = (groupName: string) => {
   return proxyMap.value[groupName]?.all?.some((name) => matchProxySearchKeyword(name)) ?? false
+}
+
+export const getProxyGroupFilter = (groupName?: string) => {
+  if (!groupName) return ''
+  return proxyGroupFilterMap.value[groupName]?.trim() ?? ''
+}
+
+export const getProxyHighlightFilter = (groupName?: string) => {
+  const groupFilter = getProxyGroupFilter(groupName)
+  const globalFilter = proxySearchKeyword.value
+
+  return [globalFilter, groupFilter].filter(Boolean).join(' ')
 }
 
 export const proxyProviderContainsMatchingNode = (providerName: string) => {

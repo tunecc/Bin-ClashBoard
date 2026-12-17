@@ -5,6 +5,7 @@
       :menu-items="menuItems"
       :active-menu-key="activeMenuKey"
       @menu-click="handleMenuClick"
+      @setting-select="handleSettingSelect"
     />
     <div
       ref="scrollContainerRef"
@@ -40,6 +41,7 @@ import ProxiesSettings from '@/components/settings/ProxiesSettings.vue'
 import SettingsMenu from '@/components/settings/SettingsMenu.vue'
 import { usePaddingForViews } from '@/composables/paddingViews'
 import { isSettingVisible } from '@/composables/settings'
+import { SETTINGS_CATEGORIES } from '@/config/settingsItems'
 import { SETTINGS_MENU_KEY } from '@/constant'
 import { isMiddleScreen } from '@/helper/utils'
 import { settingsMenuOrder } from '@/store/settings'
@@ -53,7 +55,8 @@ import {
 import { useStorage } from '@vueuse/core'
 import { throttle } from 'lodash'
 import type { Component } from 'vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useRoute } from 'vue-router'
 
 type MenuItem = {
@@ -68,6 +71,7 @@ const { padding } = usePaddingForViews({
   offsetBottom: 0,
 })
 const route = useRoute()
+const { t } = useI18n()
 
 const menuComponentRef = ref<InstanceType<typeof SettingsMenu> | null>(null)
 const scrollContainerRef = ref<HTMLDivElement>()
@@ -181,6 +185,85 @@ const handleMenuClick = (key: SETTINGS_MENU_KEY) => {
   }
 }
 
+const scrollToElement = (element: HTMLElement) => {
+  if (!scrollContainerRef.value) return
+  const containerRect = scrollContainerRef.value.getBoundingClientRect()
+  const elementRect = element.getBoundingClientRect()
+  const scrollTop = scrollContainerRef.value.scrollTop
+  const targetScrollTop =
+    scrollTop + elementRect.top - containerRect.top - getSettingsMenuOffset() - 16
+
+  scrollContainerRef.value.scrollTo({
+    top: Math.max(0, targetScrollTop),
+    behavior: 'smooth',
+  })
+}
+
+const normalizeLabel = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+const findSettingItemElement = (
+  categoryKey: SETTINGS_MENU_KEY,
+  label: string,
+): HTMLElement | null => {
+  const categoryElement = getItemRef(categoryKey)
+  if (!categoryElement || !label) return null
+
+  const settingItems = Array.from(categoryElement.querySelectorAll<HTMLElement>('.setting-item'))
+  const normalizedLabel = normalizeLabel(label)
+
+  return (
+    settingItems.find((item) => {
+      const itemLabel = item.querySelector('.setting-item-label')
+      return normalizeLabel(itemLabel?.textContent ?? '') === normalizedLabel
+    }) ??
+    settingItems.find((item) => {
+      const itemLabel = item.querySelector('.setting-item-label')
+      return normalizeLabel(itemLabel?.textContent ?? '').includes(normalizedLabel)
+    }) ??
+    null
+  )
+}
+
+let highlightTimeoutId: number | undefined
+const highlightSettingItem = (element: HTMLElement) => {
+  document
+    .querySelectorAll<HTMLElement>('.setting-item-highlight')
+    .forEach((item) => item.classList.remove('setting-item-highlight'))
+  clearTimeout(highlightTimeoutId)
+
+  // Force a reflow so selecting the same item again restarts the animation.
+  void element.offsetWidth
+  element.classList.add('setting-item-highlight')
+  highlightTimeoutId = window.setTimeout(() => {
+    element.classList.remove('setting-item-highlight')
+  }, 1800)
+}
+
+const handleSettingSelect = (categoryKey: SETTINGS_MENU_KEY, settingKey: string) => {
+  activeMenuKey.value = categoryKey
+  isTriggerByClick.value = true
+  clearTimeout(timeoutId.value)
+  timeoutId.value = setTimeout(() => {
+    isTriggerByClick.value = false
+  }, 1000)
+
+  nextTick(() => {
+    const category = SETTINGS_CATEGORIES.find((item) => item.key === categoryKey)
+    const settingItem = category?.items.find((item) => item.key === settingKey)
+    const label = settingItem ? t(settingItem.label) : ''
+    const element = findSettingItemElement(categoryKey, label)
+
+    if (element) {
+      scrollToElement(element)
+      highlightSettingItem(element)
+      return
+    }
+
+    const categoryElement = getItemRef(categoryKey)
+    if (categoryElement) scrollToElement(categoryElement)
+  })
+}
+
 const scrollTop = ref(0)
 const updateActiveMenuByScroll = () => {
   if (!scrollContainerRef.value || isTriggerByClick.value) return
@@ -216,6 +299,10 @@ const updateActiveMenuByScroll = () => {
 }
 
 const handleScroll = throttle(updateActiveMenuByScroll, 100)
+
+onBeforeUnmount(() => {
+  clearTimeout(highlightTimeoutId)
+})
 
 onMounted(() => {
   requestAnimationFrame(async () => {

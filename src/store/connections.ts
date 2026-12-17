@@ -1,4 +1,5 @@
 import { disconnectByIdAPI, fetchConnectionsAPI } from '@/api'
+import { getConnectionGeoIPInfoSync } from '@/api/connection-geoip'
 import {
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   CONNECTION_TAB_TYPE,
@@ -6,6 +7,7 @@ import {
   SORT_TYPE,
 } from '@/constant'
 import { getChainsStringFromConnection, getInboundUserFromConnection } from '@/helper'
+import { getIPLabelFromMap } from '@/helper/sourceip'
 import type { Connection, ConnectionRawMessage } from '@/types'
 import { useStorage, watchOnce } from '@vueuse/core'
 import dayjs from 'dayjs'
@@ -250,7 +252,7 @@ const getVisibleSearchValues = (
         values.push(conn.start)
         break
       case CONNECTIONS_TABLE_ACCESSOR_KEY.SourceIP:
-        values.push(meta.sourceIP)
+        values.push(meta.sourceIP, getIPLabelFromMap(meta.sourceIP))
         break
       case CONNECTIONS_TABLE_ACCESSOR_KEY.SourcePort:
         values.push(meta.sourcePort)
@@ -264,6 +266,11 @@ const getVisibleSearchValues = (
       case CONNECTIONS_TABLE_ACCESSOR_KEY.DestinationType:
         values.push(meta.type)
         break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.GeoIP: {
+        const { country, organization } = getConnectionGeoIPInfoSync(meta.destinationIP)
+        values.push(country, organization)
+        break
+      }
       case CONNECTIONS_TABLE_ACCESSOR_KEY.RemoteAddress:
         values.push(meta.remoteDestination, meta.destinationIP)
         break

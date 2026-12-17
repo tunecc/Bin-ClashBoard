@@ -93,6 +93,21 @@
         </select>
       </div>
     </div>
+    <div class="settings-grid">
+      <div
+        v-if="isVisibleResolveClientHostname"
+        class="setting-item"
+      >
+        <div class="setting-item-label">
+          {{ $t('resolveClientHostname') }}
+        </div>
+        <input
+          type="checkbox"
+          class="toggle"
+          v-model="resolveClientHostname"
+        />
+      </div>
+    </div>
     <SourceIPLabels v-if="isVisibleSourceIPLabels" />
   </div>
 </template>
@@ -102,7 +117,13 @@ import SourceIPLabels from '@/components/settings/SourceIPLabels.vue'
 import { useHasAnyVisibleSetting, useIsSettingVisible } from '@/composables/settings'
 import { CONNECTIONS_ITEM_KEYS, getItemKeysByCategory } from '@/config/settingsItems'
 import { PROXY_CHAIN_DIRECTION, SETTINGS_MENU_KEY, TABLE_SIZE, TABLE_WIDTH_MODE } from '@/constant'
-import { proxyChainDirection, tableSize, tableWidthMode, useConnectionCard } from '@/store/settings'
+import {
+  proxyChainDirection,
+  resolveClientHostname,
+  tableSize,
+  tableWidthMode,
+  useConnectionCard,
+} from '@/store/settings'
 
 const k = CONNECTIONS_ITEM_KEYS
 const isVisibleConnectionStyle = useIsSettingVisible(k.connectionStyle)
@@ -110,6 +131,7 @@ const isVisibleProxyChainDirection = useIsSettingVisible(k.proxyChainDirection)
 const isVisibleTableWidthMode = useIsSettingVisible(k.tableWidthMode)
 const isVisibleTableSize = useIsSettingVisible(k.tableSize)
 const isVisibleSourceIPLabels = useIsSettingVisible(k.sourceIPLabels)
+const isVisibleResolveClientHostname = useIsSettingVisible(k.resolveClientHostname)
 
 const hasVisibleItems = useHasAnyVisibleSetting(
   getItemKeysByCategory(SETTINGS_MENU_KEY.connections),

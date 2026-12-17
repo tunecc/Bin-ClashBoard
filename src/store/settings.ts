@@ -4,6 +4,8 @@ import {
   EMOJIS,
   FOLDER_MODE,
   FONTS,
+  GEOIP_ASN_DATABASE_URL,
+  GEOIP_COUNTRY_DATABASE_URL,
   GLOBAL,
   IP_INFO_API,
   IS_APPLE_DEVICE,
@@ -173,6 +175,10 @@ if (missingCards.length > 0) {
 
 // proxies
 export const collapseGroupMap = useStorage<Record<string, boolean>>('config/collapse-group-map', {})
+export const proxyGroupFilterMap = useStorage<Record<string, string>>(
+  'cache/proxy-group-filter-map',
+  {},
+)
 export const displayFinalOutbound = useStorage('config/show-seleted-for-now-node', false)
 export const twoColumnProxyGroup = useStorage('config/two-columns', true)
 export const proxyFolderMode = useStorage<FOLDER_MODE>(
@@ -319,6 +325,15 @@ export const connectionCardLines = useStorage<CONNECTIONS_TABLE_ACCESSOR_KEY[][]
   DETAILED_CARD_STYLE,
 )
 export const connectionSearchHistory = useStorage<string[]>('cache/connection-search-history', [])
+export const geoipCountryDatabaseURL = useStorage(
+  'config/geoip-country-database-url',
+  GEOIP_COUNTRY_DATABASE_URL,
+)
+export const geoipASNDatabaseURL = useStorage(
+  'config/geoip-asn-database-url',
+  GEOIP_ASN_DATABASE_URL,
+)
+export const resolveClientHostname = useStorage('config/resolve-client-hostname', false)
 
 export const sourceIPLabelList = useStorage<SourceIPLabel[]>('config/source-ip-label-list', [])
 

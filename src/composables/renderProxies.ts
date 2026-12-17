@@ -1,7 +1,12 @@
 import { NOT_CONNECTED, PROXY_SORT_TYPE } from '@/constant'
 import { isProxyGroup } from '@/helper'
 import { getLatencyByName } from '@/store/proxies'
-import { hideUnavailableProxies, proxySortType, useSmartGroupSort } from '@/store/settings'
+import {
+  hideUnavailableProxies,
+  proxyGroupFilterMap,
+  proxySortType,
+  useSmartGroupSort,
+} from '@/store/settings'
 import { smartOrderMap } from '@/store/smart'
 import { computed, type ComputedRef } from 'vue'
 import { isProxyNodeSearchMode, matchProxySearchKeyword, proxySearchKeyword } from './proxySearch'
@@ -45,6 +50,11 @@ const getRenderProxies = (proxies: string[], groupName?: string) => {
   if (isProxyNodeSearchMode.value && proxySearchKeyword.value) {
     const keyword = proxySearchKeyword.value
     proxies = proxies.filter((name) => matchProxySearchKeyword(name, keyword))
+  }
+
+  const groupKeyword = groupName ? proxyGroupFilterMap.value[groupName]?.trim() : ''
+  if (groupKeyword) {
+    proxies = proxies.filter((name) => matchProxySearchKeyword(name, groupKeyword))
   }
 
   if (useSmartGroupSort.value && smartOrderMap.value[groupName!]) {

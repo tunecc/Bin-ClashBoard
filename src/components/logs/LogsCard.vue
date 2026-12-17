@@ -1,29 +1,41 @@
 <template>
-  <div class="card hover:bg-base-200 app-card-padding block break-all text-sm">
+  <div class="card hover:bg-base-200 app-card-padding block text-sm break-all">
     <div class="app-inline-gap inline-flex items-center">
       <div :style="{ minWidth: `${(seqWithPadding.length + 1) * 0.62}em` }">
         {{ seqWithPadding }}.
       </div>
       <span class="badge badge-sm text-main min-w-14">
-        {{ log.time }}
+        <HighlightText
+          :text="log.time"
+          :filter="logFilter"
+        />
       </span>
       <span
         class="badge badge-sm min-w-17"
         :class="textColorMapForType[log.type as keyof typeof textColorMapForType]"
       >
-        {{ log.type }}
+        <HighlightText
+          :text="log.type"
+          :filter="logFilter"
+        />
       </span>
     </div>
 
-    <span class="app-inline-offset-md leading-6 max-md:mt-2 max-md:block">{{ log.payload }}</span>
+    <span class="app-inline-offset-md leading-6 max-md:mt-2 max-md:block"
+      ><HighlightText
+        :text="log.payload"
+        :filter="logFilter"
+    /></span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useBounceOnVisible } from '@/composables/bouncein'
 import { LOG_LEVEL } from '@/constant'
+import { logFilter } from '@/store/logs'
 import type { LogWithSeq } from '@/types'
 import { computed } from 'vue'
+import HighlightText from '../common/HighlightText.vue'
 
 const props = defineProps<{
   log: LogWithSeq

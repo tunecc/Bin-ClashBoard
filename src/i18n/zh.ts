@@ -511,6 +511,16 @@ const zh: LANG_MESSAGE = {
   diagnosisMixedContentOrUnreachable:
     '后端连不上 —— 也可能后端是好的，只是浏览器不允许 HTTPS 页面访问 HTTP 后端；可以试着用 HTTP 打开面板',
   diagnosisUnreachable: '后端连不上，请检查地址与端口是否正确、内核是否在运行',
+  geoip: 'GeoIP',
+  geoipCountryDatabaseURL: 'GeoIP 国家库地址',
+  geoipASNDatabaseURL: 'GeoIP ASN 库地址',
+  geoipDatabaseURLTip:
+    '用于在本地解析连接 IP 的 GeoIP 信息（国家/ASN）。MMDB 从该地址加载并缓存在浏览器中，留空使用默认地址。',
+  resolveClientHostname: '反向解析源 IP 主机名',
+  searchSettings: '搜索设置',
+  noSettingsFound: '未找到匹配的设置',
+  hiddenSearchResults: '{count} 项匹配的隐藏设置',
+  clear: '清空',
 }
 
 export default zh

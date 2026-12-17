@@ -1,14 +1,16 @@
 <template>
   <div :class="wrapperClass">
     <button
-      class="btn btn-circle btn-sm bg-base-300"
+      class="btn btn-circle btn-sm"
+      :aria-label="t('backend')"
       @click="showBackendSelectorDialog = true"
       @mouseenter="handlerMouseenterBackendSelector"
     >
       <ServerIcon class="h-5 w-5" />
     </button>
     <button
-      class="btn btn-circle btn-sm bg-base-300"
+      class="btn btn-circle btn-sm"
+      :aria-label="t('toggleSidebar')"
       @click="isSidebarCollapsed = !isSidebarCollapsed"
     >
       <component
@@ -36,7 +38,9 @@ import { isSidebarCollapsed } from '@/store/settings'
 import { activeBackend } from '@/store/setup'
 import { ArrowLeftCircleIcon, ArrowRightCircleIcon, ServerIcon } from '@heroicons/vue/24/outline'
 import { computed, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 
+const { t } = useI18n()
 const { showTip } = useTooltip()
 
 const showBackendSelectorDialog = ref(false)

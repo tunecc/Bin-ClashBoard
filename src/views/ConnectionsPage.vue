@@ -139,7 +139,7 @@
             class="select select-xs flex-1"
           >
             <option :value="CONNECTION_TAB_TYPE.ACTIVE">活动连接</option>
-            <option :value="CONNECTION_TAB_TYPE.CLOSED">已关闭</option>
+            <option :value="CONNECTION_TAB_TYPE.ALL">全部连接</option>
           </select>
         </div>
         <div class="flex items-center gap-2">

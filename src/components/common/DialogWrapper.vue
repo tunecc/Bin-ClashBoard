@@ -18,19 +18,20 @@
         />
         <!-- 弹层内容，阻止点击穿透 -->
         <div
-          class="modal-box bg-base-100 relative overflow-hidden p-0"
+          class="modal-box bg-base-100 relative flex flex-col overflow-hidden p-0 outline-none max-md:max-h-[85dvh] max-md:min-h-[40dvh]"
           :class="[
             blurIntensity < 5 && 'backdrop-blur-sm!',
             mobileFullscreen &&
-              'max-md:h-dvh max-md:min-h-dvh max-md:w-screen max-md:max-w-none max-md:rounded-none max-md:m-0',
+              'max-md:m-0 max-md:h-dvh max-md:min-h-dvh max-md:w-screen max-md:max-w-none max-md:rounded-none',
             boxClass,
           ]"
+          tabindex="-1"
           @click.stop
         >
           <div
             v-if="(title || slots['title-left']) && isOpen"
             id="dialog-title"
-            class="border-base-content/10 relative flex items-center gap-2 border-b px-4 py-2 text-base font-bold"
+            class="border-base-content/10 relative shrink-0 border-b px-4 py-2 text-base font-bold"
             :class="headerClass"
           >
             <slot name="title-left" />
@@ -40,7 +41,7 @@
             <slot name="title-right" />
             <button
               type="button"
-              class="btn btn-circle btn-ghost btn-xs absolute top-1/2 right-2 -translate-y-1/2"
+              class="btn btn-circle btn-ghost btn-xs absolute top-2 right-2"
               aria-label="close"
               @click="close"
             >
@@ -52,8 +53,10 @@
             :class="[
               mobileFullscreen
                 ? 'h-[calc(100dvh-3rem)] max-h-[calc(100dvh-3rem)] overflow-hidden'
-                : 'max-h-[90dvh] overflow-y-auto max-md:max-h-[70dvh]',
-              noPadding ? 'p-0' : 'p-4',
+                : 'min-h-0 overflow-y-auto max-md:flex-1 md:max-h-[90dvh]',
+              noPadding
+                ? 'p-0 max-md:pb-[env(safe-area-inset-bottom)]'
+                : 'p-4 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))]',
               contentClass,
             ]"
           >

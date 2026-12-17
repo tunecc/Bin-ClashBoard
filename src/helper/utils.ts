@@ -14,10 +14,19 @@ export const isPWA = (() => {
 })()
 
 export const prettyBytesHelper = (bytes: number, opts?: Options) => {
-  return prettyBytes(bytes, {
+  return prettyBytes(Number.isFinite(bytes) ? bytes : 0, {
     binary: false,
     ...opts,
   })
+}
+
+export const prettySpeedHelper = (bytes: number, opts?: Options) => {
+  const value = Number.isFinite(bytes) ? bytes : 0
+  const maximumFractionDigits = opts?.maximumFractionDigits ?? 1
+
+  return value < 1000
+    ? `${(value / 1000).toFixed(maximumFractionDigits)} kB`
+    : prettyBytesHelper(value, { maximumFractionDigits, ...opts })
 }
 
 export const fromNow = (timestamp: string) => {

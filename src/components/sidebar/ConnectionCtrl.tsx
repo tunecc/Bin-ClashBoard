@@ -9,19 +9,23 @@ import {
 } from '@/constant'
 import { useTooltip } from '@/helper/tooltip'
 import {
+  activeConnections,
   connectionFilter,
-  connections,
   connectionSortDirection,
   connectionSortType,
+  isClosedConnection,
+  isClosedOnlyView,
   isPaused,
   quickFilterEnabled,
   quickFilterRegex,
   renderConnections,
+  searchHiddenColumns,
 } from '@/store/connections'
 import { connectionSearchHistory, useConnectionCard } from '@/store/settings'
 import {
   ArrowDownCircleIcon,
   ArrowUpCircleIcon,
+  FunnelIcon,
   LinkIcon,
   LinkSlashIcon,
   PauseIcon,
@@ -34,26 +38,33 @@ import { defineComponent, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRouter } from 'vue-router'
 import DialogWrapper from '../common/DialogWrapper.vue'
-import TextInput from '../common/TextInput.vue'
+import FloatingTextInput from '../common/FloatingTextInput.vue'
 import ConnectionCardSettings from '../settings/ConnectionCardSettings.vue'
 import TableSettings from '../settings/TableSettings.vue'
 import ConnectionTabs from './ConnectionTabs.vue'
 import SourceIPFilter from './SourceIPFilter.vue'
 
 const handlerClickCloseAll = () => {
-  if (renderConnections.value.length === connections.value.length) {
-    disconnectAllAPI()
-  } else {
-    renderConnections.value.forEach((conn) => {
-      disconnectByIdAPI(conn.id)
-    })
+  const targets = renderConnections.value.filter((conn) => !isClosedConnection(conn))
+
+  if (!targets.length) {
+    return
   }
+
+  if (targets.length === activeConnections.value.length) {
+    disconnectAllAPI()
+    return
+  }
+
+  targets.forEach((conn) => {
+    disconnectByIdAPI(conn.id)
+  })
 }
 
 export default defineComponent({
   name: 'ConnectionCtrl',
   components: {
-    TextInput,
+    FloatingTextInput,
     ConnectionTabs,
     SourceIPFilter,
   },
@@ -114,34 +125,38 @@ export default defineComponent({
           <DialogWrapper
             v-model={settingsModel.value}
             title={t('connectionSettings')}
+            boxClass="connection-settings-modal"
           >
-            <div class="flex flex-col gap-4 p-2 text-sm">
-              <div class="flex items-center gap-2">
-                <span class="shrink-0">{t('hideConnectionRegex')}</span>
-                <TextInput
-                  class="w-32 max-w-64 flex-1"
-                  v-model={quickFilterRegex.value}
-                />
-              </div>
-              <div class="flex items-center gap-2">
-                {t('hideConnection')}
-                <input
-                  type="checkbox"
-                  class="toggle"
-                  v-model={quickFilterEnabled.value}
-                />
-                <div
-                  onMouseenter={(e) =>
-                    showTip(e, t('hideConnectionTip'), {
-                      appendTo: 'parent',
-                    })
-                  }
-                >
-                  <QuestionMarkCircleIcon class="h-4 w-4" />
+            <div class="flex flex-col gap-3 text-sm">
+              <div class="settings-grid">
+                <div class="setting-item">
+                  <div class="setting-item-label shrink-0!">{t('hideConnectionRegex')}</div>
+                  <FloatingTextInput
+                    class="w-32 max-w-64 flex-1"
+                    v-model={quickFilterRegex.value}
+                  />
                 </div>
+                <div class="setting-item">
+                  <div class="setting-item-label flex items-center gap-2">
+                    <span>{t('hideConnection')}</span>
+                    <div
+                      onMouseenter={(e) =>
+                        showTip(e, t('hideConnectionTip'), {
+                          appendTo: 'parent',
+                        })
+                      }
+                    >
+                      <QuestionMarkCircleIcon class="h-4 w-4" />
+                    </div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    class="toggle"
+                    v-model={quickFilterEnabled.value}
+                  />
+                </div>
+                {useConnectionCard.value ? <ConnectionCardSettings /> : <TableSettings />}
               </div>
-              {useConnectionCard.value ? <ConnectionCardSettings /> : <TableSettings />}
-              <div class="divider m-0"></div>
               <button
                 class="btn btn-block"
                 onClick={() => {
@@ -159,18 +174,37 @@ export default defineComponent({
         </>
       )
 
+      const searchScopeLabel = () =>
+        searchHiddenColumns.value ? t('searchHiddenColumns') : t('searchVisibleColumns')
       const searchInput = (
-        <TextInput
-          v-model={connectionFilter.value}
-          placeholder={`${t('search')} | ${t('searchMultiple')}`}
-          clearable={true}
-          before-close={true}
-          menus={connectionSearchHistory.value}
-          menusDeleteable={true}
-          menuHistoryLimit={SEARCH_HISTORY_LIMIT}
-          onUpdate:menus={(val) => (connectionSearchHistory.value = val)}
-          class={isLargeCtrlsBar.value ? 'w-32 max-w-80 flex-1' : 'w-full'}
-        />
+        <div class={['relative w-32 min-w-0 flex-1', isLargeCtrlsBar.value && 'max-w-80']}>
+          <button
+            class="btn btn-circle btn-ghost btn-xs absolute top-1/2 left-1 z-20 h-6 min-h-6 w-6 -translate-y-1/2 p-0"
+            aria-label={searchScopeLabel()}
+            aria-pressed={searchHiddenColumns.value}
+            onClick={() => {
+              searchHiddenColumns.value = !searchHiddenColumns.value
+              updateTip(searchScopeLabel())
+            }}
+            onMouseenter={(e) => showTip(e, searchScopeLabel())}
+          >
+            <FunnelIcon
+              class={`h-3.5 w-3.5 ${
+                searchHiddenColumns.value ? 'text-primary fill-primary/40' : 'opacity-50'
+              }`}
+            />
+          </button>
+          <FloatingTextInput
+            v-model={connectionFilter.value}
+            placeholder={`${t('search')} | Regex`}
+            clearable={true}
+            menus={connectionSearchHistory.value}
+            menusDeleteable={true}
+            menuHistoryLimit={SEARCH_HISTORY_LIMIT}
+            onUpdate:menus={(val) => (connectionSearchHistory.value = val)}
+            class={['w-full pl-7', !isLargeCtrlsBar.value && 'join-item']}
+          />
+        </div>
       )
 
       const buttons = (
@@ -203,6 +237,7 @@ export default defineComponent({
           </button>
           <button
             class="btn btn-circle btn-sm"
+            disabled={isClosedOnlyView.value}
             onClick={handlerClickCloseAll}
           >
             <XMarkIcon class="h-4 w-4" />
@@ -211,7 +246,7 @@ export default defineComponent({
       )
 
       const content = !isLargeCtrlsBar.value ? (
-        <div class="app-card-padding flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2 p-2">
           <div class="flex w-full min-w-0 items-center justify-between gap-2">
             <div class="min-w-0 flex-1">
               <ConnectionTabs />
@@ -231,12 +266,12 @@ export default defineComponent({
             </div>
           )}
           <div class="join w-full">
-            <SourceIPFilter class="w-40" />
+            <SourceIPFilter class="join-item w-40" />
             {searchInput}
           </div>
         </div>
       ) : (
-        <div class="app-card-padding flex items-center gap-2">
+        <div class="flex items-center gap-2 p-2">
           <ConnectionTabs />
           {useConnectionCard.value && sortForCards}
           <SourceIPFilter class="w-40" />

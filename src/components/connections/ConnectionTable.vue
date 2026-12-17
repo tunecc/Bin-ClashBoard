@@ -171,7 +171,6 @@
 import { blockConnectionByIdAPI, disconnectByIdAPI } from '@/api'
 import { useConnections } from '@/composables/connections'
 import {
-  CONNECTION_TAB_TYPE,
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   PROXY_CHAIN_DIRECTION,
   TABLE_SIZE,
@@ -188,7 +187,7 @@ import {
 import { showNotification } from '@/helper/notification'
 import { getIPLabelFromMap } from '@/helper/sourceip'
 import { fromNow, prettyBytesHelper } from '@/helper/utils'
-import { connectionTabShow, renderConnections } from '@/store/connections'
+import { isClosedOnlyView, renderConnections } from '@/store/connections'
 import {
   connectionTableColumns,
   proxyChainDirection,
@@ -484,9 +483,7 @@ const tanstackTable = useVueTable({
         ...Object.fromEntries(
           connectionTableColumns.value
             .filter(
-              (key) =>
-                key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close ||
-                connectionTabShow.value !== CONNECTION_TAB_TYPE.CLOSED,
+              (key) => key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close || !isClosedOnlyView.value,
             )
             .map((key) => [key, true]),
         ),

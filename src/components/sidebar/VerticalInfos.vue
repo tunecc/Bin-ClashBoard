@@ -1,38 +1,115 @@
 <template>
-  <div class="card mx-1 flex flex-col gap-4 py-2 text-xs">
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-col items-center justify-center gap-1">
-        <ArrowsRightLeftIcon class="h-4 w-4" />
-        {{ statisticsMap[STATISTICS_TYPE.CONNECTIONS] }}
-      </div>
-      <div class="flex flex-col items-center justify-center gap-1">
-        <ArrowDownCircleIcon class="h-4 w-4" />
-        {{ statisticsMap[STATISTICS_TYPE.DOWNLOAD] }}
-        <span class="text-base-content/60">{{ statisticsMap[STATISTICS_TYPE.DL_SPEED] }}</span>
-      </div>
-      <div class="flex flex-col items-center justify-center gap-1">
-        <ArrowUpCircleIcon class="h-4 w-4" />
-        {{ statisticsMap[STATISTICS_TYPE.UPLOAD] }}
-        <span class="text-base-content/60">{{ statisticsMap[STATISTICS_TYPE.UL_SPEED] }}</span>
-      </div>
-      <div class="flex flex-col items-center justify-center gap-1">
-        <CpuChipIcon class="h-4 w-4" />
-        {{ statisticsMap[STATISTICS_TYPE.MEMORY_USAGE] }}
+  <div class="flex flex-col items-center gap-2 px-1.5 pt-1 pb-2">
+    <div class="sidebar-stats-card bg-base-100">
+      <div
+        v-for="item in sidebarStatItems"
+        :key="item.key"
+        class="sidebar-stat-cell"
+        @mouseenter="(e) => showTip(e, statTipOf(item, t), { placement: 'right' })"
+      >
+        <component
+          :is="item.icon"
+          class="sidebar-stat-icon"
+          :class="item.iconClass"
+          aria-hidden="true"
+        />
+        <span class="sidebar-stat-value">{{ item.value }}</span>
+        <span
+          v-if="item.unit"
+          class="sidebar-stat-unit"
+          >{{ item.unit }}</span
+        >
+        <span
+          v-if="item.total"
+          class="sidebar-stat-total"
+          >{{ item.total }}</span
+        >
       </div>
     </div>
 
-    <div class="flex flex-col items-center justify-center">
+    <div class="flex flex-col items-center">
       <slot></slot>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { STATISTICS_TYPE, statisticsMap } from '@/composables/statistics'
-import {
-  ArrowDownCircleIcon,
-  ArrowsRightLeftIcon,
-  ArrowUpCircleIcon,
-  CpuChipIcon,
-} from '@heroicons/vue/24/outline'
+import { sidebarStatItems, statTipOf } from '@/helper/sidebarStats'
+import { useTooltip } from '@/helper/tooltip'
+import { useI18n } from 'vue-i18n'
+
+const { t } = useI18n()
+const { showTip } = useTooltip()
 </script>
+
+<style scoped>
+.sidebar-stats-card {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--color-base-content) 8%, transparent),
+    0 1px 2px color-mix(in srgb, var(--color-base-content) 5%, transparent);
+}
+
+.sidebar-stat-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.25rem;
+  transition: background-color 150ms;
+}
+
+.sidebar-stat-cell + .sidebar-stat-cell {
+  border-top: 1px solid var(--color-base-border);
+}
+
+@media (hover: hover) {
+  .sidebar-stat-cell:hover {
+    background-color: color-mix(in srgb, var(--color-base-content) 4%, transparent);
+  }
+}
+
+.sidebar-stat-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--color-base-content) 70%, transparent);
+  stroke-width: 1.75;
+}
+
+.sidebar-stat-icon-arrow {
+  width: 0.75rem;
+  height: 0.75rem;
+  stroke-width: 2;
+}
+
+.sidebar-stat-value {
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--color-base-content) 88%, transparent);
+}
+
+.sidebar-stat-unit {
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--color-base-content) 88%, transparent);
+}
+
+.sidebar-stat-total {
+  margin-top: 0.125rem;
+  font-size: 10px;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--color-base-content) 30%, transparent);
+}
+</style>

@@ -1,17 +1,37 @@
 import { disconnectByIdAPI, fetchConnectionsAPI } from '@/api'
-import { CONNECTION_TAB_TYPE, SORT_DIRECTION, SORT_TYPE } from '@/constant'
+import {
+  CONNECTIONS_TABLE_ACCESSOR_KEY,
+  CONNECTION_TAB_TYPE,
+  SORT_DIRECTION,
+  SORT_TYPE,
+} from '@/constant'
 import { getChainsStringFromConnection, getInboundUserFromConnection } from '@/helper'
 import type { Connection, ConnectionRawMessage } from '@/types'
 import { useStorage, watchOnce } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, ref, watch } from 'vue'
 import { initAggregatedDataMap, saveConnectionHistory } from './connHistory'
-import { autoDisconnectIdleUDP, autoDisconnectIdleUDPTime, useConnectionCard } from './settings'
+import {
+  autoDisconnectIdleUDP,
+  autoDisconnectIdleUDPTime,
+  connectionCardLines,
+  connectionTableColumns,
+  useConnectionCard,
+} from './settings'
 
 export const connectionTabShow = useStorage<CONNECTION_TAB_TYPE>(
   'cache/connection-tab-show',
   CONNECTION_TAB_TYPE.ACTIVE,
 )
+export const showClosedOnly = useStorage<boolean>('config/connection-show-closed-only', false)
+export const isClosedOnlyView = computed(
+  () => connectionTabShow.value === CONNECTION_TAB_TYPE.ALL && showClosedOnly.value,
+)
+
+if ((connectionTabShow.value as string) === 'closedConnections') {
+  connectionTabShow.value = CONNECTION_TAB_TYPE.ALL
+  showClosedOnly.value = true
+}
 export const connectionSortType = useStorage<SORT_TYPE>(
   'config/connection-sort-type',
   SORT_TYPE.HOST,
@@ -24,6 +44,7 @@ export const connectionSortDirection = useStorage<SORT_DIRECTION>(
 export const quickFilterRegex = useStorage<string>('config/quick-filter-regex', 'direct|dns-out')
 export const quickFilterEnabled = useStorage<boolean>('config/quick-filter-enabled', false)
 export const connectionFilter = ref('')
+export const searchHiddenColumns = useStorage<boolean>('config/search-hidden-columns', false)
 export const sourceIPFilter = ref<string[] | null>(null)
 
 export const activeConnections = ref<Connection[]>([])
@@ -168,13 +189,99 @@ const sortFunctionMap: Record<SORT_TYPE, (a: Connection, b: Connection) => numbe
 }
 
 export const connections = computed(() => {
-  return connectionTabShow.value === CONNECTION_TAB_TYPE.ACTIVE
-    ? activeConnections.value
-    : closedConnections.value
+  if (connectionTabShow.value === CONNECTION_TAB_TYPE.ACTIVE) {
+    return activeConnections.value
+  }
+
+  return showClosedOnly.value
+    ? closedConnections.value
+    : closedConnections.value.concat(activeConnections.value)
 })
+
+const closedConnectionIds = computed(() => new Set(closedConnections.value.map((conn) => conn.id)))
+
+export const isClosedConnection = (connection: Connection) =>
+  closedConnectionIds.value.has(connection.id)
+
+const ALL_SEARCHABLE_KEYS = Object.values(CONNECTIONS_TABLE_ACCESSOR_KEY).filter(
+  (key) => key !== CONNECTIONS_TABLE_ACCESSOR_KEY.Close,
+)
+
+const getVisibleSearchValues = (
+  conn: Connection,
+  keys: CONNECTIONS_TABLE_ACCESSOR_KEY[],
+): string[] => {
+  const values: string[] = []
+  const meta = conn.metadata
+
+  for (const key of keys) {
+    switch (key) {
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Type:
+        values.push(meta.type, meta.network, `${meta.type}${meta.network}`)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Process:
+        values.push(meta.processPath, meta.process)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Host:
+        values.push(meta.host, meta.destinationIP)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Rule:
+        values.push(conn.rule, conn.rulePayload)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Chains:
+        values.push(conn.chains.join(''), conn.chains.join(' → '))
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Outbound:
+        values.push(conn.chains[0])
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.DlSpeed:
+        values.push(String(conn.downloadSpeed))
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.UlSpeed:
+        values.push(String(conn.uploadSpeed))
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Download:
+        values.push(String(conn.download))
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Upload:
+        values.push(String(conn.upload))
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.ConnectTime:
+        values.push(conn.start)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.SourceIP:
+        values.push(meta.sourceIP)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.SourcePort:
+        values.push(meta.sourcePort)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.SniffHost:
+        values.push(meta.sniffHost)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.Destination:
+        values.push(meta.destinationIP, meta.host)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.DestinationType:
+        values.push(meta.type)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.RemoteAddress:
+        values.push(meta.remoteDestination, meta.destinationIP)
+        break
+      case CONNECTIONS_TABLE_ACCESSOR_KEY.InboundUser:
+        values.push(meta.inboundUser)
+        break
+    }
+  }
+
+  return values.filter((value): value is string => Boolean(value))
+}
 
 export const renderConnections = computed(() => {
   const lowerCaseFilter = connectionFilter.value.split(' ').map((f) => f.toLowerCase().trim())
+  const visibleKeys = useConnectionCard.value
+    ? connectionCardLines.value.flat()
+    : connectionTableColumns.value
+  const searchKeys = searchHiddenColumns.value ? ALL_SEARCHABLE_KEYS : visibleKeys
 
   let regex: RegExp | null = null
 
@@ -198,6 +305,7 @@ export const renderConnections = computed(() => {
         conn.rule,
         conn.rulePayload,
       ]
+      const searchValues = getVisibleSearchValues(conn, searchKeys)
 
       if (
         sourceIPFilter.value !== null &&
@@ -215,7 +323,7 @@ export const renderConnections = computed(() => {
       }
 
       if (connectionFilter.value) {
-        return lowerCaseFilter.every((i) => metadatas.some((j) => j?.toLowerCase().includes(i)))
+        return lowerCaseFilter.every((i) => searchValues.some((j) => j?.toLowerCase().includes(i)))
       }
 
       return true

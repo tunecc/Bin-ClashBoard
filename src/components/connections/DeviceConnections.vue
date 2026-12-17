@@ -72,15 +72,11 @@
           <div class="text-base-content/55 ml-auto shrink-0 text-right text-xs">
             <div>
               ↓ {{ prettyBytesHelper(group.download) }}
-              <span v-if="connectionTabShow === CONNECTION_TAB_TYPE.ACTIVE"
-                >· {{ prettyBytesHelper(group.downloadSpeed) }}/s</span
-              >
+              <span v-if="!isClosedOnlyView">· {{ prettyBytesHelper(group.downloadSpeed) }}/s</span>
             </div>
             <div class="mt-0.5">
               ↑ {{ prettyBytesHelper(group.upload) }}
-              <span v-if="connectionTabShow === CONNECTION_TAB_TYPE.ACTIVE"
-                >· {{ prettyBytesHelper(group.uploadSpeed) }}/s</span
-              >
+              <span v-if="!isClosedOnlyView">· {{ prettyBytesHelper(group.uploadSpeed) }}/s</span>
             </div>
           </div>
         </div>
@@ -118,8 +114,7 @@
               <span class="text-base-content/50 text-xs"
                 >{{ item.subtitle }} · {{ item.count }} 条连接</span
               >
-              <span
-                class="text-base-content/45 ml-auto shrink-0 text-xs whitespace-nowrap"
+              <span class="text-base-content/45 ml-auto shrink-0 text-xs whitespace-nowrap"
                 >↓ {{ prettyBytesHelper(item.download) }} · ↑
                 {{ prettyBytesHelper(item.upload) }}</span
               >
@@ -132,7 +127,7 @@
                 <button
                   class="btn btn-ghost btn-xs btn-circle shrink-0"
                   aria-label="关闭这条连接"
-                  :disabled="connectionTabShow !== CONNECTION_TAB_TYPE.ACTIVE"
+                  :disabled="isClosedConnection(item.connection)"
                   @click="closeConnection(item.connection)"
                 >
                   <XMarkIcon class="size-4 opacity-60" />
@@ -147,7 +142,7 @@
                 </div>
               </div>
               <button
-                class="min-w-0 w-full text-left md:flex-1 md:text-center"
+                class="w-full min-w-0 text-left md:flex-1 md:text-center"
                 :aria-label="`查看 ${targetOf(item.connection)} 连接详情`"
                 @click="handlerInfo(item.connection)"
               >
@@ -354,25 +349,30 @@ import ProxyIcon from '@/components/proxies/ProxyIcon.vue'
 import { useConnections } from '@/composables/connections'
 import { CONNECTION_TAB_TYPE } from '@/constant'
 import { canonicalIP } from '@/helper/networkDiagnostics'
-import { prettyBytesHelper } from '@/helper/utils'
 import { showNotification } from '@/helper/notification'
+import { prettyBytesHelper } from '@/helper/utils'
 import { fetchServerApi } from '@/store/auth'
 import {
-  GROUP_PROXY_TYPES,
-  SUB_MODES,
   cardFields,
   deviceFilter,
   deviceName,
   devices,
+  GROUP_PROXY_TYPES,
   groupMode,
   policyOf,
   query,
   sortAsc,
   sortKey,
+  SUB_MODES,
   subMode,
   targetOf,
 } from '@/store/connectionWorkspace'
-import { connections, connectionTabShow } from '@/store/connections'
+import {
+  connections,
+  connectionTabShow,
+  isClosedConnection,
+  isClosedOnlyView,
+} from '@/store/connections'
 import { proxyGroupList, proxyMap } from '@/store/proxies'
 import { sourceIPLabelList } from '@/store/settings'
 import { activeBackend, activeUuid } from '@/store/setup'
@@ -401,7 +401,7 @@ const { handlerInfo } = useConnections()
 
 /** 活动连接显示实时速度，已关闭显示累计流量 */
 const speedText = (conn: Connection, dir: 'down' | 'up') => {
-  const active = connectionTabShow.value === CONNECTION_TAB_TYPE.ACTIVE
+  const active = connectionTabShow.value === CONNECTION_TAB_TYPE.ACTIVE || !isClosedConnection(conn)
   const value =
     dir === 'down'
       ? active
@@ -412,8 +412,6 @@ const speedText = (conn: Connection, dir: 'down' | 'up') => {
         : conn.upload
   return `${prettyBytesHelper(value || 0)}${active ? '/s' : ''}`
 }
-
-
 
 const inboundOf = (conn: Connection) => {
   const inbound = conn.metadata.inboundName || conn.metadata.type || ''
@@ -428,7 +426,16 @@ const chainChips = (conn: Connection) => {
     const proxy = proxyMap.value[name]
     const isGroup = !!proxy && GROUP_PROXY_TYPES.includes(proxy.type)
     const last = index === names.length - 1
-    const role = index === 0 ? (isGroup ? '策略组' : '出站') : isGroup && !last ? '节点组' : isGroup ? '节点组' : '节点'
+    const role =
+      index === 0
+        ? isGroup
+          ? '策略组'
+          : '出站'
+        : isGroup && !last
+          ? '节点组'
+          : isGroup
+            ? '节点组'
+            : '节点'
     const tone =
       role === '策略组'
         ? 'badge-primary badge-soft'
@@ -480,8 +487,6 @@ const filtered = computed(() => {
     return terms.every((term) => text.includes(term))
   })
 })
-
-
 
 function aggregate(list: Connection[]) {
   let download = 0
@@ -574,7 +579,6 @@ const groups = computed<Group[]>(() => {
     })
   return result
 })
-
 
 const sortConnections = (list: Connection[]) => {
   const rows = [...list]
@@ -783,4 +787,3 @@ watch(activeUuid, () => {
   error.value = ''
 })
 </script>
-

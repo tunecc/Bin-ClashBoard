@@ -1,5 +1,8 @@
 <template>
-  <div :class="`collapse ${isExpanded ? 'collapse-open' : 'collapse-close'}`">
+  <div
+    :class="`collapse ${isExpanded ? 'collapse-open' : 'collapse-close'}`"
+    @transitionend="handlerTransitionEnd"
+  >
     <div
       class="collapse-title overflow-hidden pr-4"
       :class="[!disableCollapse && 'cursor-pointer']"
@@ -11,10 +14,7 @@
         name="preview"
       />
     </div>
-    <div
-      class="collapse-content !p-0"
-      @transitionend="handlerTransitionEnd"
-    >
+    <div class="collapse-content !p-0">
       <div
         v-if="shouldRenderContent"
         class="px-4 pt-0 pb-4 max-md:px-3 max-md:pt-0 max-md:pb-3"
@@ -31,9 +31,10 @@
 </template>
 
 <script setup lang="ts">
+import { provideCollapseTransition } from '@/composables/use-collapse-transition'
 import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import { collapseGroupMap } from '@/store/settings'
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(
   defineProps<{
@@ -62,10 +63,38 @@ const showCollapse = computed({
 
 const isExpanded = computed(() => props.disableCollapse || showCollapse.value)
 const showContent = ref(isExpanded.value)
+const transitioning = ref(false)
+provideCollapseTransition(transitioning)
 
-watch(showCollapse, (value) => {
+let transitionTimer: ReturnType<typeof setTimeout> | undefined
+
+const clearTransitionTimer = () => {
+  if (transitionTimer) {
+    clearTimeout(transitionTimer)
+    transitionTimer = undefined
+  }
+}
+
+const finishTransition = () => {
+  clearTransitionTimer()
+  transitioning.value = false
+  if (!isExpanded.value) {
+    showContent.value = false
+  }
+}
+
+const startTransition = () => {
+  clearTransitionTimer()
+  transitioning.value = true
+  transitionTimer = setTimeout(finishTransition, 300)
+}
+
+watch(showCollapse, (value, previous) => {
   if (value) {
     showContent.value = true
+  }
+  if (value !== previous) {
+    startTransition()
   }
 })
 
@@ -74,6 +103,8 @@ watch(
   (value) => {
     if (value) {
       showContent.value = true
+      clearTransitionTimer()
+      transitioning.value = false
     }
   },
   { immediate: true },
@@ -81,9 +112,11 @@ watch(
 
 const shouldRenderContent = computed(() => props.disableCollapse || showContent.value)
 
-const handlerTransitionEnd = () => {
-  if (!isExpanded.value) {
-    showContent.value = false
-  }
+const handlerTransitionEnd = (event: TransitionEvent) => {
+  if (event.target !== event.currentTarget) return
+  if (event.propertyName && event.propertyName !== 'grid-template-rows') return
+  finishTransition()
 }
+
+onBeforeUnmount(clearTransitionTimer)
 </script>

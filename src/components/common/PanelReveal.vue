@@ -46,6 +46,7 @@
 </template>
 
 <script setup lang="ts">
+import { provideCollapseTransition } from '@/composables/use-collapse-transition'
 import { animationTime, createPanelMotion, type PanelMotion } from '@/helper/panelMotion'
 import {
   h,
@@ -70,6 +71,7 @@ type DimState = number | { motion: PanelMotion; start: number }
 const active = ref(false)
 const ready = ref(false)
 const animating = ref(false)
+provideCollapseTransition(animating)
 const dimState = shallowRef<DimState>(0)
 const backdropRef = ref<HTMLElement>()
 const panelRef = ref<HTMLElement>()

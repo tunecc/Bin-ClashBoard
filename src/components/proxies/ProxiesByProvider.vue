@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useCollapseTransition } from '@/composables/use-collapse-transition'
+import { scrollNodeIntoViewKey } from '@/helper/proxies-scroll'
 import {
   buildProxyCategoryGroups,
   getProxyCategoryCollapseKey,
@@ -6,6 +8,7 @@ import {
   isProxyCategoryEnabled,
   sortProxyCategoryGroups,
 } from '@/helper/proxyCategory'
+import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import {
   getProxyProviderName,
   handlerProxySelect,
@@ -18,7 +21,7 @@ import {
   providerProxyCategoryOrderMap,
   providerProxyCategoryWildcardMap,
 } from '@/store/settings'
-import { computed, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import LatencyTag from './LatencyTag.vue'
 import ProxyCategorySection from './ProxyCategorySection.vue'
@@ -55,6 +58,81 @@ type ProviderSection =
     }
 
 const { t } = useI18n()
+
+const rootRef = ref<HTMLElement | null>(null)
+const collapseTransitioning = useCollapseTransition()
+
+const getScroller = () =>
+  rootRef.value?.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null
+
+const findCard = (name: string) => {
+  const root = rootRef.value
+
+  if (!root) return null
+
+  return (
+    Array.from(root.querySelectorAll<HTMLElement>('[data-proxy-name]')).find(
+      (el) => el.dataset.proxyName === name,
+    ) ?? null
+  )
+}
+
+const offsetInScroller = (el: HTMLElement, scroller: HTMLElement) =>
+  el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop
+
+const scrollNodeIntoView = (name: string) => {
+  const scroller = getScroller()
+  const card = findCard(name)
+
+  if (!scroller || !card) return
+
+  const top = offsetInScroller(card, scroller)
+
+  if (
+    top >= scroller.scrollTop - 1 &&
+    top + card.offsetHeight <= scroller.scrollTop + scroller.clientHeight + 1
+  ) {
+    return
+  }
+
+  const target = top - (scroller.clientHeight - card.offsetHeight) / 2
+
+  scroller.scrollTo({
+    top: Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, target)),
+    behavior: 'instant',
+  })
+}
+
+provide(scrollNodeIntoViewKey, scrollNodeIntoView)
+
+let alignFrame = 0
+
+const scheduleAlign = () => {
+  cancelAnimationFrame(alignFrame)
+  alignFrame = requestAnimationFrame(() => {
+    alignFrame = 0
+    if (props.now) scrollNodeIntoView(props.now)
+  })
+}
+
+onMounted(() => {
+  nextTick(scheduleAlign)
+})
+
+watch([() => props.name, () => props.now, () => props.renderProxies.length], () => {
+  nextTick(scheduleAlign)
+})
+
+watch(
+  () => collapseTransitioning?.value,
+  (value, previous) => {
+    if (previous && !value) scheduleAlign()
+  },
+)
+
+onBeforeUnmount(() => {
+  cancelAnimationFrame(alignFrame)
+})
 
 const groupedProxies = computed(() => {
   const grouped: Record<string, string[]> = {}
@@ -99,9 +177,9 @@ const flattenedSections = computed<ProviderSection[]>(() => {
 
     const wildcard = providerProxyCategoryWildcardMap.value[providerName] ?? ''
     const providerAllProxies =
-      proxyProviederList.value.find((provider) => provider.name === providerName)?.proxies.map(
-        (node) => node.name,
-      ) ?? proxies
+      proxyProviederList.value
+        .find((provider) => provider.name === providerName)
+        ?.proxies.map((node) => node.name) ?? proxies
     const categoryEnabled =
       providerProxyCategoryFeatureEnabled.value &&
       isProxyCategoryEnabled(
@@ -168,7 +246,10 @@ const sectionCollapseMap = ref<Record<string, boolean>>({})
 
 const getSectionCollapseKey = (section: ProviderSection) => {
   if (section.kind === 'category') {
-    return getProxyCategoryCollapseKey(`${props.name}::${section.providerName}`, section.categoryName)
+    return getProxyCategoryCollapseKey(
+      `${props.name}::${section.providerName}`,
+      section.categoryName,
+    )
   }
 
   return `${props.name}::${section.key}`
@@ -218,7 +299,10 @@ const selectProxy = (nodeName: string) => {
 </script>
 
 <template>
-  <div class="flex flex-col">
+  <div
+    ref="rootRef"
+    class="flex flex-col"
+  >
     <template
       v-for="(section, index) in renderedSections"
       :key="section.key"

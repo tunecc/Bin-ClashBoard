@@ -1,6 +1,8 @@
 <template>
   <div
     ref="cardRef"
+    :data-proxy-name="name"
+    :data-proxy-active="active ? 'true' : undefined"
     :class="
       twMerge(
         'proxy-node-card bg-base-200 border-base-content/[0.08] flex cursor-pointer flex-col items-start rounded-md border transition-colors duration-150',
@@ -51,13 +53,24 @@
 
 <script setup lang="ts">
 import { PROXY_CARD_SIZE, PROXY_SORT_TYPE } from '@/constant'
+import {
+  highlightProxyNode,
+  highlightedProxyNode,
+  scrollNodeIntoViewKey,
+} from '@/helper/proxies-scroll'
 import { checkTruncation } from '@/helper/tooltip'
 import { scrollIntoCenter } from '@/helper/utils'
-import { getIPv6ByName, getNowProxyNodeName, getTestUrl, proxyLatencyTest, proxyMap } from '@/store/proxies'
+import {
+  getIPv6ByName,
+  getNowProxyNodeName,
+  getTestUrl,
+  proxyLatencyTest,
+  proxyMap,
+} from '@/store/proxies'
 import { IPv6test, proxyCardSize, proxySortType, theme, truncateProxyName } from '@/store/settings'
 import { smartWeightsMap } from '@/store/smart'
 import { twMerge } from 'tailwind-merge'
-import { computed, onMounted, ref } from 'vue'
+import { computed, inject, nextTick, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import NodeDiagnosticsBadge from './NodeDiagnosticsBadge.vue'
 import ProxyIcon from './ProxyIcon.vue'
@@ -121,36 +134,40 @@ const typeDescription = computed(() => {
   return [type, isUDP, smartDesc, isV6].filter(Boolean).join(isSmallCard.value ? '/' : ' / ')
 })
 
-const latencyTipAnimationClass = ref<string[]>([])
+const scrollNodeIntoView = inject(scrollNodeIntoViewKey, null)
+const latencyTipAnimationClass = computed(() =>
+  highlightedProxyNode.value === props.name
+    ? ['bg-info/20!', 'transition-colors', 'duration-1500']
+    : [],
+)
+
 const handlerLatencyTest = async () => {
   if (isLatencyTesting.value) return
 
   isLatencyTesting.value = true
   try {
     await proxyLatencyTest(props.name, getTestUrl(props.groupName))
-    isLatencyTesting.value = false
   } catch {
+    // Ignore latency test errors and reset the loading state below.
+  } finally {
     isLatencyTesting.value = false
   }
 
-  if (
-    [PROXY_SORT_TYPE.LATENCY_ASC, PROXY_SORT_TYPE.LATENCY_DESC].includes(proxySortType.value) &&
-    cardRef.value
-  ) {
-    const classList = ['bg-info/20!', 'transition-colors', 'duration-1500']
-
-    scrollIntoCenter(cardRef.value)
-    latencyTipAnimationClass.value = classList
-    setTimeout(() => {
-      latencyTipAnimationClass.value = []
-    }, 1500)
+  if ([PROXY_SORT_TYPE.LATENCY_ASC, PROXY_SORT_TYPE.LATENCY_DESC].includes(proxySortType.value)) {
+    highlightProxyNode(props.name)
+    await nextTick()
+    if (scrollNodeIntoView) {
+      scrollNodeIntoView(props.name)
+    } else if (cardRef.value) {
+      scrollIntoCenter(cardRef.value)
+    }
   }
 }
 
 onMounted(() => {
-  if (props.active) {
+  if (props.active && !scrollNodeIntoView) {
     setTimeout(() => {
-      scrollIntoCenter(cardRef.value)
+      if (cardRef.value) scrollIntoCenter(cardRef.value)
     }, 300)
   }
 })

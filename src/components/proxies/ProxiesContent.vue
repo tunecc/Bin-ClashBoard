@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { useCalculateMaxProxies } from '@/composables/proxiesScroll'
+import { useCollapseTransition } from '@/composables/use-collapse-transition'
 import { PROXY_CARD_SIZE, PROXY_TAB_TYPE } from '@/constant'
+import { scrollNodeIntoViewKey } from '@/helper/proxies-scroll'
 import {
   buildProxyCategoryGroups,
   getProxyCategoryCollapseKey,
@@ -9,7 +11,7 @@ import {
   sortProxyCategoryGroups,
 } from '@/helper/proxyCategory'
 import { getProxyGridColumns } from '@/helper/proxyLayout'
-import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
+import { SCROLLABLE_PARENT_CLASS, scrollIntoCenter } from '@/helper/utils'
 import { handlerProxySelect, proxiesTabShow, proxyNodesLatencyTest } from '@/store/proxies'
 import {
   minProxyCardWidth,
@@ -20,7 +22,7 @@ import {
 import { Bars3Icon } from '@heroicons/vue/24/outline'
 import { useVirtualizer } from '@tanstack/vue-virtual'
 import { useElementSize, useResizeObserver } from '@vueuse/core'
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, provide, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import Draggable from 'vuedraggable'
 import LatencyTag from './LatencyTag.vue'
@@ -55,6 +57,19 @@ const proxies = computed(() => {
 
   return props.renderProxies.slice(0, maxProxies.value)
 })
+
+watch(
+  [() => props.name, () => props.now, () => props.renderProxies.length],
+  () => {
+    if (props.renderAll || !props.now) return
+
+    const activeIndex = props.renderProxies.indexOf(props.now)
+    if (activeIndex >= 0) {
+      maxProxies.value = Math.max(maxProxies.value, activeIndex + 12)
+    }
+  },
+  { immediate: true },
+)
 
 const shouldShowProviderCategories = computed(() => {
   return (
@@ -132,6 +147,7 @@ const selectProxy = (nodeName: string) => {
 const GAP = 8
 
 const rootRef = ref<HTMLElement | null>(null)
+const categoryRootRef = ref<HTMLElement | null>(null)
 const scrollEl = ref<HTMLElement | null>(null)
 const scrollMargin = ref(0)
 const { width } = useElementSize(rootRef)
@@ -151,6 +167,9 @@ const measureRowHeight = (element: Element, entry: ResizeObserverEntry | undefin
   return box ? Math.round(box.blockSize) : (element as HTMLElement).offsetHeight
 }
 
+const collapseTransitioning = useCollapseTransition()
+const overscan = computed(() => (collapseTransitioning?.value ? 0 : 3))
+
 const rowVirtualizer = useVirtualizer(
   computed(() => ({
     count: rowCount.value,
@@ -158,7 +177,7 @@ const rowVirtualizer = useVirtualizer(
     estimateSize: estimateRowHeight,
     measureElement: measureRowHeight,
     scrollMargin: scrollMargin.value,
-    overscan: 3,
+    overscan: overscan.value,
   })),
 )
 
@@ -202,26 +221,247 @@ const syncScrollMargin = () => {
   scrollMargin.value = offsetInScroller(root, scroller)
 }
 
+let userScrolledSinceAlign = false
+let interactionScroller: HTMLElement | null = null
+
+const markUserScroll = () => {
+  userScrolledSinceAlign = true
+}
+
+const unbindScrollerInteraction = () => {
+  if (!interactionScroller) return
+
+  interactionScroller.removeEventListener('wheel', markUserScroll)
+  interactionScroller.removeEventListener('touchstart', markUserScroll)
+  interactionScroller = null
+}
+
 watch(
   rootRef,
   (root) => {
+    unbindScrollerInteraction()
+
     if (!root) {
       scrollEl.value = null
       return
     }
 
-    scrollEl.value = root.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null
+    const scroller = root.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null
+    scrollEl.value = scroller
+    interactionScroller = scroller
+
+    if (scroller) {
+      scroller.addEventListener('wheel', markUserScroll, { passive: true })
+      scroller.addEventListener('touchstart', markUserScroll, { passive: true })
+    }
+
     nextTick(syncScrollMargin)
   },
   { immediate: true, flush: 'post' },
 )
 
+const rowElement = (rowIndex: number) =>
+  rootRef.value?.querySelector<HTMLElement>(`[data-index="${rowIndex}"]`) ?? null
+
+const checkRow = (rowIndex: number): 'missing' | 'visible' | 'off' => {
+  const scroller = scrollEl.value
+  const row = rowElement(rowIndex)
+
+  if (!scroller || !row) return 'missing'
+
+  const top = offsetInScroller(row, scroller)
+
+  return top >= scroller.scrollTop - 1 &&
+    top + row.offsetHeight <= scroller.scrollTop + scroller.clientHeight + 1
+    ? 'visible'
+    : 'off'
+}
+
+const centerRow = (rowIndex: number) => {
+  const scroller = scrollEl.value
+  const row = rowElement(rowIndex)
+
+  if (!scroller || !row) return
+
+  const top = offsetInScroller(row, scroller) - (scroller.clientHeight - row.offsetHeight) / 2
+
+  scroller.scrollTo({
+    top: Math.max(0, Math.min(scroller.scrollHeight - scroller.clientHeight, top)),
+    behavior: 'instant',
+  })
+}
+
+const CORRECT_TIMEOUT = 600
+let correctFrame = 0
+let releaseAbort: (() => void) | undefined
+
+const cancelCorrect = () => {
+  if (correctFrame) cancelAnimationFrame(correctFrame)
+  correctFrame = 0
+  releaseAbort?.()
+  releaseAbort = undefined
+}
+
+const correctRow = (rowIndex: number) => {
+  const scroller = scrollEl.value
+
+  if (!scroller) return
+
+  const deadline = performance.now() + CORRECT_TIMEOUT
+  let stable = 0
+
+  const abort = () => cancelCorrect()
+
+  scroller.addEventListener('wheel', abort, { once: true, passive: true })
+  scroller.addEventListener('touchstart', abort, { once: true, passive: true })
+  releaseAbort = () => {
+    scroller.removeEventListener('wheel', abort)
+    scroller.removeEventListener('touchstart', abort)
+  }
+
+  const step = () => {
+    correctFrame = 0
+
+    const state = checkRow(rowIndex)
+
+    if (state === 'visible') {
+      if (++stable >= 2) {
+        cancelCorrect()
+        return
+      }
+    } else {
+      stable = 0
+      if (state === 'off') centerRow(rowIndex)
+    }
+
+    if (performance.now() > deadline) {
+      cancelCorrect()
+      return
+    }
+
+    correctFrame = requestAnimationFrame(step)
+  }
+
+  correctFrame = requestAnimationFrame(step)
+}
+
+const scrollNodeIntoView = (name: string) => {
+  cancelCorrect()
+
+  const rawIndex = props.renderProxies.indexOf(name)
+
+  if (rawIndex < 0) return
+
+  if (!rootRef.value || !scrollEl.value || !width.value) {
+    const card = categoryRootRef.value
+      ? Array.from(categoryRootRef.value.querySelectorAll<HTMLElement>('[data-proxy-name]')).find(
+          (el) => el.dataset.proxyName === name,
+        )
+      : null
+
+    if (card) scrollIntoCenter(card)
+    return
+  }
+
+  if (!props.renderAll && rawIndex >= proxies.value.length) {
+    const nextMax = Math.max(maxProxies.value, rawIndex + 12)
+
+    if (nextMax > maxProxies.value) {
+      maxProxies.value = nextMax
+      nextTick(() => scrollNodeIntoView(name))
+    }
+
+    return
+  }
+
+  const index = proxies.value.indexOf(name)
+
+  if (index < 0) return
+
+  const scroller = scrollEl.value
+  const rowIndex = Math.floor(index / columns.value)
+  const state = checkRow(rowIndex)
+
+  if (state === 'visible') return
+
+  if (state === 'off') {
+    centerRow(rowIndex)
+  } else {
+    const offsetInfo = rowVirtualizer.value.getOffsetForIndex(rowIndex, 'start')
+
+    if (offsetInfo) {
+      const row = rowElement(rowIndex)
+      const rowHeight = row?.offsetHeight ?? estimateRowHeight(rowIndex)
+      const centered = offsetInfo[0] - (scroller.clientHeight - rowHeight) / 2
+      const maxOffset = Math.max(0, scroller.scrollHeight - scroller.clientHeight)
+
+      scroller.scrollTo({
+        top: Math.max(0, Math.min(maxOffset, centered)),
+        behavior: 'instant',
+      })
+    } else {
+      rowVirtualizer.value.scrollToIndex(rowIndex, { align: 'center' })
+    }
+  }
+
+  correctRow(rowIndex)
+}
+
+provide(scrollNodeIntoViewKey, scrollNodeIntoView)
+
+const alignActiveRow = () => {
+  if (props.now) scrollNodeIntoView(props.now)
+}
+
+let pendingAlign = true
+
+watch(
+  [() => virtualRows.value.length > 0 && Boolean(width.value), () => props.name],
+  ([ready], previous) => {
+    if (previous && previous[1] !== props.name) {
+      pendingAlign = true
+      userScrolledSinceAlign = false
+    }
+
+    if (!ready || !pendingAlign) return
+
+    pendingAlign = false
+    alignActiveRow()
+  },
+  { immediate: true, flush: 'post' },
+)
+
+watch(
+  () => collapseTransitioning?.value,
+  (value, previous) => {
+    if (!previous && value) {
+      userScrolledSinceAlign = false
+      return
+    }
+
+    if (previous && !value) {
+      if (!userScrolledSinceAlign) {
+        alignActiveRow()
+      }
+      userScrolledSinceAlign = false
+    }
+  },
+)
+
+defineExpose({ syncScrollMargin })
+
 useResizeObserver(scrollEl, syncScrollMargin)
+
+onBeforeUnmount(() => {
+  cancelCorrect()
+  unbindScrollerInteraction()
+})
 </script>
 
 <template>
   <div
     v-if="shouldShowProviderCategories"
+    ref="categoryRootRef"
     class="flex flex-col gap-3"
   >
     <Draggable

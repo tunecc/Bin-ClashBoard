@@ -1,0 +1,2335 @@
+# comet-execution: managed-run
+schema: comet.native.v4
+name: proxy-group-active-node-scroll
+language: zh-CN
+phase: archive
+status: done
+state_version: 8
+brief: brief.md
+document_constraints_version: 3
+spec_changes: []
+workspace:
+  isolation: current
+  change_branch: main
+  target_branch: main
+  finish: null
+loop:
+  stage: done
+  goal_cycle: 1
+  iteration: 1
+  attempt: 1
+  retry_epoch: 0
+  failed_iteration_count: 0
+  no_progress_count: 0
+  execution_failure_count: 0
+  previous_unresolved_ids: []
+  next_action: null
+acceptance:
+  - id: A1
+    source: brief.md
+    text: A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。
+    result: passed
+    reason:
+      text: 桌面隔离浏览器验证
+        CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL
+        选中节点原本可见时 scrollTop 保持 0 不跳动。
+      truncated: false
+  - id: A2
+    source: brief.md
+    text: A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。
+    result: passed
+    reason:
+      text: GROUP_BIG/GROUP_COLLAPSE 均为 120
+        节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。
+      truncated: false
+  - id: A3
+    source: brief.md
+    text: A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。
+    result: passed
+    reason:
+      text:
+        500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约
+        1px），无空白偏移或错误跳动。
+      truncated: false
+  - id: A4
+    source: brief.md
+    text: A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。
+    result: passed
+    reason:
+      text: 桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart
+        使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。
+      truncated: false
+  - id: A5
+    source: brief.md
+    text: A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now`
+      变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider`
+      按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。
+    result: passed
+    reason:
+      text: 连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095
+        居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta
+        0）。
+      truncated: false
+  - id: A6
+    source: brief.md
+    text:
+      A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter`
+      与新定位重复滚动。
+    result: passed
+    reason:
+      text:
+        右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class
+        出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。
+      truncated: false
+  - id: A7
+    source: brief.md
+    text:
+      A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm
+      type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。
+    result: passed
+    reason:
+      text: type-check、build、现有服务端测试（120/120）、prettier/eslint
+        均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider
+        分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。
+      truncated: false
+builder_handoff:
+  candidate_id: proxy-group-active-node-scroll:3
+  identity_provider: skill-coordinated
+  builder_execution_ref: f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  summary:
+    text:
+      同步官方策略组当前选中节点自动定位：新增折叠/面板过渡上下文与节点定位辅助；ProxiesContent 在虚拟行就绪、策略组切换及过渡结束后按
+      props.now 居中定位并做 600ms rAF 校正，支持 wheel/touchstart
+      取消与渐进加载范围扩展；ProxyNodeCard 注入定位并在延迟测速排序后高亮定位；ProxiesByProvider 非虚拟化路径及
+      provider 分类路径补齐定位回退；CollapseCard/PanelReveal 提供过渡状态。
+    truncated: false
+  addressed_acceptance_ids:
+    - A1
+    - A2
+    - A3
+    - A4
+    - A5
+    - A6
+    - A7
+  checks:
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run type-check (vue-tsc --build --force) 在
+          /Users/tune/Develop/zashboard/Bin-ClashBoard 通过
+        truncated: false
+    - name:
+        text: build
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run build 通过，仅有既有 Vite chunk size 警告
+        truncated: false
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF
+          Mihomo probe
+        truncated: false
+    - name:
+        text: format-lint
+        truncated: false
+      result: passed
+      note:
+        text: 变更文件 prettier --check 与 eslint 均通过
+        truncated: false
+    - name:
+        text: isolated-browser-desktop
+        truncated: false
+      result: passed
+      note:
+        text: 隔离 mock Mihomo + 隔离 app
+          server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100
+          居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL
+          原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095
+          居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按
+          latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使
+          scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误
+        truncated: false
+    - name:
+        text: isolated-browser-mobile
+        truncated: false
+      result: passed
+      note:
+        text:
+          500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使
+          scrollTop 保持 0
+        truncated: false
+  checks_truncated: false
+  known_limits:
+    - text:
+        corepack pnpm run deploy:devboard 的构建步骤通过，但当前网络访问 http://192.168.3.22:2048
+        超时（curl exit 28），未能确认开发板已提供新构建资源；需网络可达后重跑 deploy:devboard。
+      truncated: false
+    - text: 隔离 mock 未配置 proxy provider 数据，provider
+        分类分组/拖拽/折叠未在隔离浏览器中单独操作验证；该路径未改既有交互，仅新增 categoryRootRef 定位回退，并通过
+        type-check、build、eslint 与既有测试核对。
+      truncated: false
+  known_limits_truncated: false
+  review: null
+  submitted_at: 2026-12-17T09:20:22.259Z
+blockers: []
+verification:
+  candidate_id: proxy-group-active-node-scroll:3
+  identity_provider: skill-coordinated
+  verifier_execution_ref: f15a513c-8241-4f2c-bf46-ce3aad31ebf7
+  iteration: 1
+  attempt: 1
+  assurance: self-reviewed
+  verdict: pass
+  checks: []
+  reported_checks:
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run type-check (vue-tsc --build --force) 在
+          /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）
+        truncated: false
+      acceptance_ids:
+        - A7
+    - name:
+        text: build
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）
+        truncated: false
+      acceptance_ids:
+        - A7
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF
+          Mihomo probe（复用候选检查，候选未变）
+        truncated: false
+      acceptance_ids:
+        - A7
+    - name:
+        text: format-lint
+        truncated: false
+      result: passed
+      note:
+        text: 变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）
+        truncated: false
+      acceptance_ids:
+        - A7
+    - name:
+        text: isolated-browser-desktop
+        truncated: false
+      result: passed
+      note:
+        text: 隔离 mock Mihomo + 隔离 app
+          server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100
+          居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL
+          原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095
+          居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按
+          latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使
+          scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A4
+        - A5
+        - A6
+        - A7
+    - name:
+        text: isolated-browser-mobile
+        truncated: false
+      result: passed
+      note:
+        text:
+          500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使
+          scrollTop 保持 0
+        truncated: false
+      acceptance_ids:
+        - A3
+        - A4
+        - A7
+  summary:
+    text: 已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now
+      字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7
+      均通过。
+    truncated: false
+  risks:
+    - text: deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit
+        28），需网络可达后重跑确认开发板更新。
+      truncated: false
+    - text: 隔离 mock 未提供 proxy provider 数据，provider
+        分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。
+      truncated: false
+  risks_truncated: false
+  completed_at: 2026-12-17T09:21:02.169Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text: 已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now
+        字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7
+        均通过。
+      truncated: false
+    completed_at: 2026-12-17T09:21:02.169Z
+history_overflow:
+  dropped_entries: 0
+  first_dropped_at: null
+  last_dropped_at: null
+  outcome_counts:
+    pass: 0
+    fail: 0
+    blocked: 0
+    execution-error: 0
+    recovery: 0
+verification_result: pass
+verification_report: verification.md
+archived: true
+created_at: 2026-12-17T08:45:29.623Z
+archive_receipt:
+  runId: proxy-group-active-node-scroll
+  change: proxy-group-active-node-scroll
+  archiveRef: 2026-12-17-proxy-group-active-node-scroll
+  transactionId: 4ebe2fdb-5ccc-4e7f-b772-81891c68f861
+  stateVersion: 8
+  specs: []
+run_checkpoint:
+  {
+    'schema': 'comet.workflow-run-checkpoint.v2',
+    'hash': 'b3c949d73563d16d243533990725c086c8c8ae861049b11f14805f210b3c0ecb',
+    'run':
+      {
+        'protocolVersion': 1,
+        'schemaVersion': 1,
+        'runId': 'proxy-group-active-node-scroll',
+        'revision': 1,
+        'workflow':
+          {
+            'id': 'comet-native',
+            'version': '4',
+            'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'definitionHashes':
+          {
+            '["comet-native","4"]': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'initialStateHash': 'f01d171b5efdc8d4992c75bad089e6a19fa026e96da6845c75293d4449767061',
+        'input':
+          {
+            'artifactRootRef': 'docs',
+            'name': 'proxy-group-active-node-scroll',
+            'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+          },
+        'state':
+          {
+            'acceptance':
+              [
+                {
+                  'id': 'A1',
+                  'reason':
+                    {
+                      'text': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                },
+                {
+                  'id': 'A2',
+                  'reason':
+                    {
+                      'text': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                },
+                {
+                  'id': 'A3',
+                  'reason':
+                    {
+                      'text': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                },
+                {
+                  'id': 'A4',
+                  'reason':
+                    {
+                      'text': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                },
+                {
+                  'id': 'A5',
+                  'reason':
+                    {
+                      'text': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                },
+                {
+                  'id': 'A6',
+                  'reason':
+                    {
+                      'text': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                },
+                {
+                  'id': 'A7',
+                  'reason':
+                    {
+                      'text': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                },
+              ],
+            'archived': true,
+            'blockers': [],
+            'brief': 'brief.md',
+            'builder_handoff':
+              {
+                'addressed_acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+                'builder_execution_ref': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                'candidate_id': 'proxy-group-active-node-scroll:3',
+                'checks':
+                  [
+                    {
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'format-lint', 'truncated': false },
+                      'note':
+                        {
+                          'text': '变更文件 prettier --check 与 eslint 均通过',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'isolated-browser-desktop', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'isolated-browser-mobile', 'truncated': false },
+                      'note':
+                        {
+                          'text': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'checks_truncated': false,
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'known_limits':
+                  [
+                    {
+                      'text': 'corepack pnpm run deploy:devboard 的构建步骤通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），未能确认开发板已提供新构建资源；需网络可达后重跑 deploy:devboard。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': '隔离 mock 未配置 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器中单独操作验证；该路径未改既有交互，仅新增 categoryRootRef 定位回退，并通过 type-check、build、eslint 与既有测试核对。',
+                      'truncated': false,
+                    },
+                  ],
+                'known_limits_truncated': false,
+                'review': null,
+                'submitted_at': '2026-12-17T09:20:22.259Z',
+                'summary':
+                  {
+                    'text': '同步官方策略组当前选中节点自动定位：新增折叠/面板过渡上下文与节点定位辅助；ProxiesContent 在虚拟行就绪、策略组切换及过渡结束后按 props.now 居中定位并做 600ms rAF 校正，支持 wheel/touchstart 取消与渐进加载范围扩展；ProxyNodeCard 注入定位并在延迟测速排序后高亮定位；ProxiesByProvider 非虚拟化路径及 provider 分类路径补齐定位回退；CollapseCard/PanelReveal 提供过渡状态。',
+                    'truncated': false,
+                  },
+              },
+            'created_at': '2026-12-17T08:45:29.623Z',
+            'document_constraints_version': 3,
+            'history':
+              [
+                {
+                  'attempt': 1,
+                  'completed_at': '2026-12-17T09:21:02.169Z',
+                  'goal_cycle': 1,
+                  'iteration': 1,
+                  'outcome': 'pass',
+                  'summary':
+                    {
+                      'text': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                      'truncated': false,
+                    },
+                  'unresolved_ids': [],
+                },
+              ],
+            'history_overflow':
+              {
+                'dropped_entries': 0,
+                'first_dropped_at': null,
+                'last_dropped_at': null,
+                'outcome_counts':
+                  { 'blocked': 0, 'execution-error': 0, 'fail': 0, 'pass': 0, 'recovery': 0 },
+              },
+            'language': 'zh-CN',
+            'loop':
+              {
+                'attempt': 1,
+                'execution_failure_count': 0,
+                'failed_iteration_count': 0,
+                'goal_cycle': 1,
+                'iteration': 1,
+                'next_action': null,
+                'no_progress_count': 0,
+                'previous_unresolved_ids': [],
+                'retry_epoch': 0,
+                'stage': 'done',
+              },
+            'name': 'proxy-group-active-node-scroll',
+            'phase': 'archive',
+            'schema': 'comet.native.v4',
+            'spec_changes': [],
+            'state_version': 8,
+            'status': 'done',
+            'verification':
+              {
+                'assurance': 'self-reviewed',
+                'attempt': 1,
+                'candidate_id': 'proxy-group-active-node-scroll:3',
+                'checks': [],
+                'completed_at': '2026-12-17T09:21:02.169Z',
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'reported_checks':
+                  [
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A7'],
+                      'name': { 'text': 'format-lint', 'truncated': false },
+                      'note':
+                        {
+                          'text': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                      'name': { 'text': 'isolated-browser-desktop', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A3', 'A4', 'A7'],
+                      'name': { 'text': 'isolated-browser-mobile', 'truncated': false },
+                      'note':
+                        {
+                          'text': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'risks':
+                  [
+                    {
+                      'text': 'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                      'truncated': false,
+                    },
+                  ],
+                'risks_truncated': false,
+                'summary':
+                  {
+                    'text': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                    'truncated': false,
+                  },
+                'verdict': 'pass',
+                'verifier_execution_ref': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+              },
+            'verification_report': 'verification.md',
+            'verification_result': 'pass',
+            'workspace':
+              {
+                'change_branch': 'main',
+                'finish': null,
+                'isolation': 'current',
+                'target_branch': 'main',
+              },
+          },
+        'status': 'completed',
+        'sequence': 8,
+        'actions':
+          [
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-cli',
+                  'token': 'portable-9a7e8a0220806f861064e65d9d5f6a65c4b172178b5fb52a2b3b725acaaf7e44',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:1',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '72ebcc402bc33c7a552d1bc603b732f34860d95d5e2391cf0152996566c7520f',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:1',
+                  'attempt': 1,
+                  'claimToken': 'portable-9a7e8a0220806f861064e65d9d5f6a65c4b172178b5fb52a2b3b725acaaf7e44',
+                  'inputHash': '72ebcc402bc33c7a552d1bc603b732f34860d95d5e2391cf0152996566c7520f',
+                  'outcomeId': '5e5aa163-4cad-44f0-88aa-fce8bda6d426',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges': [],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '36c08940a2bf6abea3852b1a75aad3bc57611fe2024bc046bd9d694d5eba6510',
+                    'outcomeId': '5e5aa163-4cad-44f0-88aa-fce8bda6d426',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-90bb900ff30a81ef647f7fa030238cd98611a88ae90f3d960f895eab68bcc1f9',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:3',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '6f3fd8868fdba81ee0c18d63b90850caebba919e6158b82f8cb5cafaa03c4f8a',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:3',
+                  'attempt': 1,
+                  'claimToken': 'portable-90bb900ff30a81ef647f7fa030238cd98611a88ae90f3d960f895eab68bcc1f9',
+                  'inputHash': '6f3fd8868fdba81ee0c18d63b90850caebba919e6158b82f8cb5cafaa03c4f8a',
+                  'outcomeId': 'receipt-073d2ccacac0d9486da1f7569eb9bc304a69d6453506492dc0327f8f2534404b',
+                  'output':
+                    {
+                      'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+                      'checks':
+                        [
+                          {
+                            'name': 'type-check',
+                            'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'build',
+                            'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'server-tests',
+                            'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'format-lint',
+                            'note': '变更文件 prettier --check 与 eslint 均通过',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'isolated-browser-desktop',
+                            'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'isolated-browser-mobile',
+                            'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                            'result': 'passed',
+                          },
+                        ],
+                      'knownLimits':
+                        [
+                          'corepack pnpm run deploy:devboard 的构建步骤通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），未能确认开发板已提供新构建资源；需网络可达后重跑 deploy:devboard。',
+                          '隔离 mock 未配置 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器中单独操作验证；该路径未改既有交互，仅新增 categoryRootRef 定位回退，并通过 type-check、build、eslint 与既有测试核对。',
+                        ],
+                      'requireIndependentReview': false,
+                      'summary': '同步官方策略组当前选中节点自动定位：新增折叠/面板过渡上下文与节点定位辅助；ProxiesContent 在虚拟行就绪、策略组切换及过渡结束后按 props.now 居中定位并做 600ms rAF 校正，支持 wheel/touchstart 取消与渐进加载范围扩展；ProxyNodeCard 注入定位并在延迟测速排序后高亮定位；ProxiesByProvider 非虚拟化路径及 provider 分类路径补齐定位回退；CollapseCard/PanelReveal 提供过渡状态。',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '4fcb3c3734caf97ffdee827b042cf688d0e5a5a733bde9ce767f81fc401e7cb8',
+                    'outcomeId': 'receipt-073d2ccacac0d9486da1f7569eb9bc304a69d6453506492dc0327f8f2534404b',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-builder',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'build.builder',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                  'token': 'portable-5fbe7548069ffefdec347317bd24325a17ad53e5357a0aa599ce0173a4e8b458',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:4',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '0478b64c9a3c067b842fff26ccbe181dd1086b086c9668b7c203126447bf27c3',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:4',
+                  'attempt': 1,
+                  'claimToken': 'portable-5fbe7548069ffefdec347317bd24325a17ad53e5357a0aa599ce0173a4e8b458',
+                  'inputHash': '0478b64c9a3c067b842fff26ccbe181dd1086b086c9668b7c203126447bf27c3',
+                  'outcomeId': 'receipt-90efb362b319160bfbfefe44094f6effa02dfa6443bbed55280c447fc3fee273',
+                  'output':
+                    {
+                      'candidateId': 'proxy-group-active-node-scroll:3',
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'type-check',
+                            'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'build',
+                            'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'server-tests',
+                            'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A7'],
+                            'name': 'format-lint',
+                            'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                            'name': 'isolated-browser-desktop',
+                            'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A3', 'A4', 'A7'],
+                            'name': 'isolated-browser-mobile',
+                            'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                            'result': 'passed',
+                          },
+                        ],
+                      'response':
+                        {
+                          'kind': 'final-result',
+                          'result':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'attempt': 1,
+                              'iteration': 1,
+                              'requestReview':
+                                {
+                                  'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                                  'result': 'aligned',
+                                },
+                              'risks':
+                                [
+                                  'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                                  '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                                ],
+                              'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                              'verdict': 'pass',
+                            },
+                        },
+                      'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '1c1de736d0e4569511a7e5b0cfe92a48be8898219e57ddf2f0a91827194cf9c3',
+                    'outcomeId': 'receipt-90efb362b319160bfbfefe44094f6effa02dfa6443bbed55280c447fc3fee273',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-verifier',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'verify.verifier',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-preflight',
+                  'token': 'portable-1966b2da092010e8484e23f26c90a90aa0fddf5d9e00158333100fc946f9ee87',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:6',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '10d4b018a5c291d3c2e859026a46a930ae30b4bcb10b226cc40da67f9e1ff81a',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:6',
+                  'attempt': 1,
+                  'claimToken': 'portable-1966b2da092010e8484e23f26c90a90aa0fddf5d9e00158333100fc946f9ee87',
+                  'inputHash': '10d4b018a5c291d3c2e859026a46a930ae30b4bcb10b226cc40da67f9e1ff81a',
+                  'outcomeId': 'proxy-group-active-node-scroll:6:1:executor-result',
+                  'output':
+                    {
+                      'archiveDirRef': 'docs/comet/archive/2026-12-17-proxy-group-active-node-scroll',
+                      'blockers': [],
+                      'candidateId': 'proxy-group-active-node-scroll:3',
+                      'capabilityPeers': [],
+                      'ready': true,
+                      'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+                      'reportStateVersion': 6,
+                      'requiresReverification': false,
+                      'specPreview': [],
+                      'stateVersion': 7,
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '1d978cc1e941d0e0a4c051a57f8ceef6c4b4d5544079d056444bc4e000eef528',
+                    'outcomeId': 'proxy-group-active-node-scroll:6:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-preflight',
+              'requiredCapabilities': [],
+              'retry': 'idempotent',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'archive.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-apply',
+                  'token': 'portable-c0c8959d18819c8fb3c2c934dd18fcc1b9bb2efbc8ff679118c6b37ecf27ea1d',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:7',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'f3b6d00ab23eb6d5ae642bbcd8397addd9aeb1b2e96d101b259f4887d85593ac',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:7',
+                  'attempt': 1,
+                  'claimToken': 'portable-c0c8959d18819c8fb3c2c934dd18fcc1b9bb2efbc8ff679118c6b37ecf27ea1d',
+                  'inputHash': 'f3b6d00ab23eb6d5ae642bbcd8397addd9aeb1b2e96d101b259f4887d85593ac',
+                  'outcomeId': 'proxy-group-active-node-scroll:7:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-proxy-group-active-node-scroll',
+                      'specCount': 0,
+                      'stateVersion': 7,
+                      'transactionId': '4ebe2fdb-5ccc-4e7f-b772-81891c68f861',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '2789f00b93bc1113ee778a77b586786dd0680ab635fd125fedc350d259db8ea2',
+                    'outcomeId': 'proxy-group-active-node-scroll:7:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'archive.execute',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-finalize',
+                  'token': 'portable-253dd625bc42bc7d16b3e9b6a14a7ac38d349930451f072a81e18a914c86af8a',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'proxy-group-active-node-scroll:8',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '3bb5c21e0d55885df0412f5f21bd51b0d0e99f32495491255c06ccd3403753d1',
+              'outcome':
+                {
+                  'actionId': 'proxy-group-active-node-scroll:8',
+                  'attempt': 1,
+                  'claimToken': 'portable-253dd625bc42bc7d16b3e9b6a14a7ac38d349930451f072a81e18a914c86af8a',
+                  'inputHash': '3bb5c21e0d55885df0412f5f21bd51b0d0e99f32495491255c06ccd3403753d1',
+                  'outcomeId': 'proxy-group-active-node-scroll:8:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-proxy-group-active-node-scroll',
+                      'change': 'proxy-group-active-node-scroll',
+                      'runId': 'proxy-group-active-node-scroll',
+                      'specs': [],
+                      'stateVersion': 8,
+                      'transactionId': '4ebe2fdb-5ccc-4e7f-b772-81891c68f861',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'e37c4f709970e9e9b2f97407285f7522342c6ed065d5f8dc0dc4e5cc79e4b79e',
+                    'outcomeId': 'proxy-group-active-node-scroll:8:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-finalize',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'proxy-group-active-node-scroll',
+              'status': 'succeeded',
+              'stepId': 'archive.finalize',
+              'type': 'call_tool',
+            },
+          ],
+        'actionContexts':
+          {
+            'proxy-group-active-node-scroll:1': { 'results': {}, 'sequence': 1 },
+            'proxy-group-active-node-scroll:3': { 'results': {}, 'sequence': 3 },
+            'proxy-group-active-node-scroll:4': { 'results': {}, 'sequence': 4 },
+            'proxy-group-active-node-scroll:6': { 'results': {}, 'sequence': 6 },
+            'proxy-group-active-node-scroll:7': { 'results': {}, 'sequence': 7 },
+            'proxy-group-active-node-scroll:8': { 'results': {}, 'sequence': 8 },
+          },
+        'waits':
+          [
+            {
+              'id': 'proxy-group-active-node-scroll:2',
+              'stepId': 'shape.confirm',
+              'sequence': 2,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+              'proposalHash': '06bd79712ed35359c0a80de461229b3952c4f542a78a348b1b0cb4de626940f1',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': 'c96bd7b5bff40f6d36ca2c14aec1a5118ab81d07e55e4041417d23437acdfbdb',
+                  'choice': 'approved',
+                  'proposalHash': '06bd79712ed35359c0a80de461229b3952c4f542a78a348b1b0cb4de626940f1',
+                },
+            },
+            {
+              'id': 'proxy-group-active-node-scroll:5',
+              'stepId': 'verify.confirm',
+              'sequence': 5,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'proxy-group-active-node-scroll:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'proxy-group-active-node-scroll:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'type-check',
+                                'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'build',
+                                'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'server-tests',
+                                'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'format-lint',
+                                'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                                'name': 'isolated-browser-desktop',
+                                'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A3', 'A4', 'A7'],
+                                'name': 'isolated-browser-mobile',
+                                'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                                      '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                                    ],
+                                  'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+              'proposalHash': 'b726a929a6cb7176c1ce23550f15b466aeca80b82a7a9e845853817bd5a97718',
+              'choices': ['approved', 'rejected', 'reverify'],
+              'results': {},
+              'decision':
+                {
+                  'id': '4e0a7201b5bf7111fdfd5bd1bf44ca7074342033b8a84f0068c8fe8fdbbe9013',
+                  'choice': 'approved',
+                  'proposalHash': 'b726a929a6cb7176c1ce23550f15b466aeca80b82a7a9e845853817bd5a97718',
+                  'reason': '接受验收结果：策略组当前选中节点自动定位已同步并验证通过 A1–A7。',
+                },
+            },
+          ],
+        'ready': [],
+        'joins': {},
+        'outputs': {},
+        'children': [],
+        'lineage': [],
+      },
+    'sourceRevision': 14,
+    'sourceHash': '013de1000e2b8b64a294e4a0dcceb3fcd5e2e936572273d6abcdc10c24747fdb',
+    'pool':
+      {
+        'version': 3,
+        'values':
+          [
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                  },
+                ],
+              'children': null,
+              'specChanges': [],
+            },
+            {
+              'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+              'checks':
+                [
+                  {
+                    'name': 'type-check',
+                    'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'build',
+                    'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'server-tests',
+                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'format-lint',
+                    'note': '变更文件 prettier --check 与 eslint 均通过',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'isolated-browser-desktop',
+                    'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'isolated-browser-mobile',
+                    'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                    'result': 'passed',
+                  },
+                ],
+              'knownLimits':
+                [
+                  'corepack pnpm run deploy:devboard 的构建步骤通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），未能确认开发板已提供新构建资源；需网络可达后重跑 deploy:devboard。',
+                  '隔离 mock 未配置 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器中单独操作验证；该路径未改既有交互，仅新增 categoryRootRef 定位回退，并通过 type-check、build、eslint 与既有测试核对。',
+                ],
+              'requireIndependentReview': false,
+              'summary': '同步官方策略组当前选中节点自动定位：新增折叠/面板过渡上下文与节点定位辅助；ProxiesContent 在虚拟行就绪、策略组切换及过渡结束后按 props.now 居中定位并做 600ms rAF 校正，支持 wheel/touchstart 取消与渐进加载范围扩展；ProxyNodeCard 注入定位并在延迟测速排序后高亮定位；ProxiesByProvider 非虚拟化路径及 provider 分类路径补齐定位回退；CollapseCard/PanelReveal 提供过渡状态。',
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'proxy-group-active-node-scroll:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'proxy-group-active-node-scroll',
+                      'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'proxy-group-active-node-scroll:3',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'type-check',
+                                'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'build',
+                                'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'server-tests',
+                                'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A7'],
+                                'name': 'format-lint',
+                                'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                                'name': 'isolated-browser-desktop',
+                                'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A3', 'A4', 'A7'],
+                                'name': 'isolated-browser-mobile',
+                                'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                                      '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                                    ],
+                                  'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                        },
+                    },
+                },
+            },
+            {
+              'candidateId': 'proxy-group-active-node-scroll:3',
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'type-check',
+                    'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'build',
+                    'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'server-tests',
+                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A7'],
+                    'name': 'format-lint',
+                    'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                    'name': 'isolated-browser-desktop',
+                    'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A3', 'A4', 'A7'],
+                    'name': 'isolated-browser-mobile',
+                    'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                    'result': 'passed',
+                  },
+                ],
+              'response':
+                {
+                  'kind': 'final-result',
+                  'result':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A2',
+                            'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A3',
+                            'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A4',
+                            'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A5',
+                            'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A6',
+                            'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A7',
+                            'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'attempt': 1,
+                      'iteration': 1,
+                      'requestReview':
+                        {
+                          'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                          'result': 'aligned',
+                        },
+                      'risks':
+                        [
+                          'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                          '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                        ],
+                      'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                      'verdict': 'pass',
+                    },
+                },
+              'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+            },
+            {
+              'archiveDirRef': 'docs/comet/archive/2026-12-17-proxy-group-active-node-scroll',
+              'blockers': [],
+              'candidateId': 'proxy-group-active-node-scroll:3',
+              'capabilityPeers': [],
+              'ready': true,
+              'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+              'reportStateVersion': 6,
+              'requiresReverification': false,
+              'specPreview': [],
+              'stateVersion': 7,
+            },
+            {
+              'archiveRef': '2026-12-17-proxy-group-active-node-scroll',
+              'specCount': 0,
+              'stateVersion': 7,
+              'transactionId': '4ebe2fdb-5ccc-4e7f-b772-81891c68f861',
+            },
+            {
+              'sequence': 2,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'proxy-group-active-node-scroll',
+                          'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges': [],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 1,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': 'A1：桌面端在「代理」标签展开任一策略组，或收起后重新打开时，如果当前选中节点所在行不在组内滚动容器的可视区域，列表自动滚动使该行进入可视区域并尽量居中；目标行原本可见时保持当前滚动位置不跳动。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': 'A2：大策略组中当前选中节点位于虚拟列表初始未渲染的较远行（包括超过首屏/渐进加载初始范围）时，重新展开策略组仍能正确定位到该节点所在行，而不是停留在列表顶部。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': 'A3：移动端点击策略组卡片打开面板，以及关闭后再次打开时，同样定位到当前选中节点；面板打开动画结束后位置仍保持正确，不出现错误跳动或空白偏移。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': 'A4：自动定位进行中用户主动使用滚轮或触摸滚动时，立即停止自动校正，不抢夺用户滚动；选中节点被搜索/过滤/隐藏而不在渲染列表时不做无意义滚动且不报错。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': 'A5：在同一内容实例内切换策略组（如连锁/嵌套弹窗导致 `name`/`now` 变化）时，重新对齐到新策略组的当前选中节点；`groupProxiesByProvider` 按提供商分组的非虚拟化路径展开/重新打开时也能定位当前选中节点。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': 'A6：右键节点测速后，在按延迟升序/降序排序使节点位置变化时，列表定位到该节点并保留高亮提示；不出现旧 `scrollIntoCenter` 与新定位重复滚动。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': 'A7：保留 Fork 既有虚拟列表、渐进加载、窗口缩放列数重排、provider 分类分组/拖拽/折叠、延迟测速与节点选择行为；`pnpm type-check`、`pnpm build`、现有服务端测试通过，并在隔离浏览器中验证桌面端与移动端重新打开策略组的定位效果。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges': [],
+                },
+            },
+            {
+              'sequence': 3,
+              'value':
+                {
+                  'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'],
+                  'checks':
+                    [
+                      {
+                        'name': 'type-check',
+                        'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'build',
+                        'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'server-tests',
+                        'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'format-lint',
+                        'note': '变更文件 prettier --check 与 eslint 均通过',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'isolated-browser-desktop',
+                        'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'isolated-browser-mobile',
+                        'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                        'result': 'passed',
+                      },
+                    ],
+                  'knownLimits':
+                    [
+                      'corepack pnpm run deploy:devboard 的构建步骤通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），未能确认开发板已提供新构建资源；需网络可达后重跑 deploy:devboard。',
+                      '隔离 mock 未配置 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器中单独操作验证；该路径未改既有交互，仅新增 categoryRootRef 定位回退，并通过 type-check、build、eslint 与既有测试核对。',
+                    ],
+                  'requireIndependentReview': false,
+                  'summary': '同步官方策略组当前选中节点自动定位：新增折叠/面板过渡上下文与节点定位辅助；ProxiesContent 在虚拟行就绪、策略组切换及过渡结束后按 props.now 居中定位并做 600ms rAF 校正，支持 wheel/touchstart 取消与渐进加载范围扩展；ProxyNodeCard 注入定位并在延迟测速排序后高亮定位；ProxiesByProvider 非虚拟化路径及 provider 分类路径补齐定位回退；CollapseCard/PanelReveal 提供过渡状态。',
+                },
+            },
+            {
+              'sequence': 5,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'activation':
+                        {
+                          'report':
+                            {
+                              'attempt': 1,
+                              'candidateId': 'proxy-group-active-node-scroll:3',
+                              'iteration': 1,
+                              'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+                              'stateVersion': 6,
+                            },
+                        },
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'proxy-group-active-node-scroll',
+                          'task': '/Users/tune/Develop/zashboard/zashboard 我们原版的，它会记录策略组已选中的节点，是吗？我发现原版的，无论我打开哪一个策略组，选择哪一个节点，关闭面板之后再打开，它会自动跳转回来。你看一下原版怎么处理的，我们准备同步一下。',
+                        },
+                      'outputs':
+                        {
+                          'verify.verifier':
+                            {
+                              'candidateId': 'proxy-group-active-node-scroll:3',
+                              'checks':
+                                [
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'type-check',
+                                    'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'build',
+                                    'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'server-tests',
+                                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A7'],
+                                    'name': 'format-lint',
+                                    'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                                    'name': 'isolated-browser-desktop',
+                                    'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A3', 'A4', 'A7'],
+                                    'name': 'isolated-browser-mobile',
+                                    'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'response':
+                                {
+                                  'kind': 'final-result',
+                                  'result':
+                                    {
+                                      'acceptance':
+                                        [
+                                          {
+                                            'id': 'A1',
+                                            'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A2',
+                                            'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A3',
+                                            'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A4',
+                                            'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A5',
+                                            'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A6',
+                                            'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A7',
+                                            'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                                            'result': 'passed',
+                                          },
+                                        ],
+                                      'attempt': 1,
+                                      'iteration': 1,
+                                      'requestReview':
+                                        {
+                                          'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                                          'result': 'aligned',
+                                        },
+                                      'risks':
+                                        [
+                                          'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                                          '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                                        ],
+                                      'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                                      'verdict': 'pass',
+                                    },
+                                },
+                              'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 4,
+              'value':
+                {
+                  'candidateId': 'proxy-group-active-node-scroll:3',
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'type-check',
+                        'note': 'corepack pnpm run type-check (vue-tsc --build --force) 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 通过（复用候选检查，候选未变）',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'build',
+                        'note': 'corepack pnpm run build 通过，仅有既有 Vite chunk size 警告（复用候选检查，候选未变）',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'server-tests',
+                        'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：120 passed / 0 failed；macOS 下跳过 Linux ELF Mihomo probe（复用候选检查，候选未变）',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A7'],
+                        'name': 'format-lint',
+                        'note': '变更文件 prettier --check 与 eslint 均通过（复用候选检查，候选未变）',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A4', 'A5', 'A6', 'A7'],
+                        'name': 'isolated-browser-desktop',
+                        'note': '隔离 mock Mihomo + 隔离 app server（dist）浏览器验证：GROUP_COLLAPSE（CollapseCard）展开/收起/重开定位 Node-100 居中；GROUP_BIG（ProxyEmbeddedGroup 虚拟列表）展开/重开定位 Node-095 居中；GROUP_SMALL 原本可见时 scrollTop 保持 0；连锁弹窗同实例 GLOBAL→GROUP_BIG 切换后定位 Node-095 居中；groupProxiesByProvider=true 展开/重开定位 Node-100 居中；右键 Node-096 延迟测速按 latencyasc 排序后定位并高亮，1.5s 后高亮消失且无重复 scrollIntoCenter 滚动；自动定位期间滚轮使 scrollTop 保持 0；搜索过滤排除当前选中节点时不滚动且无 console 错误',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A3', 'A4', 'A7'],
+                        'name': 'isolated-browser-mobile',
+                        'note': '500px 视口移动端 PanelReveal 打开/关闭/重开均定位 Node-100 居中，动画结束后位置保持；自动定位期间滚轮使 scrollTop 保持 0',
+                        'result': 'passed',
+                      },
+                    ],
+                  'response':
+                    {
+                      'kind': 'final-result',
+                      'result':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'reason': '桌面隔离浏览器验证 CollapseCard（GROUP_COLLAPSE，Node-100）与嵌入式虚拟列表（GROUP_BIG，Node-095）展开/收起/重开均居中定位；GROUP_SMALL 选中节点原本可见时 scrollTop 保持 0 不跳动。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A2',
+                                'reason': 'GROUP_BIG/GROUP_COLLAPSE 均为 120 节点虚拟列表，选中节点位于远行（Node-095/Node-100），重开后滚动到目标行并居中（delta 约 1px），未停留在顶部。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A3',
+                                'reason': '500px 移动端 PanelReveal 打开、关闭、再次打开均定位 Node-100 居中；动画结束后位置保持（delta 约 1px），无空白偏移或错误跳动。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A4',
+                                'reason': '桌面与移动端自动定位期间触发 wheel 后 scrollTop 保持 0，不抢夺用户滚动；touchstart 使用同一取消/标记路径。节点搜索过滤排除当前选中节点时 active 卡片不存在、scrollTop 保持 0 且无 console 错误。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A5',
+                                'reason': '连锁弹窗同一 ProxyGroup/ProxiesContent 实例内 GLOBAL→GROUP_BIG 切换后重新对齐 Node-095 居中；groupProxiesByProvider=true 时 CollapseCard 展开/重开定位 Node-100 居中（delta 0）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A6',
+                                'reason': '右键 Node-096 测速后按 latencyasc 重新排序，列表从 scrollTop 2022 定位到 724 且节点可见、高亮 class 出现并在 1.5s 后消失；滚动仅一次居中调用加虚拟列表校正，无旧 scrollIntoCenter 重复滚动。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A7',
+                                'reason': 'type-check、build、现有服务端测试（120/120）、prettier/eslint 均通过；隔离浏览器覆盖桌面虚拟列表/CollapseCard/嵌入式组、移动 PanelReveal、右键测速排序、provider 分组非虚拟化路径。provider 分类分组/拖拽/折叠既有交互代码未改动，仅新增 categoryRootRef 定位回退。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'attempt': 1,
+                          'iteration': 1,
+                          'requestReview':
+                            {
+                              'reason': '原始请求要求调查并同步官方重新打开策略组自动定位当前选中节点行为；实现保留内核 now 作为选中状态来源，未引入前端持久化，未改搜索/过滤/隐藏/拖拽等既有语义，范围与已确认 brief 一致。',
+                              'result': 'aligned',
+                            },
+                          'risks':
+                            [
+                              'deploy:devboard 构建通过，但当前网络访问 http://192.168.3.22:2048 超时（curl exit 28），需网络可达后重跑确认开发板更新。',
+                              '隔离 mock 未提供 proxy provider 数据，provider 分类分组/拖拽/折叠未在隔离浏览器单独操作验证；已通过代码审查、type-check、build 与既有测试核对。',
+                            ],
+                          'summary': '已按原始请求同步官方策略组当前选中节点自动定位行为：基于内核 now 字段，在虚拟列表就绪、策略组切换及折叠/面板过渡结束后定位并校正选中行，支持用户滚轮/触摸取消、延迟测速排序高亮定位及非虚拟化分组路径；A1–A7 均通过。',
+                          'verdict': 'pass',
+                        },
+                    },
+                  'verifierExecutionRef': 'f15a513c-8241-4f2c-bf46-ce3aad31ebf7',
+                },
+            },
+            {
+              'sequence': 6,
+              'value':
+                {
+                  'archiveDirRef': 'docs/comet/archive/2026-12-17-proxy-group-active-node-scroll',
+                  'blockers': [],
+                  'candidateId': 'proxy-group-active-node-scroll:3',
+                  'capabilityPeers': [],
+                  'ready': true,
+                  'reportRef': 'docs/comet/changes/proxy-group-active-node-scroll/verification.md',
+                  'reportStateVersion': 6,
+                  'requiresReverification': false,
+                  'specPreview': [],
+                  'stateVersion': 7,
+                },
+            },
+            {
+              'sequence': 7,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-proxy-group-active-node-scroll',
+                  'specCount': 0,
+                  'stateVersion': 7,
+                  'transactionId': '4ebe2fdb-5ccc-4e7f-b772-81891c68f861',
+                },
+            },
+            {
+              'sequence': 8,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-proxy-group-active-node-scroll',
+                  'change': 'proxy-group-active-node-scroll',
+                  'runId': 'proxy-group-active-node-scroll',
+                  'specs': [],
+                  'stateVersion': 8,
+                  'transactionId': '4ebe2fdb-5ccc-4e7f-b772-81891c68f861',
+                },
+            },
+          ],
+        'nodes':
+          [
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': null, 'right': 0, 'height': 2 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 0, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 3, 'left': 4, 'right': 5, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 6, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': 8, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 9, 'right': 6, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 6, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': 11, 'right': 12, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 13, 'right': 6, 'height': 3 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': null, 'right': 15, 'height': 2 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 15, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 10, 'left': 19, 'right': 20, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 21, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': 23, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 24, 'right': 21, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 26, 'right': 27, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 28, 'right': 21, 'height': 3 },
+            { 'key': 'archive.finalize', 'value': 14, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': 30, 'height': 2 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 31, 'right': 27, 'height': 3 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 32, 'right': 21, 'height': 4 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': 36, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 35, 'right': 37, 'height': 3 },
+          ],
+        'maps': [null, 1, 3, 7, 10, 14, 16, 18, 22, 25, 29, 33, 34, 38],
+        'bindings':
+          [
+            { 'path': ['actions', '0', 'input', 'outputs'], 'map': 0 },
+            { 'path': ['actions', '1', 'input', 'outputs'], 'map': 1 },
+            { 'path': ['actions', '2', 'input', 'outputs'], 'map': 2 },
+            { 'path': ['actions', '3', 'input', 'outputs'], 'map': 3 },
+            { 'path': ['actions', '4', 'input', 'outputs'], 'map': 4 },
+            { 'path': ['actions', '5', 'input', 'outputs'], 'map': 5 },
+            { 'path': ['actionContexts', 'proxy-group-active-node-scroll:1', 'results'], 'map': 0 },
+            { 'path': ['actionContexts', 'proxy-group-active-node-scroll:3', 'results'], 'map': 6 },
+            { 'path': ['actionContexts', 'proxy-group-active-node-scroll:4', 'results'], 'map': 7 },
+            { 'path': ['actionContexts', 'proxy-group-active-node-scroll:6', 'results'], 'map': 8 },
+            { 'path': ['actionContexts', 'proxy-group-active-node-scroll:7', 'results'], 'map': 9 },
+            {
+              'path': ['actionContexts', 'proxy-group-active-node-scroll:8', 'results'],
+              'map': 10,
+            },
+            { 'path': ['outputs'], 'map': 11 },
+            { 'path': ['waits', '0', 'results'], 'map': 12 },
+            { 'path': ['waits', '1', 'results'], 'map': 13 },
+          ],
+      },
+    'storageHash': '8ae73303a169f5ca07adc528a9f07d748b45137f87c793e376cb3cec90d755f6',
+  }

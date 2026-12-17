@@ -958,13 +958,28 @@ const readSnapshot = () => {
   return snapshot
 }
 
+const MANAGED_STORAGE_PREFIXES = ['config/', 'setup/']
+const isManagedStorageKey = (key) =>
+  MANAGED_STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))
+
+const getManagedEntries = (entries) =>
+  Object.entries(entries).filter(([key]) => isManagedStorageKey(key))
+
 const replaceSnapshot = (entries) => {
+  const managedEntries = getManagedEntries(entries)
+  const managedKeys = getSnapshotStatement
+    .all()
+    .map((row) => row.key)
+    .filter((key) => isManagedStorageKey(key))
+
   db.exec('BEGIN')
 
   try {
-    db.prepare('DELETE FROM app_storage WHERE key != ?').run(backgroundImageStorageKey)
+    for (const key of managedKeys) {
+      deleteStorageValueStatement.run(key)
+    }
 
-    for (const [key, value] of Object.entries(entries)) {
+    for (const [key, value] of managedEntries) {
       insertSnapshotStatement.run(key, value)
     }
 
@@ -973,6 +988,8 @@ const replaceSnapshot = (entries) => {
     db.exec('ROLLBACK')
     throw error
   }
+
+  return managedEntries.length
 }
 
 const isValidEntries = (entries) => {
@@ -5090,11 +5107,11 @@ app.put('/api/storage', (req, res) => {
     return
   }
 
-  replaceSnapshot(entries)
+  const count = replaceSnapshot(entries)
 
   res.json({
     ok: true,
-    count: Object.keys(entries).length,
+    count,
   })
 })
 

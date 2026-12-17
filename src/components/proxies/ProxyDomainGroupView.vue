@@ -541,6 +541,7 @@ import {
   domainRulesReloadRevision,
   selectableProxyGroups,
 } from '@/composables/proxies'
+import { useStorage } from '@/composables/useStorage'
 import { getProxyNodeProtocolDescription, isPassRuleProxy, isProxyGroup } from '@/helper'
 import { showNotification } from '@/helper/notification'
 import {
@@ -668,8 +669,23 @@ const counts = ref({
   ip: 0,
   port: 0,
 })
-const sortKey = ref<ProxyGroupRulePenetrationSortKey | null>(null)
-const sortDirection = ref<'asc' | 'desc'>('asc')
+const DOMAIN_GROUP_SORT_KEYS: ProxyGroupRulePenetrationSortKey[] = [
+  'type',
+  'content',
+  'params',
+  'raw',
+]
+const storedSortKey = useStorage<string>('config/proxy-domain-group-sort-key', '')
+const sortKey = computed<ProxyGroupRulePenetrationSortKey | null>({
+  get: () =>
+    DOMAIN_GROUP_SORT_KEYS.includes(storedSortKey.value as ProxyGroupRulePenetrationSortKey)
+      ? (storedSortKey.value as ProxyGroupRulePenetrationSortKey)
+      : null,
+  set: (value) => {
+    storedSortKey.value = value ?? ''
+  },
+})
+const sortDirection = useStorage<'asc' | 'desc'>('config/proxy-domain-group-sort-direction', 'asc')
 const page = ref(1)
 const hasMore = ref(false)
 const cacheKey = ref('')
@@ -883,6 +899,10 @@ const handleOutsidePointerDown = (event: PointerEvent) => {
 }
 
 const selectDomainGroup = (key: string) => {
+  if (key !== selectedGroupName.value && isDomainGroupCustomKey(key)) {
+    resetSortState()
+    selectedProvider.value = ''
+  }
   selectedGroupName.value = key
   closeDomainGroupMenu()
 }
@@ -1556,7 +1576,6 @@ watch(selectedGroupName, (groupName, previousGroupName) => {
   }
 
   if (isDomainGroupCustomKey(groupName)) {
-    resetSortState()
     selectedProvider.value = ''
   }
 })

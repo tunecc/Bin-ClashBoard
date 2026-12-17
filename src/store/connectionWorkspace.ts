@@ -1,3 +1,4 @@
+import { useStorage } from '@/composables/useStorage'
 import { canonicalIP } from '@/helper/networkDiagnostics'
 import { getIPLabelFromMap } from '@/helper/sourceip'
 import { connections } from '@/store/connections'
@@ -6,7 +7,6 @@ import { proxyMap } from '@/store/proxies'
 import { sourceIPLabelList } from '@/store/settings'
 import { activeUuid } from '@/store/setup'
 import type { Connection } from '@/types'
-import { useStorage } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 export const GROUP_PROXY_TYPES = [

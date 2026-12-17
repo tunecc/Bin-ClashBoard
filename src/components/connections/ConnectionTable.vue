@@ -171,6 +171,7 @@
 import { blockConnectionByIdAPI, disconnectByIdAPI } from '@/api'
 import { getConnectionGeoIPInfoSync } from '@/api/connection-geoip'
 import { useConnections } from '@/composables/connections'
+import { useStorage } from '@/composables/useStorage'
 import {
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   PROXY_CHAIN_DIRECTION,
@@ -224,7 +225,6 @@ import {
   type SortingState,
 } from '@tanstack/vue-table'
 import { useVirtualizer } from '@tanstack/vue-virtual'
-import { useStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, h, ref, type VNode } from 'vue'
 import { useI18n } from 'vue-i18n'

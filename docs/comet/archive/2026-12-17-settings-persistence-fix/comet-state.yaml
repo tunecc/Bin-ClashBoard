@@ -1,0 +1,3243 @@
+# comet-execution: managed-run
+schema: comet.native.v4
+name: settings-persistence-fix
+language: zh-CN
+phase: archive
+status: done
+state_version: 10
+brief: brief.md
+document_constraints_version: 3
+spec_changes:
+  - capability: settings-persistence
+    operation: create
+    source: specs/settings-persistence/spec.md
+workspace:
+  isolation: current
+  change_branch: main
+  target_branch: main
+  finish: null
+loop:
+  stage: done
+  goal_cycle: 1
+  iteration: 1
+  attempt: 1
+  retry_epoch: 0
+  failed_iteration_count: 0
+  no_progress_count: 0
+  execution_failure_count: 0
+  previous_unresolved_ids: []
+  next_action: null
+acceptance:
+  - id: A1
+    source: brief.md
+    text: 连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。
+    result: passed
+    reason:
+      text:
+        ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为
+        [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download
+        刷新保持；storage-sync/server 测试通过。
+      truncated: false
+  - id: A2
+    source: brief.md
+    text: 「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。
+    result: passed
+    reason:
+      text: config/provider-proxy-category-feature-enabled 经 useStorage
+        写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false
+        保留并在恢复后回写远端。
+      truncated: false
+  - id: A3
+    source: brief.md
+    text: 「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。
+    result: passed
+    reason:
+      text: config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为
+        false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。
+      truncated: false
+  - id: A4
+    source: brief.md
+    text:
+      本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/
+      设置；本地修改保留并在同步恢复后写入服务端。
+    result: passed
+    reason:
+      text: persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base)
+        本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage
+        失败后刷新，本地修改仍保留并在恢复后写回远端。
+      truncated: false
+  - id: A5
+    source: brief.md
+    text: 启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。
+    result: passed
+    reason:
+      text: server/test/storage-snapshot.test.mjs
+        覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端
+        default-theme 更新被本地刷新采用并推进基线。
+      truncated: false
+  - id: A6
+    source: brief.md
+    text: /api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。
+    result: passed
+    reason:
+      text: 启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage
+        不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。
+      truncated: false
+  - id: A7
+    source: brief.md
+    text: 服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如
+      rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。
+    result: passed
+    reason:
+      text: server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留
+        background_image 与 rule-provider-cache/source-metadata
+        等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot
+        调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。
+      truncated: false
+  - id: A8
+    source: brief.md
+    text:
+      既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive
+      大小保护均保持通过。
+    result: passed
+    reason:
+      text:
+        既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增
+        mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。
+      truncated: false
+  - id: A9
+    source: brief.md
+    text: 代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。
+    result: passed
+    reason:
+      text: ProxyDomainGroupView 的 sortKey/sortDirection 改为
+        config/proxy-domain-group-sort-key /
+        config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc
+        刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。
+      truncated: false
+  - id: A10
+    source: brief.md
+    text: 同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT
+      串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。
+    result: passed
+    reason:
+      text: createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty
+        与基线不推进并按退避/online/可见重试；storage-sync.test.mjs
+        覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。
+      truncated: false
+  - id: A11
+    source: brief.md
+    text: 即使启动时 /api/storage 拉取失败、未登录或 localStorage
+      补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults
+      把默认设置批量覆盖已有同步设置。
+    result: passed
+    reason:
+      text: setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401
+        解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接
+        notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject
+        时修改设置仍持久化并在恢复后同步；type-check 与构建通过。
+      truncated: false
+  - id: A12
+    source: brief.md
+    text: 通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。
+    result: passed
+    reason:
+      text: normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot
+        先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后
+        writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐
+        URL/文件/自动导入调用路径。
+      truncated: false
+builder_handoff:
+  candidate_id: settings-persistence-fix:5
+  identity_provider: skill-coordinated
+  builder_execution_ref: native-settings-persistence-fix-claude
+  iteration: 1
+  summary:
+    text: 修复设置持久化：统一 useStorage 包装（writeDefaults:false
+      并通知同步）、启动改为本地优先三方合并并以成功保存推进基线、同步安装与拉取解耦、串行同步队列+失败重试+卸载/隐藏刷新、服务端 PUT
+      /api/storage 仅替换受管 config/ 与 setup/
+      键并保留服务器自有行、客户端仅应用受管键、ProxyDomainGroupView 列排序持久化且保留切自定义分组重置规则；新增合并/队列/API
+      测试。
+    truncated: false
+  addressed_acceptance_ids:
+    - A1
+    - A2
+    - A3
+    - A4
+    - A5
+    - A6
+    - A7
+    - A8
+    - A9
+    - A10
+    - A11
+    - A12
+  checks:
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test
+          --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146
+          项全部通过（含新增三方合并/过滤测试、storage-sync 队列串行/重试/刷新测试、storage-api PUT
+          范围与服务器自有行保留测试及原有后端选择/keepalive 测试）。
+        truncated: false
+      acceptance_ids:
+        - A4
+        - A5
+        - A7
+        - A8
+        - A10
+        - A11
+        - A12
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: 在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 通过。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A9
+        - A12
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: 在项目根运行 corepack pnpm run build（deploy:devboard 构建阶段）成功，生成 dist 及 PWA 产物。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A9
+        - A11
+    - name:
+        text: browser-verification
+        truncated: false
+      result: passed
+      note:
+        text: chrome_devtools 对本地 http://127.0.0.1:2048
+          验证：连接表头切换为上传速度排序并刷新保持；设备卡片视图排序键设为 download
+          并刷新保持；设置页关闭「按通配符分类」「独立延迟测试」后刷新保持；模拟 PUT 失败时本地保留 false
+          且基线不变，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage 不可用（fetch
+          reject）时本地修改保留且基线不推进，恢复后刷新自动合并写回远端；远程修改 default-theme
+          本地未改时刷新采用远端新值并更新基线；代理域名分组 AI 表格列排序设为 content desc
+          后刷新保持，切换前置自定义分组时重置为无排序/asc。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A9
+        - A10
+        - A11
+    - name:
+        text: deploy-devboard
+        truncated: false
+      result: failed
+      note:
+        text: 在项目根运行 corepack pnpm run deploy:devboard：构建成功，但 curl
+          http://192.168.3.22:2048 10 秒超时，未能验证开发板提供新构建资源
+          assets/index-CqiYPYvt.js（外部网络不可达）。
+        truncated: false
+      acceptance_ids: []
+  checks_truncated: false
+  known_limits:
+    - text: 开发板 http://192.168.3.22:2048 本次 curl 连接超时，未完成远端资源验收；本地构建与本地服务验证通过。
+      truncated: false
+    - text:
+        本地浏览器验证时 Clash 控制器不可达，连接页无真实连接行数据，表格排序保持通过表头排序状态与
+        localStorage/远端同步验证；代理域名分组通过临时本地 mock 控制器完成列排序持久化验证。
+      truncated: false
+  known_limits_truncated: false
+  review: null
+  submitted_at: 2026-12-17T12:26:06.204Z
+blockers: []
+verification:
+  candidate_id: settings-persistence-fix:5
+  identity_provider: skill-coordinated
+  verifier_execution_ref: native-settings-persistence-fix-claude
+  iteration: 1
+  attempt: 1
+  assurance: self-reviewed
+  verdict: pass
+  checks: []
+  reported_checks:
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: 在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test
+          --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146
+          项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage
+          受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。
+        truncated: false
+      acceptance_ids:
+        - A4
+        - A5
+        - A7
+        - A8
+        - A10
+        - A11
+        - A12
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: 在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A9
+        - A12
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: 在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A9
+        - A11
+    - name:
+        text: browser-verification
+        truncated: false
+      result: passed
+      note:
+        text:
+          chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download
+          均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留
+          false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject
+          时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组
+          AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。
+        truncated: false
+      acceptance_ids:
+        - A1
+        - A2
+        - A3
+        - A4
+        - A5
+        - A6
+        - A9
+        - A10
+        - A11
+  summary:
+    text: 全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与
+      writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146
+      项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard
+      的构建步骤已成功，仅开发板网络探测超时（已如实记录）。
+    truncated: false
+  risks:
+    - text: corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl
+        超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。
+      truncated: false
+    - text: 本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与
+        localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。
+      truncated: false
+  risks_truncated: false
+  completed_at: 2026-12-17T12:27:38.814Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text: 全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与
+        writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146
+        项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard
+        的构建步骤已成功，仅开发板网络探测超时（已如实记录）。
+      truncated: false
+    completed_at: 2026-12-17T12:27:38.814Z
+history_overflow:
+  dropped_entries: 0
+  first_dropped_at: null
+  last_dropped_at: null
+  outcome_counts:
+    pass: 0
+    fail: 0
+    blocked: 0
+    execution-error: 0
+    recovery: 0
+verification_result: pass
+verification_report: verification.md
+archived: true
+created_at: 2026-12-17T11:45:50.025Z
+archive_receipt:
+  runId: settings-persistence-fix
+  change: settings-persistence-fix
+  archiveRef: 2026-12-17-settings-persistence-fix
+  transactionId: 5ed9f414-8401-4897-a049-794556f5e989
+  stateVersion: 10
+  specs:
+    - capability: settings-persistence
+      operation: create
+run_checkpoint:
+  {
+    'schema': 'comet.workflow-run-checkpoint.v2',
+    'hash': 'd8ceb079d8385f150e554d23b925402e9c9f84b2560defe55c60113e50a1c646',
+    'run':
+      {
+        'protocolVersion': 1,
+        'schemaVersion': 1,
+        'runId': 'settings-persistence-fix',
+        'revision': 1,
+        'workflow':
+          {
+            'id': 'comet-native',
+            'version': '4',
+            'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'definitionHashes':
+          {
+            '["comet-native","4"]': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'initialStateHash': 'dc6570c8d7dfa45ca4aa9b35b50eed0757e8c72f0af9cc744d7f1793c9c7148e',
+        'input':
+          {
+            'artifactRootRef': 'docs',
+            'name': 'settings-persistence-fix',
+            'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+          },
+        'state':
+          {
+            'acceptance':
+              [
+                {
+                  'id': 'A1',
+                  'reason':
+                    {
+                      'text': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                },
+                {
+                  'id': 'A2',
+                  'reason':
+                    {
+                      'text': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                },
+                {
+                  'id': 'A3',
+                  'reason':
+                    {
+                      'text': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                },
+                {
+                  'id': 'A4',
+                  'reason':
+                    {
+                      'text': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                },
+                {
+                  'id': 'A5',
+                  'reason':
+                    {
+                      'text': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                },
+                {
+                  'id': 'A6',
+                  'reason':
+                    {
+                      'text': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                },
+                {
+                  'id': 'A7',
+                  'reason':
+                    {
+                      'text': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                },
+                {
+                  'id': 'A8',
+                  'reason':
+                    {
+                      'text': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                },
+                {
+                  'id': 'A9',
+                  'reason':
+                    {
+                      'text': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                },
+                {
+                  'id': 'A10',
+                  'reason':
+                    {
+                      'text': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                },
+                {
+                  'id': 'A11',
+                  'reason':
+                    {
+                      'text': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                },
+                {
+                  'id': 'A12',
+                  'reason':
+                    {
+                      'text': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                },
+              ],
+            'archived': true,
+            'blockers': [],
+            'brief': 'brief.md',
+            'builder_handoff':
+              {
+                'addressed_acceptance_ids':
+                  ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12'],
+                'builder_execution_ref': 'native-settings-persistence-fix-claude',
+                'candidate_id': 'settings-persistence-fix:5',
+                'checks':
+                  [
+                    {
+                      'acceptance_ids': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过（含新增三方合并/过滤测试、storage-sync 队列串行/重试/刷新测试、storage-api PUT 范围与服务器自有行保留测试及原有后端选择/keepalive 测试）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 通过。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在项目根运行 corepack pnpm run build（deploy:devboard 构建阶段）成功，生成 dist 及 PWA 产物。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                      'name': { 'text': 'browser-verification', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'chrome_devtools 对本地 http://127.0.0.1:2048 验证：连接表头切换为上传速度排序并刷新保持；设备卡片视图排序键设为 download 并刷新保持；设置页关闭「按通配符分类」「独立延迟测试」后刷新保持；模拟 PUT 失败时本地保留 false 且基线不变，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage 不可用（fetch reject）时本地修改保留且基线不推进，恢复后刷新自动合并写回远端；远程修改 default-theme 本地未改时刷新采用远端新值并更新基线；代理域名分组 AI 表格列排序设为 content desc 后刷新保持，切换前置自定义分组时重置为无排序/asc。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': [],
+                      'name': { 'text': 'deploy-devboard', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在项目根运行 corepack pnpm run deploy:devboard：构建成功，但 curl http://192.168.3.22:2048 10 秒超时，未能验证开发板提供新构建资源 assets/index-CqiYPYvt.js（外部网络不可达）。',
+                          'truncated': false,
+                        },
+                      'result': 'failed',
+                    },
+                  ],
+                'checks_truncated': false,
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'known_limits':
+                  [
+                    {
+                      'text': '开发板 http://192.168.3.22:2048 本次 curl 连接超时，未完成远端资源验收；本地构建与本地服务验证通过。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': '本地浏览器验证时 Clash 控制器不可达，连接页无真实连接行数据，表格排序保持通过表头排序状态与 localStorage/远端同步验证；代理域名分组通过临时本地 mock 控制器完成列排序持久化验证。',
+                      'truncated': false,
+                    },
+                  ],
+                'known_limits_truncated': false,
+                'review': null,
+                'submitted_at': '2026-12-17T12:26:06.204Z',
+                'summary':
+                  {
+                    'text': '修复设置持久化：统一 useStorage 包装（writeDefaults:false 并通知同步）、启动改为本地优先三方合并并以成功保存推进基线、同步安装与拉取解耦、串行同步队列+失败重试+卸载/隐藏刷新、服务端 PUT /api/storage 仅替换受管 config/ 与 setup/ 键并保留服务器自有行、客户端仅应用受管键、ProxyDomainGroupView 列排序持久化且保留切自定义分组重置规则；新增合并/队列/API 测试。',
+                    'truncated': false,
+                  },
+              },
+            'created_at': '2026-12-17T11:45:50.025Z',
+            'document_constraints_version': 3,
+            'history':
+              [
+                {
+                  'attempt': 1,
+                  'completed_at': '2026-12-17T12:27:38.814Z',
+                  'goal_cycle': 1,
+                  'iteration': 1,
+                  'outcome': 'pass',
+                  'summary':
+                    {
+                      'text': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                      'truncated': false,
+                    },
+                  'unresolved_ids': [],
+                },
+              ],
+            'history_overflow':
+              {
+                'dropped_entries': 0,
+                'first_dropped_at': null,
+                'last_dropped_at': null,
+                'outcome_counts':
+                  { 'blocked': 0, 'execution-error': 0, 'fail': 0, 'pass': 0, 'recovery': 0 },
+              },
+            'language': 'zh-CN',
+            'loop':
+              {
+                'attempt': 1,
+                'execution_failure_count': 0,
+                'failed_iteration_count': 0,
+                'goal_cycle': 1,
+                'iteration': 1,
+                'next_action': null,
+                'no_progress_count': 0,
+                'previous_unresolved_ids': [],
+                'retry_epoch': 0,
+                'stage': 'done',
+              },
+            'name': 'settings-persistence-fix',
+            'phase': 'archive',
+            'schema': 'comet.native.v4',
+            'spec_changes':
+              [
+                {
+                  'capability': 'settings-persistence',
+                  'operation': 'create',
+                  'source': 'specs/settings-persistence/spec.md',
+                },
+              ],
+            'state_version': 10,
+            'status': 'done',
+            'verification':
+              {
+                'assurance': 'self-reviewed',
+                'attempt': 1,
+                'candidate_id': 'settings-persistence-fix:5',
+                'checks': [],
+                'completed_at': '2026-12-17T12:27:38.814Z',
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'reported_checks':
+                  [
+                    {
+                      'acceptance_ids': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                      'name': { 'text': 'browser-verification', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'risks':
+                  [
+                    {
+                      'text': 'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                      'truncated': false,
+                    },
+                  ],
+                'risks_truncated': false,
+                'summary':
+                  {
+                    'text': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                    'truncated': false,
+                  },
+                'verdict': 'pass',
+                'verifier_execution_ref': 'native-settings-persistence-fix-claude',
+              },
+            'verification_report': 'verification.md',
+            'verification_result': 'pass',
+            'workspace':
+              {
+                'change_branch': 'main',
+                'finish': null,
+                'isolation': 'current',
+                'target_branch': 'main',
+              },
+          },
+        'status': 'completed',
+        'sequence': 10,
+        'actions':
+          [
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'native-settings-persistence-fix-claude',
+                  'token': 'portable-03df25190e731ed256a5a6f92f962b05adc703293791e3f753a98b2155b8e88d',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:1',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '006d88762245a54c38d9dca8fec5c527a663e20eb3ca93f9ac8bd2fe6a8e8d33',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:1',
+                  'attempt': 1,
+                  'claimToken': 'portable-03df25190e731ed256a5a6f92f962b05adc703293791e3f753a98b2155b8e88d',
+                  'inputHash': '006d88762245a54c38d9dca8fec5c527a663e20eb3ca93f9ac8bd2fe6a8e8d33',
+                  'outcomeId': 'native-result-f6a104817c2efb474e70b3ee21fdc0a38522afa2e2698307c59b702379d95407',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                          },
+                          {
+                            'id': 'A8',
+                            'source': 'brief.md',
+                            'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                          },
+                          {
+                            'id': 'A9',
+                            'source': 'brief.md',
+                            'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges':
+                        [
+                          {
+                            'capability': 'settings-persistence',
+                            'operation': 'create',
+                            'source': 'specs/settings-persistence/spec.md',
+                          },
+                        ],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'c5ecd1f777153e614ce59c8b379f603046d2592922b582a2a532ae47eecf9cf7',
+                    'outcomeId': 'native-result-f6a104817c2efb474e70b3ee21fdc0a38522afa2e2698307c59b702379d95407',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'native-settings-persistence-fix-claude',
+                  'token': 'portable-4df694c01b0b3cac77510cdb8e845ff96fdc5cf381f0dc478ca15d60b74c875c',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:3',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '0cec5a95259eaa926779cdbe3e3141a2d29a2fc82ccc4671dd9fbe88cde77be6',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:3',
+                  'attempt': 1,
+                  'claimToken': 'portable-4df694c01b0b3cac77510cdb8e845ff96fdc5cf381f0dc478ca15d60b74c875c',
+                  'inputHash': '0cec5a95259eaa926779cdbe3e3141a2d29a2fc82ccc4671dd9fbe88cde77be6',
+                  'outcomeId': 'native-result-8ea14e9cb2acb528bc43fd3966a529df90317771048c7ea3cebebf76e0effd9a',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                          },
+                          {
+                            'id': 'A8',
+                            'source': 'brief.md',
+                            'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                          },
+                          {
+                            'id': 'A9',
+                            'source': 'brief.md',
+                            'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                          },
+                          {
+                            'id': 'A10',
+                            'source': 'brief.md',
+                            'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                          },
+                          {
+                            'id': 'A11',
+                            'source': 'brief.md',
+                            'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                          },
+                          {
+                            'id': 'A12',
+                            'source': 'brief.md',
+                            'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges':
+                        [
+                          {
+                            'capability': 'settings-persistence',
+                            'operation': 'create',
+                            'source': 'specs/settings-persistence/spec.md',
+                          },
+                        ],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'f34a531ad165d2f193891f393d6ea042ded74a8a219520395a81a0527c8b6ee4',
+                    'outcomeId': 'native-result-8ea14e9cb2acb528bc43fd3966a529df90317771048c7ea3cebebf76e0effd9a',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'native-settings-persistence-fix-claude',
+                  'token': 'portable-db0a4a71f5cb4740834a99d62701bbfdb2a89a1b122b691ecfa59d5e7cfbcbf2',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:5',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '51209b69d040152728c6a317e55707be05a7688cf8ba57c6fe62d937fca4fc19',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:5',
+                  'attempt': 1,
+                  'claimToken': 'portable-db0a4a71f5cb4740834a99d62701bbfdb2a89a1b122b691ecfa59d5e7cfbcbf2',
+                  'inputHash': '51209b69d040152728c6a317e55707be05a7688cf8ba57c6fe62d937fca4fc19',
+                  'outcomeId': 'receipt-56d08683b6980e8a4c4889ea7b5d16f1688a0422fe33f9a8317e4d12dd6152a0',
+                  'output':
+                    {
+                      'addressedAcceptanceIds':
+                        ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12'],
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                            'name': 'server-tests',
+                            'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过（含新增三方合并/过滤测试、storage-sync 队列串行/重试/刷新测试、storage-api PUT 范围与服务器自有行保留测试及原有后端选择/keepalive 测试）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                            'name': 'type-check',
+                            'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 通过。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                            'name': 'production-build',
+                            'note': '在项目根运行 corepack pnpm run build（deploy:devboard 构建阶段）成功，生成 dist 及 PWA 产物。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds':
+                              ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                            'name': 'browser-verification',
+                            'note': 'chrome_devtools 对本地 http://127.0.0.1:2048 验证：连接表头切换为上传速度排序并刷新保持；设备卡片视图排序键设为 download 并刷新保持；设置页关闭「按通配符分类」「独立延迟测试」后刷新保持；模拟 PUT 失败时本地保留 false 且基线不变，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage 不可用（fetch reject）时本地修改保留且基线不推进，恢复后刷新自动合并写回远端；远程修改 default-theme 本地未改时刷新采用远端新值并更新基线；代理域名分组 AI 表格列排序设为 content desc 后刷新保持，切换前置自定义分组时重置为无排序/asc。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': [],
+                            'name': 'deploy-devboard',
+                            'note': '在项目根运行 corepack pnpm run deploy:devboard：构建成功，但 curl http://192.168.3.22:2048 10 秒超时，未能验证开发板提供新构建资源 assets/index-CqiYPYvt.js（外部网络不可达）。',
+                            'result': 'failed',
+                          },
+                        ],
+                      'knownLimits':
+                        [
+                          '开发板 http://192.168.3.22:2048 本次 curl 连接超时，未完成远端资源验收；本地构建与本地服务验证通过。',
+                          '本地浏览器验证时 Clash 控制器不可达，连接页无真实连接行数据，表格排序保持通过表头排序状态与 localStorage/远端同步验证；代理域名分组通过临时本地 mock 控制器完成列排序持久化验证。',
+                        ],
+                      'requireIndependentReview': false,
+                      'summary': '修复设置持久化：统一 useStorage 包装（writeDefaults:false 并通知同步）、启动改为本地优先三方合并并以成功保存推进基线、同步安装与拉取解耦、串行同步队列+失败重试+卸载/隐藏刷新、服务端 PUT /api/storage 仅替换受管 config/ 与 setup/ 键并保留服务器自有行、客户端仅应用受管键、ProxyDomainGroupView 列排序持久化且保留切自定义分组重置规则；新增合并/队列/API 测试。',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '6c85584711311f5ceb42a33b9e7be9321f04976cd29bf020a6a5bddbbf3bb993',
+                    'outcomeId': 'receipt-56d08683b6980e8a4c4889ea7b5d16f1688a0422fe33f9a8317e4d12dd6152a0',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-builder',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'build.builder',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'native-settings-persistence-fix-claude',
+                  'token': 'portable-a709d045d003e0fa05c39c0d29b77f7bfe2ce28ec62f78c40dc548777ba90613',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:6',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'fd61b131b1b8540963e50f3662fa732263baabf94f1efb36b6235a6e102d73be',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:6',
+                  'attempt': 1,
+                  'claimToken': 'portable-a709d045d003e0fa05c39c0d29b77f7bfe2ce28ec62f78c40dc548777ba90613',
+                  'inputHash': 'fd61b131b1b8540963e50f3662fa732263baabf94f1efb36b6235a6e102d73be',
+                  'outcomeId': 'receipt-5fd1cbc1d4197fcb6d513ab2b9040514f050bb210450706384d610f880504727',
+                  'output':
+                    {
+                      'candidateId': 'settings-persistence-fix:5',
+                      'checks':
+                        [
+                          {
+                            'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                            'name': 'server-tests',
+                            'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                            'name': 'type-check',
+                            'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                            'name': 'production-build',
+                            'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                            'result': 'passed',
+                          },
+                          {
+                            'acceptanceIds':
+                              ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                            'name': 'browser-verification',
+                            'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'response':
+                        {
+                          'kind': 'final-result',
+                          'result':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A9',
+                                    'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A10',
+                                    'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A11',
+                                    'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A12',
+                                    'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'attempt': 1,
+                              'iteration': 1,
+                              'requestReview':
+                                {
+                                  'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                                  'result': 'aligned',
+                                },
+                              'risks':
+                                [
+                                  'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                                  '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                                ],
+                              'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                              'verdict': 'pass',
+                            },
+                        },
+                      'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '537f65bf3712e46bba3159eae07481e8704fbf4599d67e38f1d6d90ac79154a9',
+                    'outcomeId': 'receipt-5fd1cbc1d4197fcb6d513ab2b9040514f050bb210450706384d610f880504727',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-verifier',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'verify.verifier',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-preflight',
+                  'token': 'portable-50dd0bb3104023d190740f339cc6269cecb6008b66d6be583d517e904b5ab84b',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:8',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '817604383aa2a94d61d57afad229e523d14ca55c745585c4142c146274af747e',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:8',
+                  'attempt': 1,
+                  'claimToken': 'portable-50dd0bb3104023d190740f339cc6269cecb6008b66d6be583d517e904b5ab84b',
+                  'inputHash': '817604383aa2a94d61d57afad229e523d14ca55c745585c4142c146274af747e',
+                  'outcomeId': 'settings-persistence-fix:8:1:executor-result',
+                  'output':
+                    {
+                      'archiveDirRef': 'docs/comet/archive/2026-12-17-settings-persistence-fix',
+                      'blockers': [],
+                      'candidateId': 'settings-persistence-fix:5',
+                      'capabilityPeers': [],
+                      'ready': true,
+                      'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+                      'reportStateVersion': 8,
+                      'requiresReverification': false,
+                      'specPreview':
+                        [
+                          {
+                            'capability': 'settings-persistence',
+                            'operation': 'create',
+                            'source': 'specs/settings-persistence/spec.md',
+                          },
+                        ],
+                      'stateVersion': 9,
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'f0d5a93142b4a4a9e7212a4c592dad67d3a1ecc90d2ba4717e43d11f11130bf3',
+                    'outcomeId': 'settings-persistence-fix:8:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-preflight',
+              'requiredCapabilities': [],
+              'retry': 'idempotent',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'archive.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-apply',
+                  'token': 'portable-64284180125407c293be07f18a673ff41f023454019ce9983c07270cd4080911',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:9',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '4024f031b1646d55e20aa88f831340a90fc1188a148648685bc5887473bd838e',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:9',
+                  'attempt': 1,
+                  'claimToken': 'portable-64284180125407c293be07f18a673ff41f023454019ce9983c07270cd4080911',
+                  'inputHash': '4024f031b1646d55e20aa88f831340a90fc1188a148648685bc5887473bd838e',
+                  'outcomeId': 'settings-persistence-fix:9:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-settings-persistence-fix',
+                      'specCount': 1,
+                      'stateVersion': 9,
+                      'transactionId': '5ed9f414-8401-4897-a049-794556f5e989',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'f079aab44b968c662e679969b219e69d470ceeeeb3f9b2f89c776d6635e945db',
+                    'outcomeId': 'settings-persistence-fix:9:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'archive.execute',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-finalize',
+                  'token': 'portable-307bae55cf13f7ed74e1647300f0293d016a9b08a38c2e60f3b10b1e58690f2a',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'settings-persistence-fix:10',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': 'a43425b9870282ea969f819b11acbe58675d789d8519c6767f77fad3ab3a26b7',
+              'outcome':
+                {
+                  'actionId': 'settings-persistence-fix:10',
+                  'attempt': 1,
+                  'claimToken': 'portable-307bae55cf13f7ed74e1647300f0293d016a9b08a38c2e60f3b10b1e58690f2a',
+                  'inputHash': 'a43425b9870282ea969f819b11acbe58675d789d8519c6767f77fad3ab3a26b7',
+                  'outcomeId': 'settings-persistence-fix:10:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-17-settings-persistence-fix',
+                      'change': 'settings-persistence-fix',
+                      'runId': 'settings-persistence-fix',
+                      'specs': [{ 'capability': 'settings-persistence', 'operation': 'create' }],
+                      'stateVersion': 10,
+                      'transactionId': '5ed9f414-8401-4897-a049-794556f5e989',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '5e1686a479efdfaeef169635eec1654a979607d9a17f38a3ba4af3444f7e965a',
+                    'outcomeId': 'settings-persistence-fix:10:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-finalize',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'settings-persistence-fix',
+              'status': 'succeeded',
+              'stepId': 'archive.finalize',
+              'type': 'call_tool',
+            },
+          ],
+        'actionContexts':
+          {
+            'settings-persistence-fix:1': { 'results': {}, 'sequence': 1 },
+            'settings-persistence-fix:10': { 'results': {}, 'sequence': 10 },
+            'settings-persistence-fix:3': { 'results': {}, 'sequence': 3 },
+            'settings-persistence-fix:5': { 'results': {}, 'sequence': 5 },
+            'settings-persistence-fix:6': { 'results': {}, 'sequence': 6 },
+            'settings-persistence-fix:8': { 'results': {}, 'sequence': 8 },
+            'settings-persistence-fix:9': { 'results': {}, 'sequence': 9 },
+          },
+        'waits':
+          [
+            {
+              'id': 'settings-persistence-fix:2',
+              'stepId': 'shape.confirm',
+              'sequence': 2,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                              },
+                              {
+                                'id': 'A9',
+                                'source': 'brief.md',
+                                'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'settings-persistence',
+                                'operation': 'create',
+                                'source': 'specs/settings-persistence/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+              'proposalHash': '5aa4ba2f8545d5d8dc8b3c58fd43687b93ff8ee15008356e5e6dc4c100092dc7',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': '8f0d6c26f93dacb8cf470b1736830c8cb2ad6ece0a0a4a32f1675d5066f225b0',
+                  'choice': 'rejected',
+                  'proposalHash': '5aa4ba2f8545d5d8dc8b3c58fd43687b93ff8ee15008356e5e6dc4c100092dc7',
+                },
+            },
+            {
+              'id': 'settings-persistence-fix:4',
+              'stepId': 'shape.confirm',
+              'sequence': 4,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                              },
+                              {
+                                'id': 'A9',
+                                'source': 'brief.md',
+                                'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                              },
+                              {
+                                'id': 'A10',
+                                'source': 'brief.md',
+                                'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                              },
+                              {
+                                'id': 'A11',
+                                'source': 'brief.md',
+                                'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                              },
+                              {
+                                'id': 'A12',
+                                'source': 'brief.md',
+                                'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'settings-persistence',
+                                'operation': 'create',
+                                'source': 'specs/settings-persistence/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+              'proposalHash': '29a269926fdc82b243e0f96f9ec48996b479bc69bbcbf873a3783bf8524473f5',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': 'a47ed5a2b31db62a80a3355afacf9e098c9e07580c2949d628cac9f005f8b1ff',
+                  'choice': 'approved',
+                  'proposalHash': '29a269926fdc82b243e0f96f9ec48996b479bc69bbcbf873a3783bf8524473f5',
+                },
+            },
+            {
+              'id': 'settings-persistence-fix:7',
+              'stepId': 'verify.confirm',
+              'sequence': 7,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'settings-persistence-fix:5',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+                          'stateVersion': 8,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'settings-persistence-fix:5',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                                'name': 'server-tests',
+                                'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                                'name': 'type-check',
+                                'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                                'name': 'production-build',
+                                'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds':
+                                  ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                                'name': 'browser-verification',
+                                'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A9',
+                                        'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A10',
+                                        'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A11',
+                                        'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A12',
+                                        'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                                      '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                                    ],
+                                  'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+                        },
+                    },
+                },
+              'proposalHash': 'a3e28e0bfc06570b2316dd1b093c0da74a9cf49841bd7784f5a13210f4c11baa',
+              'choices': ['approved', 'rejected', 'reverify'],
+              'results': {},
+              'decision':
+                {
+                  'id': 'e863715db84d17220af1c8de0f1de3ca9f8dd3b429b54794d1af91cb640fc216',
+                  'choice': 'approved',
+                  'proposalHash': 'a3e28e0bfc06570b2316dd1b093c0da74a9cf49841bd7784f5a13210f4c11baa',
+                  'reason': '用户接受设置持久化修复验收结果，进入归档',
+                },
+            },
+          ],
+        'ready': [],
+        'joins': {},
+        'outputs': {},
+        'children': [],
+        'lineage': [],
+      },
+    'sourceRevision': 18,
+    'sourceHash': '39f9747e3c4102e5446043b68c03177b5f4bed1dcb6d4f07fa1b5ad8e2e3c30f',
+    'pool':
+      {
+        'version': 3,
+        'values':
+          [
+            {
+              'choice': 'rejected',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                              },
+                              {
+                                'id': 'A9',
+                                'source': 'brief.md',
+                                'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'settings-persistence',
+                                'operation': 'create',
+                                'source': 'specs/settings-persistence/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                  },
+                  {
+                    'id': 'A8',
+                    'source': 'brief.md',
+                    'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                  },
+                  {
+                    'id': 'A9',
+                    'source': 'brief.md',
+                    'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                  },
+                ],
+              'children': null,
+              'specChanges':
+                [
+                  {
+                    'capability': 'settings-persistence',
+                    'operation': 'create',
+                    'source': 'specs/settings-persistence/spec.md',
+                  },
+                ],
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                              },
+                              {
+                                'id': 'A9',
+                                'source': 'brief.md',
+                                'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                              },
+                              {
+                                'id': 'A10',
+                                'source': 'brief.md',
+                                'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                              },
+                              {
+                                'id': 'A11',
+                                'source': 'brief.md',
+                                'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                              },
+                              {
+                                'id': 'A12',
+                                'source': 'brief.md',
+                                'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges':
+                            [
+                              {
+                                'capability': 'settings-persistence',
+                                'operation': 'create',
+                                'source': 'specs/settings-persistence/spec.md',
+                              },
+                            ],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                  },
+                  {
+                    'id': 'A8',
+                    'source': 'brief.md',
+                    'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                  },
+                  {
+                    'id': 'A9',
+                    'source': 'brief.md',
+                    'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                  },
+                  {
+                    'id': 'A10',
+                    'source': 'brief.md',
+                    'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                  },
+                  {
+                    'id': 'A11',
+                    'source': 'brief.md',
+                    'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                  },
+                  {
+                    'id': 'A12',
+                    'source': 'brief.md',
+                    'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                  },
+                ],
+              'children': null,
+              'specChanges':
+                [
+                  {
+                    'capability': 'settings-persistence',
+                    'operation': 'create',
+                    'source': 'specs/settings-persistence/spec.md',
+                  },
+                ],
+            },
+            {
+              'addressedAcceptanceIds':
+                ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12'],
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                    'name': 'server-tests',
+                    'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过（含新增三方合并/过滤测试、storage-sync 队列串行/重试/刷新测试、storage-api PUT 范围与服务器自有行保留测试及原有后端选择/keepalive 测试）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                    'name': 'type-check',
+                    'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 通过。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                    'name': 'production-build',
+                    'note': '在项目根运行 corepack pnpm run build（deploy:devboard 构建阶段）成功，生成 dist 及 PWA 产物。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                    'name': 'browser-verification',
+                    'note': 'chrome_devtools 对本地 http://127.0.0.1:2048 验证：连接表头切换为上传速度排序并刷新保持；设备卡片视图排序键设为 download 并刷新保持；设置页关闭「按通配符分类」「独立延迟测试」后刷新保持；模拟 PUT 失败时本地保留 false 且基线不变，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage 不可用（fetch reject）时本地修改保留且基线不推进，恢复后刷新自动合并写回远端；远程修改 default-theme 本地未改时刷新采用远端新值并更新基线；代理域名分组 AI 表格列排序设为 content desc 后刷新保持，切换前置自定义分组时重置为无排序/asc。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': [],
+                    'name': 'deploy-devboard',
+                    'note': '在项目根运行 corepack pnpm run deploy:devboard：构建成功，但 curl http://192.168.3.22:2048 10 秒超时，未能验证开发板提供新构建资源 assets/index-CqiYPYvt.js（外部网络不可达）。',
+                    'result': 'failed',
+                  },
+                ],
+              'knownLimits':
+                [
+                  '开发板 http://192.168.3.22:2048 本次 curl 连接超时，未完成远端资源验收；本地构建与本地服务验证通过。',
+                  '本地浏览器验证时 Clash 控制器不可达，连接页无真实连接行数据，表格排序保持通过表头排序状态与 localStorage/远端同步验证；代理域名分组通过临时本地 mock 控制器完成列排序持久化验证。',
+                ],
+              'requireIndependentReview': false,
+              'summary': '修复设置持久化：统一 useStorage 包装（writeDefaults:false 并通知同步）、启动改为本地优先三方合并并以成功保存推进基线、同步安装与拉取解耦、串行同步队列+失败重试+卸载/隐藏刷新、服务端 PUT /api/storage 仅替换受管 config/ 与 setup/ 键并保留服务器自有行、客户端仅应用受管键、ProxyDomainGroupView 列排序持久化且保留切自定义分组重置规则；新增合并/队列/API 测试。',
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'settings-persistence-fix:5',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+                          'stateVersion': 8,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'settings-persistence-fix',
+                      'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'settings-persistence-fix:5',
+                          'checks':
+                            [
+                              {
+                                'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                                'name': 'server-tests',
+                                'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                                'name': 'type-check',
+                                'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                                'name': 'production-build',
+                                'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                                'result': 'passed',
+                              },
+                              {
+                                'acceptanceIds':
+                                  ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                                'name': 'browser-verification',
+                                'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A9',
+                                        'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A10',
+                                        'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A11',
+                                        'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A12',
+                                        'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                                      '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                                    ],
+                                  'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+                        },
+                    },
+                },
+            },
+            {
+              'candidateId': 'settings-persistence-fix:5',
+              'checks':
+                [
+                  {
+                    'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                    'name': 'server-tests',
+                    'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                    'name': 'type-check',
+                    'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                    'name': 'production-build',
+                    'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                    'result': 'passed',
+                  },
+                  {
+                    'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                    'name': 'browser-verification',
+                    'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                    'result': 'passed',
+                  },
+                ],
+              'response':
+                {
+                  'kind': 'final-result',
+                  'result':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A2',
+                            'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A3',
+                            'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A4',
+                            'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A5',
+                            'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A6',
+                            'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A7',
+                            'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A8',
+                            'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A9',
+                            'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A10',
+                            'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A11',
+                            'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A12',
+                            'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'attempt': 1,
+                      'iteration': 1,
+                      'requestReview':
+                        {
+                          'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                          'result': 'aligned',
+                        },
+                      'risks':
+                        [
+                          'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                          '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                        ],
+                      'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                      'verdict': 'pass',
+                    },
+                },
+              'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+            },
+            {
+              'archiveDirRef': 'docs/comet/archive/2026-12-17-settings-persistence-fix',
+              'blockers': [],
+              'candidateId': 'settings-persistence-fix:5',
+              'capabilityPeers': [],
+              'ready': true,
+              'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+              'reportStateVersion': 8,
+              'requiresReverification': false,
+              'specPreview':
+                [
+                  {
+                    'capability': 'settings-persistence',
+                    'operation': 'create',
+                    'source': 'specs/settings-persistence/spec.md',
+                  },
+                ],
+              'stateVersion': 9,
+            },
+            {
+              'archiveRef': '2026-12-17-settings-persistence-fix',
+              'specCount': 1,
+              'stateVersion': 9,
+              'transactionId': '5ed9f414-8401-4897-a049-794556f5e989',
+            },
+            {
+              'sequence': 9,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-settings-persistence-fix',
+                  'specCount': 1,
+                  'stateVersion': 9,
+                  'transactionId': '5ed9f414-8401-4897-a049-794556f5e989',
+                },
+            },
+            {
+              'sequence': 8,
+              'value':
+                {
+                  'archiveDirRef': 'docs/comet/archive/2026-12-17-settings-persistence-fix',
+                  'blockers': [],
+                  'candidateId': 'settings-persistence-fix:5',
+                  'capabilityPeers': [],
+                  'ready': true,
+                  'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+                  'reportStateVersion': 8,
+                  'requiresReverification': false,
+                  'specPreview':
+                    [
+                      {
+                        'capability': 'settings-persistence',
+                        'operation': 'create',
+                        'source': 'specs/settings-persistence/spec.md',
+                      },
+                    ],
+                  'stateVersion': 9,
+                },
+            },
+            {
+              'sequence': 5,
+              'value':
+                {
+                  'addressedAcceptanceIds':
+                    ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8', 'A9', 'A10', 'A11', 'A12'],
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                        'name': 'server-tests',
+                        'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过（含新增三方合并/过滤测试、storage-sync 队列串行/重试/刷新测试、storage-api PUT 范围与服务器自有行保留测试及原有后端选择/keepalive 测试）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                        'name': 'type-check',
+                        'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 通过。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                        'name': 'production-build',
+                        'note': '在项目根运行 corepack pnpm run build（deploy:devboard 构建阶段）成功，生成 dist 及 PWA 产物。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                        'name': 'browser-verification',
+                        'note': 'chrome_devtools 对本地 http://127.0.0.1:2048 验证：连接表头切换为上传速度排序并刷新保持；设备卡片视图排序键设为 download 并刷新保持；设置页关闭「按通配符分类」「独立延迟测试」后刷新保持；模拟 PUT 失败时本地保留 false 且基线不变，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage 不可用（fetch reject）时本地修改保留且基线不推进，恢复后刷新自动合并写回远端；远程修改 default-theme 本地未改时刷新采用远端新值并更新基线；代理域名分组 AI 表格列排序设为 content desc 后刷新保持，切换前置自定义分组时重置为无排序/asc。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': [],
+                        'name': 'deploy-devboard',
+                        'note': '在项目根运行 corepack pnpm run deploy:devboard：构建成功，但 curl http://192.168.3.22:2048 10 秒超时，未能验证开发板提供新构建资源 assets/index-CqiYPYvt.js（外部网络不可达）。',
+                        'result': 'failed',
+                      },
+                    ],
+                  'knownLimits':
+                    [
+                      '开发板 http://192.168.3.22:2048 本次 curl 连接超时，未完成远端资源验收；本地构建与本地服务验证通过。',
+                      '本地浏览器验证时 Clash 控制器不可达，连接页无真实连接行数据，表格排序保持通过表头排序状态与 localStorage/远端同步验证；代理域名分组通过临时本地 mock 控制器完成列排序持久化验证。',
+                    ],
+                  'requireIndependentReview': false,
+                  'summary': '修复设置持久化：统一 useStorage 包装（writeDefaults:false 并通知同步）、启动改为本地优先三方合并并以成功保存推进基线、同步安装与拉取解耦、串行同步队列+失败重试+卸载/隐藏刷新、服务端 PUT /api/storage 仅替换受管 config/ 与 setup/ 键并保留服务器自有行、客户端仅应用受管键、ProxyDomainGroupView 列排序持久化且保留切自定义分组重置规则；新增合并/队列/API 测试。',
+                },
+            },
+            {
+              'sequence': 4,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'settings-persistence-fix',
+                          'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'source': 'brief.md',
+                                    'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                                  },
+                                  {
+                                    'id': 'A9',
+                                    'source': 'brief.md',
+                                    'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                                  },
+                                  {
+                                    'id': 'A10',
+                                    'source': 'brief.md',
+                                    'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                                  },
+                                  {
+                                    'id': 'A11',
+                                    'source': 'brief.md',
+                                    'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                                  },
+                                  {
+                                    'id': 'A12',
+                                    'source': 'brief.md',
+                                    'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges':
+                                [
+                                  {
+                                    'capability': 'settings-persistence',
+                                    'operation': 'create',
+                                    'source': 'specs/settings-persistence/spec.md',
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 3,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐，单侧存在的键不被远端缺失删除；双方冲突时本地优先，不互相清空设置。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                      },
+                      {
+                        'id': 'A8',
+                        'source': 'brief.md',
+                        'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                      },
+                      {
+                        'id': 'A9',
+                        'source': 'brief.md',
+                        'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                      },
+                      {
+                        'id': 'A10',
+                        'source': 'brief.md',
+                        'text': '同一客户端连续触发保存（含防抖保存、立即保存、卸载刷新）时 PUT 串行执行，较旧快照不会晚到覆盖较新快照；保存失败后保持待同步状态，在页面恢复可见/网络恢复或后续写入时自动补同步到最新快照。',
+                      },
+                      {
+                        'id': 'A11',
+                        'source': 'brief.md',
+                        'text': '即使启动时 /api/storage 拉取失败、未登录或 localStorage 补丁无法安装，本地设置写入仍保存在本机并触发同步；登录/服务恢复后不会丢失本地修改；首次访问不会因 writeDefaults 把默认设置批量覆盖已有同步设置。',
+                      },
+                      {
+                        'id': 'A12',
+                        'source': 'brief.md',
+                        'text': '通过文件、URL 或自动导入应用设置时仅应用受管键并在保存成功后更新同步基线；若保存失败，下次启动仍保留本地导入值，不被远端旧快照覆盖。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges':
+                    [
+                      {
+                        'capability': 'settings-persistence',
+                        'operation': 'create',
+                        'source': 'specs/settings-persistence/spec.md',
+                      },
+                    ],
+                },
+            },
+            {
+              'sequence': 7,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'activation':
+                        {
+                          'report':
+                            {
+                              'attempt': 1,
+                              'candidateId': 'settings-persistence-fix:5',
+                              'iteration': 1,
+                              'reportRef': 'docs/comet/changes/settings-persistence-fix/verification.md',
+                              'stateVersion': 8,
+                            },
+                        },
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'settings-persistence-fix',
+                          'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                        },
+                      'outputs':
+                        {
+                          'verify.verifier':
+                            {
+                              'candidateId': 'settings-persistence-fix:5',
+                              'checks':
+                                [
+                                  {
+                                    'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                                    'name': 'server-tests',
+                                    'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                                    'name': 'type-check',
+                                    'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                                    'name': 'production-build',
+                                    'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'acceptanceIds':
+                                      ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                                    'name': 'browser-verification',
+                                    'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'response':
+                                {
+                                  'kind': 'final-result',
+                                  'result':
+                                    {
+                                      'acceptance':
+                                        [
+                                          {
+                                            'id': 'A1',
+                                            'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A2',
+                                            'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A3',
+                                            'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A4',
+                                            'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A5',
+                                            'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A6',
+                                            'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A7',
+                                            'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A8',
+                                            'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A9',
+                                            'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A10',
+                                            'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A11',
+                                            'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A12',
+                                            'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                                            'result': 'passed',
+                                          },
+                                        ],
+                                      'attempt': 1,
+                                      'iteration': 1,
+                                      'requestReview':
+                                        {
+                                          'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                                          'result': 'aligned',
+                                        },
+                                      'risks':
+                                        [
+                                          'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                                          '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                                        ],
+                                      'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                                      'verdict': 'pass',
+                                    },
+                                },
+                              'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 6,
+              'value':
+                {
+                  'candidateId': 'settings-persistence-fix:5',
+                  'checks':
+                    [
+                      {
+                        'acceptanceIds': ['A4', 'A5', 'A7', 'A8', 'A10', 'A11', 'A12'],
+                        'name': 'server-tests',
+                        'note': '在 /Users/tune/Develop/zashboard/Bin-ClashBoard 运行 node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs，146 项全部通过；含三方合并/受管过滤、同步队列串行/失败重试/可见与卸载刷新、PUT /api/storage 受管范围与服务器自有行保留、原有后端选择与 keepalive 回归测试。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A12'],
+                        'name': 'type-check',
+                        'note': '在项目根运行 corepack pnpm run type-check，vue-tsc --build --force 无错误退出。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A9', 'A11'],
+                        'name': 'production-build',
+                        'note': '在项目根运行 corepack pnpm run build 成功生成 dist（PWA 产物生成完成），包含最终格式化后的代码。',
+                        'result': 'passed',
+                      },
+                      {
+                        'acceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A9', 'A10', 'A11'],
+                        'name': 'browser-verification',
+                        'note': 'chrome_devtools 本地 http://127.0.0.1:2048 实测：连接表头切上传速度排序、设备视图排序键 download 均刷新保持；设置页关闭「按通配符分类」「独立延迟测试」刷新保持；模拟 PUT 失败时本地保留 false、基线不推进，刷新后三方合并保留本地并回写远端；模拟启动 /api/storage fetch reject 时本地修改保留且基线不推进，恢复后刷新补同步回远端；远端单独修改 default-theme 时本地刷新采用远端并推进基线；代理域名分组 AI 列排序 content desc 刷新保持，切到「前置自定义」重置为空排序/asc。',
+                        'result': 'passed',
+                      },
+                    ],
+                  'response':
+                    {
+                      'kind': 'final-result',
+                      'result':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'reason': "ConnectionTable sorting 使用 config/table-sorting；浏览器点击表头改为 ulSpeed 排序后刷新仍为 [{id:'ulSpeed',desc:false}]；设备卡片视图 config/connection-sort-key=download 刷新保持；storage-sync/server 测试通过。",
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A2',
+                                'reason': 'config/provider-proxy-category-feature-enabled 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，重新开启后刷新为 true；PUT 失败/启动存储不可用场景本地 false 保留并在恢复后回写远端。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A3',
+                                'reason': 'config/independent-latency-test 经 useStorage 写入并同步；浏览器关闭后刷新仍为 false，开启后刷新保持 true；失败与恢复场景保留本地值并补同步。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A4',
+                                'reason': 'persistentStorage 启动使用 mergeManagedStorageSnapshot(local, remote, base) 本地优先；storage-snapshot 测试覆盖本地已修改/远端旧值保留本地；浏览器模拟 PUT 失败与启动 /api/storage 失败后刷新，本地修改仍保留并在恢复后写回远端。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A5',
+                                'reason': 'server/test/storage-snapshot.test.mjs 覆盖三方合并：本地未改采用远端更新、本地已改保留本地、单侧键保留、双方冲突本地优先、无 base 首次本地优先并补齐远端缺失键；浏览器验证远端 default-theme 更新被本地刷新采用并推进基线。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A6',
+                                'reason': '启动拉取异常不抛错且保留本地快照并用 markPending 安排重试；浏览器模拟 /api/storage 不可用期间修改设置，刷新后保留且恢复后自动合并回写远端；同步队列测试覆盖失败重试与 online/可见恢复重试。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A7',
+                                'reason': 'server/index.mjs replaceSnapshot 仅删除/替换 config/、setup/ 前缀键并保留 background_image 与 rule-provider-cache/source-metadata 等行；storage-api.test.mjs 通过真实 HTTP PUT 与 replaceSnapshot 调用验证非受管键被忽略、自有行保留；客户端 filterManagedStorageSnapshot 过滤非受管键。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A8',
+                                'reason': '既有 8 项后端选择 stabilizeManagedStorageSnapshot 测试与 3 项 keepalive 测试全部保持通过；新增 mergeManagedStorageSnapshot 后端选择测试验证远端列表权威与本地有效 active 优先。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A9',
+                                'reason': 'ProxyDomainGroupView 的 sortKey/sortDirection 改为 config/proxy-domain-group-sort-key / config/proxy-domain-group-sort-direction 持久化；浏览器实测 content desc 刷新保持，切换到「前置自定义」时重置为空排序/asc（selectDomainGroup 中显式重置旧规则保留）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A10',
+                                'reason': 'createStorageSyncQueue 保证单在途 PUT、在途修改合并为最新快照后续发、失败保持 dirty 与基线不推进并按退避/online/可见重试；storage-sync.test.mjs 覆盖防抖、串行防旧请求覆盖、失败自动重试、可见/网络恢复重试、卸载 keepalive flush 与 syncNow 等待在途请求。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A11',
+                                'reason': 'setupStorageSync 在 initializePersistentStorage 开头执行，与拉取/401 解耦；localStorage 补丁赋值包裹 try/catch，useStorage 包装直接 notifyManagedStorageChange；包装强制 writeDefaults:false；浏览器模拟启动 fetch reject 时修改设置仍持久化并在恢复后同步；type-check 与构建通过。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A12',
+                                'reason': 'normalize/apply/persist 仅处理受管键；persistManagedStorageSnapshot 先应用本地快照再经同步队列保存，仅 onSaved（PUT 成功）后 writeBaselineSnapshot；保存失败不推进基线，下次启动本地导入值相对旧基线为本地修改从而优先保留；代码审查对齐 URL/文件/自动导入调用路径。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'attempt': 1,
+                          'iteration': 1,
+                          'requestReview':
+                            {
+                              'reason': '原始请求要求连接页表格排序、按通配符分类、独立延迟测试在刷新后保持，并对照官方排查其他会丢失的持久化设置一并修复；实现按已确认 Shape（含用户确认的 A10–A12 扩展范围）修复启动 remote-wins 覆盖、同步安装依赖拉取/补丁、乱序 PUT、默认值回写、服务端误删自有行与 ProxyDomainGroupView 排序丢失，保留既有后端选择语义与非目标（未实现内核设置同步、未持久化临时 UI 状态），未发现范围缩减或冲突。',
+                              'result': 'aligned',
+                            },
+                          'risks':
+                            [
+                              'corepack pnpm run deploy:devboard 构建成功，但开发板 http://192.168.3.22:2048 curl 超时未能验证远端服务新资源；属外部网络不可达，不影响本次设置持久化功能验收。',
+                              '本地浏览器验证连接页时无可用 Clash 控制器，连接表格排序持久化通过表头点击与 localStorage/远端存储状态验证；代理域名分组通过临时本地 mock 控制器验证列排序持久化。',
+                            ],
+                          'summary': '全部 A1–A12 验收通过：本地优先三方合并与成功保存推进基线、useStorage 统一包装与 writeDefaults:false、同步机制与拉取解耦及串行重试、服务端受管前缀替换保留自有行、代理域名分组列排序持久化均已实现；146 项服务端测试、type-check、生产构建与浏览器场景验证通过。deploy:devboard 的构建步骤已成功，仅开发板网络探测超时（已如实记录）。',
+                          'verdict': 'pass',
+                        },
+                    },
+                  'verifierExecutionRef': 'native-settings-persistence-fix-claude',
+                },
+            },
+            {
+              'sequence': 2,
+              'value':
+                {
+                  'choice': 'rejected',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'settings-persistence-fix',
+                          'task': '我们的连接页面表格状态，我把它调整为我们的下载速度优先，但是每次刷新之后就会丢失记忆。按通配符分类 我把它关闭了，每次刷新又会打开，独立延迟测试也是。/Users/tune/Develop/zashboard 你好好看看官方它是怎么做的？为什么我们这么多被子都会丢失？还有哪一些是没有注意到的，也是会丢失？一并修复。',
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'source': 'brief.md',
+                                    'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                                  },
+                                  {
+                                    'id': 'A9',
+                                    'source': 'brief.md',
+                                    'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges':
+                                [
+                                  {
+                                    'capability': 'settings-persistence',
+                                    'operation': 'create',
+                                    'source': 'specs/settings-persistence/spec.md',
+                                  },
+                                ],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 1,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': '连接页表格排序偏好（经典表格点击列头排序，例如下载速度降序；以及按设备卡片视图的排序键与升降序）在刷新页面后保持，不恢复默认排序。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': '「按通配符分类」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': '「独立延迟测试」关闭后刷新或重新打开面板仍保持关闭；重新开启后刷新仍保持开启。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': '本地已修改但尚未同步、或服务端仍是旧快照值时，刷新页面不会用远端旧值覆盖本地 config/ 与 setup/ 设置；本地修改保留并在同步恢复后写入服务端。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': '启动合并按三方语义处理：本地未修改的键采用远端更新，本地已修改的键保留本地修改，缺失键从对端补齐；双方冲突时本地优先，不互相清空设置。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': '/api/storage 不可用或保存失败时，设置仍保存在本机且刷新后保留；服务恢复后能自动补同步，不出现回退。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': '服务端 PUT /api/storage 只替换受管前缀 config/、setup/ 的键并保留服务器自有行（如 rule-provider-cache/source-metadata、背景图键）；客户端忽略非受管键，不将其写入 localStorage。',
+                      },
+                      {
+                        'id': 'A8',
+                        'source': 'brief.md',
+                        'text': '既有后端选择持久化行为不回退：远端列表权威、本地有效 active 优先、远端为空回退本地有效列表、立即同步与 keepalive 大小保护均保持通过。',
+                      },
+                      {
+                        'id': 'A9',
+                        'source': 'brief.md',
+                        'text': '代理域名分组表格的列排序状态在刷新后保持，且分组切换时的既有排序重置规则不变。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges':
+                    [
+                      {
+                        'capability': 'settings-persistence',
+                        'operation': 'create',
+                        'source': 'specs/settings-persistence/spec.md',
+                      },
+                    ],
+                },
+            },
+            {
+              'sequence': 10,
+              'value':
+                {
+                  'archiveRef': '2026-12-17-settings-persistence-fix',
+                  'change': 'settings-persistence-fix',
+                  'runId': 'settings-persistence-fix',
+                  'specs': [{ 'capability': 'settings-persistence', 'operation': 'create' }],
+                  'stateVersion': 10,
+                  'transactionId': '5ed9f414-8401-4897-a049-794556f5e989',
+                },
+            },
+          ],
+        'nodes':
+          [
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': null, 'right': 0, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 3, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 2, 'left': null, 'right': 2, 'height': 2 },
+            { 'key': 'build.builder', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 2, 'left': 4, 'right': 2, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 3, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 6, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 5, 'left': 6, 'right': 7, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 2, 'left': 4, 'right': 8, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 7, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 4, 'left': 10, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 2, 'left': 11, 'right': 8, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 7, 'left': 13, 'right': 14, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 2, 'left': 15, 'right': 8, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 10, 'left': 17, 'right': 18, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 15, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 14, 'left': 20, 'right': 21, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 19, 'right': 22, 'height': 3 },
+            { 'key': 'shape.prepare', 'value': 17, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 16, 'left': null, 'right': 24, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': null, 'right': 26, 'height': 2 },
+            { 'key': 'build.builder', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 28, 'right': 26, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 15, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 14, 'left': 30, 'right': 31, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 28, 'right': 32, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 10, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 11, 'left': 34, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 35, 'right': 32, 'height': 3 },
+            { 'key': 'archive.finalize', 'value': 18, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.execute', 'value': 9, 'left': null, 'right': 37, 'height': 2 },
+            { 'key': 'build.builder', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 10, 'left': 38, 'right': 39, 'height': 3 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 40, 'right': 32, 'height': 4 },
+            { 'key': 'shape.prepare', 'value': 17, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 16, 'left': null, 'right': 43, 'height': 2 },
+            { 'key': 'build.builder', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 15, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 13, 'left': null, 'right': 46, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 12, 'left': 45, 'right': 47, 'height': 3 },
+          ],
+        'maps': [null, 1, 3, 5, 9, 12, 16, 23, 25, 27, 29, 33, 36, 41, 42, 44, 48],
+        'bindings':
+          [
+            { 'path': ['actions', '0', 'input', 'outputs'], 'map': 0 },
+            { 'path': ['actions', '1', 'input', 'outputs'], 'map': 1 },
+            { 'path': ['actions', '2', 'input', 'outputs'], 'map': 2 },
+            { 'path': ['actions', '3', 'input', 'outputs'], 'map': 3 },
+            { 'path': ['actions', '4', 'input', 'outputs'], 'map': 4 },
+            { 'path': ['actions', '5', 'input', 'outputs'], 'map': 5 },
+            { 'path': ['actions', '6', 'input', 'outputs'], 'map': 6 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:1', 'results'], 'map': 0 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:10', 'results'], 'map': 7 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:3', 'results'], 'map': 8 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:5', 'results'], 'map': 9 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:6', 'results'], 'map': 10 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:8', 'results'], 'map': 11 },
+            { 'path': ['actionContexts', 'settings-persistence-fix:9', 'results'], 'map': 12 },
+            { 'path': ['outputs'], 'map': 13 },
+            { 'path': ['waits', '0', 'results'], 'map': 14 },
+            { 'path': ['waits', '1', 'results'], 'map': 15 },
+            { 'path': ['waits', '2', 'results'], 'map': 16 },
+          ],
+      },
+    'storageHash': '6e7630ce5ebda9b81067f6faacf50153582c12aa6dce4631332e2a3a1e66f91d',
+  }

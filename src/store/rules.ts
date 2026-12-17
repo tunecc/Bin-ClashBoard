@@ -1,9 +1,9 @@
 import { fetchRuleProvidersAPI, fetchRulesAPI } from '@/api'
+import { useStorage } from '@/composables/useStorage'
 import { RULE_TAB_TYPE } from '@/constant'
 import { isProxyRuleEnabled, isRuleSetProxyRule } from '@/helper/proxyDomainGroups'
 import { fetchServerApi } from '@/store/auth'
 import type { Rule, RuleProvider } from '@/types'
-import { useStorage } from '@vueuse/core'
 import { computed, ref } from 'vue'
 
 export type RuleRefreshPhase = 'idle' | 'provider' | 'cache'
@@ -192,7 +192,10 @@ export const visibleRuleProviderList = computed(() => {
       const rightReferencedOrder = referencedRuleProviderOrderIndexMap.value.get(right.name)
 
       if (leftReferencedOrder !== undefined || rightReferencedOrder !== undefined) {
-        return (leftReferencedOrder ?? Number.MAX_SAFE_INTEGER) - (rightReferencedOrder ?? Number.MAX_SAFE_INTEGER)
+        return (
+          (leftReferencedOrder ?? Number.MAX_SAFE_INTEGER) -
+          (rightReferencedOrder ?? Number.MAX_SAFE_INTEGER)
+        )
       }
 
       const leftOrder = ruleProviderOrderIndexMap.value.get(left.name)
@@ -337,7 +340,9 @@ export const startBackgroundRuleRefresh = async (
 
   if (!response.ok) {
     const errorBody = (await response.json().catch(() => null)) as { message?: string } | null
-    throw new Error(errorBody?.message || `Failed to start background rule refresh: ${response.status}`)
+    throw new Error(
+      errorBody?.message || `Failed to start background rule refresh: ${response.status}`,
+    )
   }
 
   return (await response.json()) as {
@@ -369,7 +374,9 @@ export const cancelBackgroundRuleRefresh = async () => {
 
   if (!response.ok) {
     const errorBody = (await response.json().catch(() => null)) as { message?: string } | null
-    throw new Error(errorBody?.message || `Failed to cancel background rule refresh: ${response.status}`)
+    throw new Error(
+      errorBody?.message || `Failed to cancel background rule refresh: ${response.status}`,
+    )
   }
 
   return (await response.json()) as {

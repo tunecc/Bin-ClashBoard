@@ -1,3 +1,4 @@
+import { useStorage } from '@/composables/useStorage'
 import { showConfirmDialog } from '@/helper/confirmDialog'
 import { showNotification } from '@/helper/notification'
 import {
@@ -8,7 +9,6 @@ import {
   stabilizeManagedStorageSnapshot,
 } from '@/helper/persistentStorage'
 import { i18n } from '@/i18n'
-import { useStorage } from '@vueuse/core'
 const IMPORT_SETTINGS_URL_KEY = 'config/import-settings-url'
 
 export const DEFAULT_SETTINGS_URL = './zashboard-settings.json'

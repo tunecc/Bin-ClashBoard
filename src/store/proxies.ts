@@ -9,6 +9,7 @@ import {
   isSingBox,
   selectProxyAPI,
 } from '@/api'
+import { useStorage } from '@/composables/useStorage'
 import {
   GLOBAL,
   IPV6_TEST_URL,
@@ -22,7 +23,6 @@ import { isProxyGroup } from '@/helper'
 import { resolveLatencyHistory } from '@/helper/latencyHistory'
 import { showNotification } from '@/helper/notification'
 import type { History, Proxy, ProxyProvider } from '@/types'
-import { useStorage } from '@vueuse/core'
 import { last } from 'lodash'
 import pLimit from 'p-limit'
 import { computed, ref } from 'vue'

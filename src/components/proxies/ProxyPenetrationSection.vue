@@ -70,10 +70,10 @@
 </template>
 
 <script setup lang="ts">
+import { useStorage } from '@/composables/useStorage'
 import { getDescendantProxyGroups, getProxyGroupChains, proxyMap } from '@/store/proxies'
 import { collapseGroupMap } from '@/store/settings'
 import { ChevronDownIcon } from '@heroicons/vue/24/outline'
-import { useStorage } from '@vueuse/core'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import ProxyEmbeddedGroup from './ProxyEmbeddedGroup.vue'

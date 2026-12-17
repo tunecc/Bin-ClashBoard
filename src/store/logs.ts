@@ -1,7 +1,7 @@
 import { fetchLogsAPI } from '@/api'
+import { useStorage } from '@/composables/useStorage'
 import { LOG_LEVEL } from '@/constant'
 import type { Log, LogWithSeq } from '@/types'
-import { useStorage } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { throttle } from 'lodash'
 import { ref, watch } from 'vue'

@@ -1,3 +1,4 @@
+import { useStorage } from '@/composables/useStorage'
 import {
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   DETAILED_CARD_STYLE,
@@ -26,7 +27,6 @@ import {
 import { migrateProxyCardMinWidth } from '@/helper/proxyLayout'
 import { getMinCardWidth, isMiddleScreen, isPreferredDark } from '@/helper/utils'
 import type { SourceIPLabel } from '@/types'
-import { useStorage } from '@vueuse/core'
 import { computed } from 'vue'
 
 // global

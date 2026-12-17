@@ -2,28 +2,27 @@ import { fetchServerApi, serverAccessPasswordEnabled, serverAuthenticated } from
 import {
   ACTIVE_UUID_KEY,
   BACKEND_LIST_KEY,
-  LEGACY_ACCESS_AUTH_KEY,
+  filterManagedStorageSnapshot,
+  isManagedStorageKey,
+  mergeManagedStorageSnapshot,
   shouldUseStorageKeepalive,
+  snapshotsEqual,
   stabilizeManagedStorageSnapshot,
   type StorageSnapshot,
 } from './storageSnapshot'
+import { createStorageSyncQueue } from './storageSync'
 
 export { stabilizeManagedStorageSnapshot }
 
-const STORAGE_PREFIXES = ['config/', 'setup/']
 const STORAGE_API_URL = '/api/storage'
 const SYNC_DELAY_MS = 400
-
-let syncTimer: number | undefined
-let syncingImmediate = false
-let pendingImmediateSync = false
-let patchInstalled = false
+const SYNC_BASE_STORAGE_KEY = 'zashboard:storage-sync-base'
 
 const IMMEDIATE_SYNC_KEYS = new Set([BACKEND_LIST_KEY, ACTIVE_UUID_KEY])
 
-const isManagedKey = (key: string) => {
-  return STORAGE_PREFIXES.some((prefix) => key.startsWith(prefix))
-}
+let patchInstalled = false
+let listenersInstalled = false
+let suppressingWriteNotifications = false
 
 const readLocalSnapshot = (): StorageSnapshot => {
   const snapshot: StorageSnapshot = {}
@@ -31,7 +30,7 @@ const readLocalSnapshot = (): StorageSnapshot => {
   for (let index = 0; index < localStorage.length; index++) {
     const key = localStorage.key(index)
 
-    if (!key || !isManagedKey(key)) continue
+    if (!key || !isManagedStorageKey(key)) continue
 
     const value = localStorage.getItem(key)
 
@@ -48,35 +47,58 @@ export const getManagedStorageSnapshot = () => {
 }
 
 export const normalizeManagedStorageSnapshot = (snapshot: Record<string, unknown>) => {
-  const normalized: Record<string, string> = {}
+  return filterManagedStorageSnapshot(snapshot)
+}
 
-  Object.entries(snapshot).forEach(([key, value]) => {
-    if (key === LEGACY_ACCESS_AUTH_KEY) {
-      return
+const readBaselineSnapshot = (): StorageSnapshot | null => {
+  try {
+    const raw = localStorage.getItem(SYNC_BASE_STORAGE_KEY)
+
+    if (!raw) return null
+
+    const parsed = JSON.parse(raw)
+
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return null
     }
 
-    if (!isManagedKey(key) || typeof value !== 'string') {
-      return
-    }
+    return filterManagedStorageSnapshot(parsed as Record<string, unknown>)
+  } catch {
+    return null
+  }
+}
 
-    normalized[key] = value
-  })
-
-  return normalized
+const writeBaselineSnapshot = (snapshot: StorageSnapshot) => {
+  try {
+    localStorage.setItem(
+      SYNC_BASE_STORAGE_KEY,
+      JSON.stringify(filterManagedStorageSnapshot(snapshot)),
+    )
+  } catch (error) {
+    console.warn('Failed to persist storage sync baseline', error)
+  }
 }
 
 const replaceLocalSnapshot = (snapshot: StorageSnapshot) => {
-  Object.keys(readLocalSnapshot()).forEach((key) => {
-    if (!(key in snapshot)) {
-      localStorage.removeItem(key)
-    }
-  })
+  const managedSnapshot = filterManagedStorageSnapshot(snapshot)
+  const previousSnapshot = readLocalSnapshot()
 
-  Object.entries(snapshot).forEach(([key, value]) => {
-    localStorage.setItem(key, value)
-  })
+  suppressingWriteNotifications = true
+  try {
+    Object.keys(previousSnapshot).forEach((key) => {
+      if (!(key in managedSnapshot)) {
+        localStorage.removeItem(key)
+      }
+    })
 
-  localStorage.removeItem(LEGACY_ACCESS_AUTH_KEY)
+    Object.entries(managedSnapshot).forEach(([key, value]) => {
+      if (previousSnapshot[key] !== value || localStorage.getItem(key) !== value) {
+        localStorage.setItem(key, value)
+      }
+    })
+  } finally {
+    suppressingWriteNotifications = false
+  }
 }
 
 export const applyManagedStorageSnapshot = (snapshot: StorageSnapshot) => {
@@ -95,10 +117,10 @@ const fetchRemoteSnapshot = async () => {
   }
 
   const data = (await response.json()) as {
-    entries?: Record<string, string>
+    entries?: Record<string, unknown>
   }
 
-  return data.entries || {}
+  return filterManagedStorageSnapshot(data.entries || {})
 }
 
 const saveRemoteSnapshot = async (
@@ -107,7 +129,8 @@ const saveRemoteSnapshot = async (
     keepalive?: boolean
   } = {},
 ) => {
-  const body = JSON.stringify({ entries: snapshot })
+  const managedSnapshot = filterManagedStorageSnapshot(snapshot)
+  const body = JSON.stringify({ entries: managedSnapshot })
   const keepalive = Boolean(options.keepalive) && shouldUseStorageKeepalive(body)
   const response = await fetchServerApi(STORAGE_API_URL, {
     method: 'PUT',
@@ -121,62 +144,85 @@ const saveRemoteSnapshot = async (
   if (!response.ok) {
     throw new Error(`Failed to save persisted storage: ${response.status}`)
   }
+
+  return managedSnapshot
 }
+
+const syncQueue = createStorageSyncQueue({
+  readSnapshot: readLocalSnapshot,
+  saveSnapshot: async (snapshot, { keepalive }) => {
+    return saveRemoteSnapshot(snapshot, { keepalive })
+  },
+  onSaved: (savedSnapshot) => {
+    writeBaselineSnapshot(savedSnapshot)
+  },
+  onError: (error) => {
+    console.warn('Failed to sync persisted storage', error)
+  },
+  delayMs: SYNC_DELAY_MS,
+})
 
 export const persistManagedStorageSnapshot = async (snapshot: Record<string, string>) => {
-  await saveRemoteSnapshot(snapshot)
-}
+  const normalizedSnapshot = normalizeManagedStorageSnapshot(snapshot)
 
-const flushSnapshot = async () => {
-  syncTimer = undefined
-  await saveRemoteSnapshot(readLocalSnapshot())
-}
-
-const flushImmediateSnapshot = async () => {
-  if (syncTimer) {
-    window.clearTimeout(syncTimer)
-    syncTimer = undefined
+  if (!snapshotsEqual(readLocalSnapshot(), normalizedSnapshot)) {
+    replaceLocalSnapshot(normalizedSnapshot)
   }
 
-  if (syncingImmediate) {
-    pendingImmediateSync = true
+  syncQueue.notifyChange()
+  await syncQueue.syncNow()
+}
+
+export const notifyManagedStorageChange = (key: string) => {
+  if (!isManagedStorageKey(key)) return
+
+  if (IMMEDIATE_SYNC_KEYS.has(key)) {
+    syncQueue.notifyChange({ immediate: true })
     return
   }
 
-  syncingImmediate = true
-  try {
-    do {
-      pendingImmediateSync = false
-      await saveRemoteSnapshot(readLocalSnapshot(), { keepalive: true })
-    } while (pendingImmediateSync)
-  } finally {
-    syncingImmediate = false
-  }
-}
-
-const scheduleSync = () => {
-  if (syncTimer) {
-    window.clearTimeout(syncTimer)
-  }
-
-  syncTimer = window.setTimeout(() => {
-    void flushSnapshot().catch((error) => {
-      console.warn('Failed to sync persisted storage', error)
-    })
-  }, SYNC_DELAY_MS)
+  syncQueue.notifyChange()
 }
 
 const syncKeyChange = (key: string) => {
-  if (!isManagedKey(key)) return
+  if (suppressingWriteNotifications) return
 
-  if (IMMEDIATE_SYNC_KEYS.has(key)) {
-    void flushImmediateSnapshot().catch((error) => {
-      console.warn('Failed to sync persisted storage', error)
-    })
-    return
-  }
+  notifyManagedStorageChange(key)
+}
 
-  scheduleSync()
+const flushPendingStorage = (keepalive: boolean) => {
+  syncQueue.flush({ keepalive })
+}
+
+const retryPendingStorage = () => {
+  syncQueue.retryNow()
+}
+
+const installStorageListeners = () => {
+  if (listenersInstalled) return
+
+  listenersInstalled = true
+
+  window.addEventListener('beforeunload', () => {
+    flushPendingStorage(true)
+  })
+
+  window.addEventListener('pagehide', () => {
+    flushPendingStorage(true)
+  })
+
+  window.addEventListener('online', () => {
+    retryPendingStorage()
+  })
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      flushPendingStorage(true)
+      return
+    }
+
+    retryPendingStorage()
+  })
 }
 
 const installStoragePatch = () => {
@@ -184,67 +230,93 @@ const installStoragePatch = () => {
 
   patchInstalled = true
 
-  const nativeSetItem = localStorage.setItem.bind(localStorage)
-  const nativeRemoveItem = localStorage.removeItem.bind(localStorage)
-  const nativeClear = localStorage.clear.bind(localStorage)
+  try {
+    const nativeSetItem = localStorage.setItem.bind(localStorage)
+    const nativeRemoveItem = localStorage.removeItem.bind(localStorage)
+    const nativeClear = localStorage.clear.bind(localStorage)
 
-  localStorage.setItem = ((key: string, value: string) => {
-    nativeSetItem(key, value)
-    syncKeyChange(key)
-  }) as typeof localStorage.setItem
-
-  localStorage.removeItem = ((key: string) => {
-    nativeRemoveItem(key)
-    syncKeyChange(key)
-  }) as typeof localStorage.removeItem
-
-  localStorage.clear = (() => {
-    return () => {
-      const hadManagedEntries = Object.keys(readLocalSnapshot()).length > 0
-
-      nativeClear()
-
-      if (hadManagedEntries) {
-        scheduleSync()
-      }
+    try {
+      localStorage.setItem = ((key: string, value: string) => {
+        nativeSetItem(key, value)
+        syncKeyChange(key)
+      }) as typeof localStorage.setItem
+    } catch (error) {
+      console.warn('Unable to patch localStorage.setItem for storage sync', error)
     }
-  })() as typeof localStorage.clear
 
-  window.addEventListener('beforeunload', () => {
-    if (!syncTimer) return
+    try {
+      localStorage.removeItem = ((key: string) => {
+        nativeRemoveItem(key)
+        syncKeyChange(key)
+      }) as typeof localStorage.removeItem
+    } catch (error) {
+      console.warn('Unable to patch localStorage.removeItem for storage sync', error)
+    }
 
-    void saveRemoteSnapshot(readLocalSnapshot(), { keepalive: true }).catch(() => {
-      // Ignore final sync errors during page unload.
-    })
-  })
+    try {
+      localStorage.clear = (() => {
+        return () => {
+          const hadManagedEntries = Object.keys(readLocalSnapshot()).length > 0
+
+          nativeClear()
+
+          if (hadManagedEntries) {
+            syncQueue.notifyChange()
+          }
+        }
+      })() as typeof localStorage.clear
+    } catch (error) {
+      console.warn('Unable to patch localStorage.clear for storage sync', error)
+    }
+  } catch (error) {
+    console.warn('Unable to install storage sync patch', error)
+  }
 }
 
-export const initializePersistentStorage = async () => {
-  const localSnapshot = readLocalSnapshot()
+const setupStorageSync = () => {
+  installStoragePatch()
+  installStorageListeners()
+}
+
+const initializePersistentStorage = async () => {
+  setupStorageSync()
 
   if (serverAccessPasswordEnabled.value && !serverAuthenticated.value) {
-    installStoragePatch()
     return
   }
 
   try {
     const remoteSnapshot = await fetchRemoteSnapshot()
-    const stabilizedRemoteSnapshot = stabilizeManagedStorageSnapshot(remoteSnapshot, localSnapshot)
+    const localSnapshot = readLocalSnapshot()
+    const baseSnapshot = readBaselineSnapshot()
+    const mergedSnapshot = mergeManagedStorageSnapshot({
+      local: localSnapshot,
+      remote: remoteSnapshot,
+      base: baseSnapshot,
+    })
 
-    if (Object.keys(stabilizedRemoteSnapshot).length > 0) {
-      replaceLocalSnapshot(stabilizedRemoteSnapshot)
-      if (JSON.stringify(stabilizedRemoteSnapshot) !== JSON.stringify(remoteSnapshot)) {
-        await saveRemoteSnapshot(stabilizedRemoteSnapshot)
+    replaceLocalSnapshot(mergedSnapshot)
+
+    if (!snapshotsEqual(mergedSnapshot, remoteSnapshot)) {
+      try {
+        syncQueue.markPending()
+        await syncQueue.syncNow()
+      } catch (error) {
+        console.warn('Failed to sync merged persisted storage', error)
       }
-    } else if (Object.keys(localSnapshot).length > 0) {
-      await saveRemoteSnapshot(stabilizeManagedStorageSnapshot(localSnapshot))
+    } else {
+      writeBaselineSnapshot(mergedSnapshot)
     }
-
-    installStoragePatch()
   } catch (error) {
     console.warn(
       'Persistent storage backend unavailable, falling back to browser storage only',
       error,
     )
+
+    if (Object.keys(readLocalSnapshot()).length > 0) {
+      syncQueue.markPending()
+    }
   }
 }
+
+export { initializePersistentStorage }

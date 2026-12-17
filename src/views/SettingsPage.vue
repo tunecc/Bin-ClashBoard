@@ -41,6 +41,7 @@ import ProxiesSettings from '@/components/settings/ProxiesSettings.vue'
 import SettingsMenu from '@/components/settings/SettingsMenu.vue'
 import { usePaddingForViews } from '@/composables/paddingViews'
 import { isSettingVisible } from '@/composables/settings'
+import { useStorage } from '@/composables/useStorage'
 import { SETTINGS_CATEGORIES } from '@/config/settingsItems'
 import { SETTINGS_MENU_KEY } from '@/constant'
 import { isMiddleScreen } from '@/helper/utils'
@@ -52,7 +53,6 @@ import {
   HomeIcon,
   ServerIcon,
 } from '@heroicons/vue/24/outline'
-import { useStorage } from '@vueuse/core'
 import { throttle } from 'lodash'
 import type { Component } from 'vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'

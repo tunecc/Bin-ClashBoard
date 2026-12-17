@@ -1,5 +1,6 @@
 import { disconnectByIdAPI, fetchConnectionsAPI } from '@/api'
 import { getConnectionGeoIPInfoSync } from '@/api/connection-geoip'
+import { useStorage } from '@/composables/useStorage'
 import {
   CONNECTIONS_TABLE_ACCESSOR_KEY,
   CONNECTION_TAB_TYPE,
@@ -9,7 +10,7 @@ import {
 import { getChainsStringFromConnection, getInboundUserFromConnection } from '@/helper'
 import { getIPLabelFromMap } from '@/helper/sourceip'
 import type { Connection, ConnectionRawMessage } from '@/types'
-import { useStorage, watchOnce } from '@vueuse/core'
+import { watchOnce } from '@vueuse/core'
 import dayjs from 'dayjs'
 import { computed, ref, watch } from 'vue'
 import { initAggregatedDataMap, saveConnectionHistory } from './connHistory'

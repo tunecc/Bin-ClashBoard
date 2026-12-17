@@ -1,3 +1,4 @@
+import { useStorage } from '@/composables/useStorage'
 import {
   BUILTIN_NODES_ID,
   BUILTIN_STRATEGY_ID,
@@ -8,7 +9,6 @@ import {
   type Folder,
   type FolderState,
 } from '@/helper/proxyFolders'
-import { useStorage } from '@vueuse/core'
 import { v4 as uuid } from 'uuid'
 import { computed, watch } from 'vue'
 

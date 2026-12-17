@@ -61,6 +61,7 @@ const ACCESS_SESSION_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
 const ACCESS_PASSWORD_REQUIRED_CODE = 'ACCESS_PASSWORD_REQUIRED'
 const ACCESS_PASSWORD_INVALID_CODE = 'ACCESS_PASSWORD_INVALID'
 const RULE_SOURCE_SSH_REQUIRED_CODE = 'RULE_SOURCE_SSH_REQUIRED'
+const RULE_SOURCE_DETECT_FAILED_CODE = 'RULE_SOURCE_DETECT_FAILED'
 const accessSessionSecret = randomBytes(32).toString('hex')
 const configuredRuleProviderAutoRefreshCheckMs = Number.parseInt(
   String(process.env.ZASHBOARD_RULE_PROVIDER_CACHE_AUTO_REFRESH_CHECK_MS || ''),
@@ -386,8 +387,12 @@ const readActiveBackendConfig = () => {
         typeof backend === 'object' &&
         backend.uuid === activeUuid &&
         typeof backend.protocol === 'string' &&
+        backend.protocol.trim() !== '' &&
         typeof backend.host === 'string' &&
-        typeof backend.port === 'string',
+        backend.host.trim() !== '' &&
+        (typeof backend.port === 'string'
+          ? backend.port.trim() !== ''
+          : typeof backend.port === 'number' && Number.isFinite(backend.port)),
     ) || null
   )
 }
@@ -477,9 +482,45 @@ const createRuleSourceSshRequiredMessage = (detail = '', locale = 'zh-CN') => {
   return message.join(' ')
 }
 
+const ruleSourceDetectFailedMessages = {
+  'en-US': {
+    intro: 'Rule source detection failed. Check the SSH account, password and OpenClash/Nikki configuration, then detect again.',
+    detailPrefix: 'Current error:',
+  },
+  'zh-CN': {
+    intro: '规则源检测失败，请检查 SSH 账号、密码和 OpenClash/Nikki 配置后重新检测。',
+    detailPrefix: '当前错误：',
+  },
+  'zh-TW': {
+    intro: '規則源檢測失敗，請檢查 SSH 帳號、密碼和 OpenClash/Nikki 設定後重新檢測。',
+    detailPrefix: '目前錯誤：',
+  },
+  'ru-RU': {
+    intro: 'Проверка источника правил не удалась. Проверьте SSH-аккаунт, пароль и настройки OpenClash/Nikki, затем повторите проверку.',
+    detailPrefix: 'Текущая ошибка:',
+  },
+}
+
+const createRuleSourceDetectFailedMessage = (detail = '', locale = 'zh-CN') => {
+  const messages =
+    ruleSourceDetectFailedMessages[supportedLocales.includes(locale) ? locale : normalizeLocale(locale)] ||
+    ruleSourceDetectFailedMessages['zh-CN']
+  const message = [messages.intro]
+
+  if (detail) {
+    message.push(`${messages.detailPrefix}${detail}`)
+  }
+
+  return message.join(' ')
+}
+
 const getLocalizedErrorMessage = (error, req) => {
   if (getErrorCode(error) === RULE_SOURCE_SSH_REQUIRED_CODE) {
     return createRuleSourceSshRequiredMessage(getErrorDetail(error), getRequestLocale(req))
+  }
+
+  if (getErrorCode(error) === RULE_SOURCE_DETECT_FAILED_CODE) {
+    return createRuleSourceDetectFailedMessage(getErrorDetail(error), getRequestLocale(req))
   }
 
   return getErrorMessage(error)
@@ -494,17 +535,27 @@ const createRuleSourceSshRequiredError = (detail = '') => {
   return error
 }
 
+const createRuleSourceDetectFailedError = (detail = '') => {
+  const message = createRuleSourceDetectFailedMessage(detail)
+  const error = new Error(message)
+  error.code = RULE_SOURCE_DETECT_FAILED_CODE
+  error.detail = detail
+
+  return error
+}
+
 const readOpenWrtRuleSourceSshConfig = (backend = readActiveBackendConfig()) => {
   const host = parseStoredString(process.env.ZASHBOARD_OPENWRT_SSH_HOST || backend?.host)
-  const port =
-    Number.parseInt(
-      parseStoredString(
-        process.env.ZASHBOARD_OPENWRT_SSH_PORT ||
-          backend?.ruleSourceSshPort ||
-          '22',
-      ),
-      10,
-    ) || 22
+  const port = (() => {
+    const rawPort = process.env.ZASHBOARD_OPENWRT_SSH_PORT ?? backend?.ruleSourceSshPort ?? '22'
+    const normalizedPort =
+      typeof rawPort === 'number' && Number.isFinite(rawPort)
+        ? String(rawPort)
+        : parseStoredString(rawPort)
+    const parsedPort = Number.parseInt(normalizedPort, 10)
+
+    return Number.isFinite(parsedPort) && parsedPort > 0 ? parsedPort : 22
+  })()
   const username = parseStoredString(
     process.env.ZASHBOARD_OPENWRT_SSH_USER ||
       process.env.ZASHBOARD_OPENWRT_SSH_USERNAME ||
@@ -549,17 +600,32 @@ const normalizeOpenWrtRuleSourceSshConfigInput = (input = {}) => {
   }
 }
 
-const saveOpenWrtRuleSourceSshConfig = (config) => {
+const saveOpenWrtRuleSourceSshConfig = (config, options = {}) => {
   const backendListRow = getStorageValueStatement.get(SETUP_API_LIST_KEY)
   const activeUuidRow = getStorageValueStatement.get(SETUP_ACTIVE_UUID_KEY)
   const backendList = parseStoredJson(backendListRow?.value, [])
   const activeUuid = parseStoredString(activeUuidRow?.value)
+  const requestedBackendUuid = parseStoredString(options.backendUuid)
+  const targetUuid = requestedBackendUuid || activeUuid
 
-  if (!Array.isArray(backendList) || !activeUuid) {
+  if (!Array.isArray(backendList) || !targetUuid) {
     throw new Error('No active backend configured')
   }
 
-  const backendIndex = backendList.findIndex((backend) => backend?.uuid === activeUuid)
+  let backendIndex = backendList.findIndex((backend) => backend?.uuid === targetUuid)
+
+  if (
+    backendIndex === -1 &&
+    options.backend &&
+    typeof options.backend === 'object' &&
+    options.backend.uuid === targetUuid
+  ) {
+    backendList.push({
+      ...options.backend,
+      uuid: targetUuid,
+    })
+    backendIndex = backendList.length - 1
+  }
 
   if (backendIndex === -1) {
     throw new Error('No active backend configured')
@@ -574,6 +640,8 @@ const saveOpenWrtRuleSourceSshConfig = (config) => {
   }
 
   upsertStorageValueStatement.run(SETUP_API_LIST_KEY, JSON.stringify(backendList))
+
+  return backendList[backendIndex]
 }
 
 const shellQuote = (value) => `'${String(value).replace(/'/g, "'\\''")}'`
@@ -1556,7 +1624,7 @@ const assertRuleSourceReadyForSync = async () => {
       required: true,
     })
   } catch (error) {
-    throw createRuleSourceSshRequiredError(getErrorMessage(error))
+    throw createRuleSourceDetectFailedError(getErrorMessage(error))
   }
 }
 
@@ -4943,13 +5011,19 @@ app.get('/api/proxy-domain-custom-sections', async (_req, res) => {
 
 app.put('/api/openwrt-rule-source/config', (req, res) => {
   const config = normalizeOpenWrtRuleSourceSshConfigInput(req.body?.config || req.body)
+  const backendUuid = parseStoredString(
+    req.body?.backendUuid || req.body?.uuid || req.body?.config?.backendUuid,
+  )
+  const backend =
+    req.body?.backend && typeof req.body.backend === 'object' ? req.body.backend : undefined
 
   try {
-    saveOpenWrtRuleSourceSshConfig(config)
+    const savedBackend = saveOpenWrtRuleSourceSshConfig(config, { backendUuid, backend })
 
     res.json({
       ok: true,
-      config: sanitizeOpenWrtRuleSourceSshConfig(readOpenWrtRuleSourceSshConfig()),
+      backendUuid: savedBackend.uuid,
+      config: sanitizeOpenWrtRuleSourceSshConfig(readOpenWrtRuleSourceSshConfig(savedBackend)),
     })
   } catch (error) {
     res.status(500).json({
@@ -5529,8 +5603,11 @@ if (isDirectExecution) {
 export {
   ACCESS_PASSWORD_INVALID_CODE,
   ACCESS_PASSWORD_REQUIRED_CODE,
+  RULE_SOURCE_DETECT_FAILED_CODE,
+  RULE_SOURCE_SSH_REQUIRED_CODE,
   addProxyDomainRuleToYamlContent as addProxyDomainRuleToYamlContentForTesting,
   app,
+  assertRuleSourceReadyForSync as assertRuleSourceReadyForSyncForTesting,
   createAccessSessionToken as createAccessSessionTokenForTesting,
   deleteProxyDomainRuleInYamlContent as deleteProxyDomainRuleInYamlContentForTesting,
   extractNikkiYamlConfigPathsFromProcessList as extractNikkiYamlConfigPathsFromProcessListForTesting,
@@ -5545,8 +5622,11 @@ export {
   reorderProxyDomainRulesInYamlContent as reorderProxyDomainRulesInYamlContentForTesting,
   updateProxyDomainRuleInYamlContent as updateProxyDomainRuleInYamlContentForTesting,
   resolveOpenClashConfigPathFromUci as resolveOpenClashConfigPathFromUciForTesting,
+  readActiveBackendConfig as readActiveBackendConfigForTesting,
+  readOpenWrtRuleSourceSshConfig as readOpenWrtRuleSourceSshConfigForTesting,
   readSnapshot,
   replaceSnapshot,
+  saveOpenWrtRuleSourceSshConfig as saveOpenWrtRuleSourceSshConfigForTesting,
   searchRuleProviderCache,
   seedRuleProviderCacheForTesting,
   server,

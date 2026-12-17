@@ -3,6 +3,7 @@ import { useStorage } from '@vueuse/core'
 import { isEqual, omit } from 'lodash'
 import { v4 as uuid } from 'uuid'
 import { computed } from 'vue'
+import { fetchServerApi } from './auth'
 import { sourceIPLabelList } from './settings'
 
 export const backendList = useStorage<Backend[]>('setup/api-list', [], undefined, {
@@ -40,7 +41,7 @@ export const addBackend = (backend: Omit<Backend, 'uuid'>) => {
 
   if (currentEnd) {
     activeUuid.value = currentEnd.uuid
-    return
+    return currentEnd.uuid
   }
 
   const id = uuid()
@@ -50,6 +51,45 @@ export const addBackend = (backend: Omit<Backend, 'uuid'>) => {
     uuid: id,
   })
   activeUuid.value = id
+  return id
+}
+
+export type RuleSourceSshConfigInput = {
+  host: string
+  port: string
+  username: string
+  password: string
+  plugin: string
+}
+
+export const saveBackendRuleSourceSshConfig = async (
+  backendUuid: string,
+  backend: Backend,
+  config: RuleSourceSshConfigInput,
+) => {
+  const response = await fetchServerApi('/api/openwrt-rule-source/config', {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      backendUuid,
+      backend: {
+        ...backend,
+        uuid: backendUuid,
+      },
+      config,
+    }),
+  })
+  const data = (await response.json().catch(() => null)) as {
+    message?: string
+  } | null
+
+  if (!response.ok) {
+    throw new Error(data?.message || `Failed to save rule source SSH config: ${response.status}`)
+  }
+
+  return data
 }
 
 export const updateBackend = (uuid: string, backend: Omit<Backend, 'uuid'>) => {

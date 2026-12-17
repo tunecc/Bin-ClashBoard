@@ -254,7 +254,13 @@ import {
 } from '@/helper/utils'
 import router from '@/router'
 import { fetchServerApi } from '@/store/auth'
-import { activeUuid, addBackend, backendList, removeBackend } from '@/store/setup'
+import {
+  activeUuid,
+  addBackend,
+  backendList,
+  removeBackend,
+  saveBackendRuleSourceSshConfig,
+} from '@/store/setup'
 import type { Backend } from '@/types'
 import {
   ChevronUpDownIcon,
@@ -425,7 +431,32 @@ const detectRuleSourceSsh = async () => {
 }
 
 const login = async (backend: BackendForm) => {
-  addBackend(backend)
+  const backendUuid = addBackend(backend)
+
+  try {
+    await saveBackendRuleSourceSshConfig(
+      backendUuid,
+      {
+        ...backend,
+        uuid: backendUuid,
+      },
+      {
+        host: backend.host.trim(),
+        port: backend.ruleSourceSshPort?.trim() || '22',
+        username: backend.ruleSourceSshUsername?.trim() || 'root',
+        password: backend.ruleSourceSshPassword || '',
+        plugin: backend.ruleSourcePlugin || 'auto',
+      },
+    )
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    showNotification({
+      content: `${t('saveFailed')}: ${message}`,
+      type: 'alert-error',
+      timeout: 5000,
+    })
+  }
+
   await router.push({ name: ROUTE_NAME.proxies })
 }
 

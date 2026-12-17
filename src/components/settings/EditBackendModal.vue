@@ -180,7 +180,12 @@ import TextInput from '@/components/common/TextInput.vue'
 import { useBackendReachability } from '@/composables/backendReachability'
 import { showNotification } from '@/helper/notification'
 import { fetchServerApi } from '@/store/auth'
-import { activeBackend, backendList, updateBackend } from '@/store/setup'
+import {
+  activeBackend,
+  backendList,
+  saveBackendRuleSourceSshConfig,
+  updateBackend,
+} from '@/store/setup'
 import type { Backend } from '@/types'
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -340,8 +345,9 @@ const handleSave = async () => {
   isSaving.value = true
 
   try {
+    const backendUuid = selectedBackend.value.uuid
     const testBackend: Backend = {
-      uuid: selectedBackend.value.uuid,
+      uuid: backendUuid,
       ...editForm.value,
     }
 
@@ -356,7 +362,8 @@ const handleSave = async () => {
       return
     }
 
-    updateBackend(selectedBackend.value.uuid, editForm.value)
+    await saveBackendRuleSourceSshConfig(backendUuid, testBackend, getRuleSourceSshConfigFromForm())
+    updateBackend(backendUuid, editForm.value)
     showNotification({
       content: t('backendConfigSaved'),
       type: 'alert-success',

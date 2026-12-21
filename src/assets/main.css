@@ -983,6 +983,42 @@ div::-webkit-scrollbar-thumb:hover {
   grid-area: 1 / 1;
 }
 
+/*
+ * Sticky cards: daisyUI clips `.collapse` with overflow:hidden, which would make the card
+ * itself the sticky container. Let the card clip nothing so its header follows the page
+ * scroller instead. The header is opaque because node cards scroll underneath it.
+ */
+.collapse-motion.collapse-motion-sticky,
+.collapse-motion.collapse-motion-sticky > .collapse-motion-header {
+  overflow: visible;
+}
+
+.collapse-motion-sticky > .collapse-motion-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--color-base-100);
+}
+
+.collapse-motion-sticky > .collapse-motion-header::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background-color: color-mix(in srgb, var(--color-base-content) 8%, transparent);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.collapse-motion-sticky.collapse-motion-stuck > .collapse-motion-header {
+  box-shadow: 0 6px 14px -12px color-mix(in srgb, var(--color-base-content) 70%, transparent);
+}
+
+.collapse-motion-sticky.collapse-motion-stuck > .collapse-motion-header::after {
+  opacity: 1;
+}
+
 .collapse-motion > .collapse-motion-body {
   grid-area: 2 / 1;
   display: grid;

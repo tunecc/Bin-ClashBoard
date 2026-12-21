@@ -3,6 +3,7 @@
     :name="proxyProvider.name"
     :content-scrollable="false"
     :disable-collapse="shouldShowProviderCategories"
+    sticky-header
   >
     <template v-slot:title>
       <div class="flex items-start justify-between gap-2">
@@ -220,6 +221,7 @@
         :render-all="true"
         :provider-category-enabled="providerProxyCategoryFeatureEnabled && providerCategoryEnabled"
         :provider-category-wildcard="providerCategoryWildcardModel"
+        :scroll-element="pageScroller"
       />
     </template>
   </CollapseCard>
@@ -230,6 +232,7 @@ import { proxyProviderHealthCheckAPI, updateProxyProviderAPI } from '@/api'
 import { useBounceOnVisible } from '@/composables/bouncein'
 import { useRenderProxies } from '@/composables/renderProxies'
 import { PROXY_TAB_TYPE } from '@/constant'
+import { proxiesScrollerKey } from '@/helper/proxies-scroll'
 import {
   buildProxyCategoryGroups,
   getProxyCategoryCollapseKey,
@@ -265,7 +268,7 @@ import {
 import dayjs from 'dayjs'
 import { toFinite } from 'lodash'
 import { twMerge } from 'tailwind-merge'
-import { computed, ref } from 'vue'
+import { computed, inject, nextTick, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import CollapseCard from '../common/CollapseCard.vue'
 import TextInput from '../common/TextInput.vue'
@@ -285,6 +288,7 @@ const allProxies = computed(() => proxyProvider.value.proxies.map((node) => node
 const { renderProxies, proxiesCount } = useRenderProxies(allProxies)
 const { t } = useI18n()
 const { showTip, hideTip } = useTooltip()
+const pageScroller = inject(proxiesScrollerKey, null)
 
 const providerCategoryWildcardModel = computed({
   get: () => providerProxyCategoryWildcardMap.value[props.name] ?? '',
@@ -469,6 +473,54 @@ const subscriptionInfo = computed(() => {
 const isUpdating = ref(false)
 const isHealthChecking = ref(false)
 
+// Refresh updates node data in place: keep the reader where they were instead of jumping
+// back to the top of the provider.
+const captureScrollAnchor = () => {
+  const scroller = pageScroller?.value
+
+  if (!scroller) return null
+
+  const scrollTop = scroller.scrollTop
+  const cards = Array.from(scroller.querySelectorAll<HTMLElement>(`[data-proxy-name]`)).filter(
+    (card) => card.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top,
+  )
+  const anchor = cards[0]
+
+  return anchor
+    ? {
+        scrollTop,
+        name: anchor.dataset.proxyName,
+        offset: anchor.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+      }
+    : { scrollTop, name: null, offset: 0 }
+}
+
+const restoreScrollAnchor = async (anchor: Awaited<ReturnType<typeof captureScrollAnchor>>) => {
+  if (!anchor) return
+
+  await nextTick()
+  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()))
+
+  const scroller = pageScroller?.value
+
+  if (!scroller) return
+
+  const node = anchor.name
+    ? Array.from(scroller.querySelectorAll<HTMLElement>('[data-proxy-name]')).find(
+        (card) => card.dataset.proxyName === anchor.name,
+      )
+    : undefined
+
+  if (node) {
+    const currentOffset = node.getBoundingClientRect().top - scroller.getBoundingClientRect().top
+
+    scroller.scrollTop += currentOffset - anchor.offset
+    return
+  }
+
+  scroller.scrollTop = anchor.scrollTop
+}
+
 const healthCheckClickHandler = async () => {
   if (isHealthChecking.value) return
 
@@ -486,12 +538,15 @@ const updateProviderClickHandler = async () => {
   if (isUpdating.value) return
 
   isUpdating.value = true
+  const anchor = captureScrollAnchor()
   try {
     await updateProxyProviderAPI(props.name)
     await fetchProxies()
     isUpdating.value = false
   } catch {
     isUpdating.value = false
+  } finally {
+    await restoreScrollAnchor(anchor)
   }
 }
 

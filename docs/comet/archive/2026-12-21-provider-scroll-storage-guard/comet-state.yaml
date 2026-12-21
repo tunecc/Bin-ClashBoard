@@ -1,0 +1,2382 @@
+# comet-execution: managed-run
+schema: comet.native.v4
+name: provider-scroll-storage-guard
+language: zh-CN
+phase: archive
+status: done
+state_version: 8
+brief: brief.md
+document_constraints_version: 3
+spec_changes: []
+workspace:
+  isolation: current
+  change_branch: main
+  target_branch: main
+  finish: null
+loop:
+  stage: done
+  goal_cycle: 1
+  iteration: 1
+  attempt: 1
+  retry_epoch: 0
+  failed_iteration_count: 0
+  no_progress_count: 0
+  execution_failure_count: 0
+  previous_unresolved_ids: []
+  next_action: null
+acceptance:
+  - id: A1
+    source: brief.md
+    text: 代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。
+    result: passed
+    reason:
+      text: 隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364
+        节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140
+        个且滚动到底虚拟范围仍停在顶部。
+      truncated: false
+  - id: A2
+    source: brief.md
+    text: 提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与
+      (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。
+    result: passed
+    reason:
+      text: 列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片
+        overflow=visible 并带 collapse-motion-stuck；elementFromPoint
+        命中标题自身与折叠/测速/刷新按钮。
+      truncated: false
+  - id: A3
+    source: brief.md
+    text: 滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。
+    result: passed
+    reason:
+      text: 滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。
+      truncated: false
+  - id: A4
+    source: brief.md
+    text: 点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。
+    result: passed
+    reason:
+      text: 在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动
+        7143/Pt-C-201），未跳回顶部。
+      truncated: false
+  - id: A5
+    source: brief.md
+    text: 启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。
+    result: passed
+    reason:
+      text: 模拟启动 GET /api/storage 失败并触发本地写入后，远端
+        config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme
+        全部保留，未被残缺快照删除。
+      truncated: false
+  - id: A6
+    source: brief.md
+    text: 启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。
+    result: passed
+    reason:
+      text:
+        失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有
+        category=false、wildcard-map 未丢失。
+      truncated: false
+  - id: A7
+    source: brief.md
+    text: 正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到
+      /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。
+    result: passed
+    reason:
+      text: 正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空
+        localStorage）打开后恢复为 latency=true、category=false、theme=business。
+      truncated: false
+  - id: A8
+    source: brief.md
+    text:
+      自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test
+      下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。
+    result: passed
+    reason:
+      text: 独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码
+        0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。
+      truncated: false
+builder_handoff:
+  candidate_id: provider-scroll-storage-guard:3
+  identity_provider: skill-coordinated
+  builder_execution_ref: claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a
+  iteration: 1
+  summary:
+    text:
+      代理提供商卡片改用显式页面滚动容器并由行虚拟化绑定，可滚动到达全部节点；卡片标题改为 sticky 吸顶（由 ProxiesPage
+      提供真实滚动元素，CollapseCard 新增 stickyHeader，解除 daisyUI collapse 的 overflow
+      裁剪并加不透明背景与吸顶分隔线），底部可直接折叠/刷新；刷新提供商时记录滚动偏移与首个可见节点并在数据更新后恢复，保持位置。设置同步层新增“未合并远端快照前禁止提交”门禁（storageSync.isCommitAllowed
+      +
+      persistentStorage.remoteMerged），拉取失败时本地修改保持待同步，恢复可见/网络/下次启动后合并补发；同时把持久化初始化移到应用挂载之后，避免启动迁移与内置文件夹写入抢在远端合并前把仅含本地键的快照写回共享快照。
+    truncated: false
+  addressed_acceptance_ids:
+    - A1
+    - A2
+    - A3
+    - A4
+    - A5
+    - A6
+    - A7
+    - A8
+  checks:
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不
+          PUT、就绪后补发最新快照、失败退避不受门禁影响）。
+        truncated: false
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run type-check（vue-tsc --build --force）退出码 0。
+        truncated: false
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。
+        truncated: false
+    - name:
+        text: browser-provider-scroll-sticky-refresh
+        truncated: false
+      result: passed
+      note:
+        text:
+          隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000
+          与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140
+          个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮
+          elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数
+          0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动
+          7143/Pt-C-201）。
+        truncated: false
+    - name:
+        text: browser-storage-guard
+        truncated: false
+      result: passed
+      note:
+        text: 模拟启动 GET /api/storage 失败并本地写入：远端 config/
+          键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有
+          category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage
+          清空）恢复 latency=true、category=false、theme=business。
+        truncated: false
+    - name:
+        text: browser-group-internal-scroll-unchanged
+        truncated: false
+      result: passed
+      note:
+        text:
+          策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight
+          432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。
+        truncated: false
+    - name:
+        text: deploy:devboard
+        truncated: false
+      result: failed
+      note:
+        text: corepack pnpm run deploy:devboard 构建成功，但访问 http://192.168.3.22:2048 在 10
+          秒内连接超时（curl 28），未能确认开发板已提供新资源 assets/index-DNO6XbMl.js；属外部网络不可达。
+        truncated: false
+  checks_truncated: false
+  known_limits:
+    - text: 开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的构建步骤通过但无法确认远端已更新。
+      truncated: false
+    - text: 多浏览器同时在线时仍沿用既有“最后写入者胜出”语义：已成功合并过的页面在其后写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。
+      truncated: false
+  known_limits_truncated: false
+  review: null
+  submitted_at: 2026-12-21T07:54:23.700Z
+blockers: []
+verification:
+  candidate_id: provider-scroll-storage-guard:3
+  identity_provider: skill-coordinated
+  verifier_execution_ref: claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a
+  iteration: 1
+  attempt: 1
+  assurance: self-reviewed
+  verdict: pass
+  checks: []
+  reported_checks:
+    - name:
+        text: server-tests
+        truncated: false
+      result: passed
+      note:
+        text: node --test --test-skip-pattern="isolated Mihomo"
+          server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不
+          PUT、就绪后补发最新快照、失败退避不受门禁影响）。
+        truncated: false
+    - name:
+        text: type-check
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run type-check（vue-tsc --build --force）退出码 0。
+        truncated: false
+    - name:
+        text: production-build
+        truncated: false
+      result: passed
+      note:
+        text: corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。
+        truncated: false
+    - name:
+        text: browser-provider-scroll-sticky-refresh
+        truncated: false
+      result: passed
+      note:
+        text:
+          隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000
+          与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140
+          个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮
+          elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数
+          0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动
+          7143/Pt-C-201）。
+        truncated: false
+    - name:
+        text: browser-storage-guard
+        truncated: false
+      result: passed
+      note:
+        text: 模拟启动 GET /api/storage 失败并本地写入：远端 config/
+          键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有
+          category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage
+          清空）恢复 latency=true、category=false、theme=business。
+        truncated: false
+    - name:
+        text: browser-group-internal-scroll-unchanged
+        truncated: false
+      result: passed
+      note:
+        text:
+          策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight
+          432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。
+        truncated: false
+  summary:
+    text: A1–A8
+      全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。
+    truncated: false
+  risks:
+    - text: 多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。
+      truncated: false
+    - text: corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048
+        连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。
+      truncated: false
+  risks_truncated: false
+  completed_at: 2026-12-21T08:09:23.691Z
+history:
+  - goal_cycle: 1
+    iteration: 1
+    attempt: 1
+    outcome: pass
+    unresolved_ids: []
+    summary:
+      text: A1–A8
+        全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。
+      truncated: false
+    completed_at: 2026-12-21T08:09:23.691Z
+history_overflow:
+  dropped_entries: 0
+  first_dropped_at: null
+  last_dropped_at: null
+  outcome_counts:
+    pass: 0
+    fail: 0
+    blocked: 0
+    execution-error: 0
+    recovery: 0
+verification_result: pass
+verification_report: verification.md
+archived: true
+created_at: 2026-12-21T06:20:23.882Z
+archive_receipt:
+  runId: provider-scroll-storage-guard
+  change: provider-scroll-storage-guard
+  archiveRef: 2026-12-21-provider-scroll-storage-guard
+  transactionId: 21167a8c-956d-41af-8366-c9630c4945cf
+  stateVersion: 8
+  specs: []
+run_checkpoint:
+  {
+    'schema': 'comet.workflow-run-checkpoint.v2',
+    'hash': 'ec32b5a30ff4aba7b09167656c83c54ba26d0aa6c03d9faab1ec3c061090b505',
+    'run':
+      {
+        'protocolVersion': 1,
+        'schemaVersion': 1,
+        'runId': 'provider-scroll-storage-guard',
+        'revision': 1,
+        'workflow':
+          {
+            'id': 'comet-native',
+            'version': '4',
+            'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'definitionHashes':
+          {
+            '["comet-native","4"]': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+          },
+        'initialStateHash': 'ae0b87e898009410d39578fc8c37e8c6173016512d0befbed8431b9577c5e164',
+        'input':
+          {
+            'artifactRootRef': 'docs',
+            'name': 'provider-scroll-storage-guard',
+            'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+          },
+        'state':
+          {
+            'acceptance':
+              [
+                {
+                  'id': 'A1',
+                  'reason':
+                    {
+                      'text': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                },
+                {
+                  'id': 'A2',
+                  'reason':
+                    {
+                      'text': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                },
+                {
+                  'id': 'A3',
+                  'reason':
+                    {
+                      'text': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                },
+                {
+                  'id': 'A4',
+                  'reason':
+                    {
+                      'text': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                },
+                {
+                  'id': 'A5',
+                  'reason':
+                    {
+                      'text': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                },
+                {
+                  'id': 'A6',
+                  'reason':
+                    {
+                      'text': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                },
+                {
+                  'id': 'A7',
+                  'reason':
+                    {
+                      'text': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                },
+                {
+                  'id': 'A8',
+                  'reason':
+                    {
+                      'text': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                      'truncated': false,
+                    },
+                  'result': 'passed',
+                  'source': 'brief.md',
+                  'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                },
+              ],
+            'archived': true,
+            'blockers': [],
+            'brief': 'brief.md',
+            'builder_handoff':
+              {
+                'addressed_acceptance_ids': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                'builder_execution_ref': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                'candidate_id': 'provider-scroll-storage-guard:3',
+                'checks':
+                  [
+                    {
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name':
+                        { 'text': 'browser-provider-scroll-sticky-refresh', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'browser-storage-guard', 'truncated': false },
+                      'note':
+                        {
+                          'text': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name':
+                        { 'text': 'browser-group-internal-scroll-unchanged', 'truncated': false },
+                      'note':
+                        {
+                          'text': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'deploy:devboard', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run deploy:devboard 构建成功，但访问 http://192.168.3.22:2048 在 10 秒内连接超时（curl 28），未能确认开发板已提供新资源 assets/index-DNO6XbMl.js；属外部网络不可达。',
+                          'truncated': false,
+                        },
+                      'result': 'failed',
+                    },
+                  ],
+                'checks_truncated': false,
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'known_limits':
+                  [
+                    {
+                      'text': '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的构建步骤通过但无法确认远端已更新。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': '多浏览器同时在线时仍沿用既有“最后写入者胜出”语义：已成功合并过的页面在其后写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                      'truncated': false,
+                    },
+                  ],
+                'known_limits_truncated': false,
+                'review': null,
+                'submitted_at': '2026-12-21T07:54:23.700Z',
+                'summary':
+                  {
+                    'text': '代理提供商卡片改用显式页面滚动容器并由行虚拟化绑定，可滚动到达全部节点；卡片标题改为 sticky 吸顶（由 ProxiesPage 提供真实滚动元素，CollapseCard 新增 stickyHeader，解除 daisyUI collapse 的 overflow 裁剪并加不透明背景与吸顶分隔线），底部可直接折叠/刷新；刷新提供商时记录滚动偏移与首个可见节点并在数据更新后恢复，保持位置。设置同步层新增“未合并远端快照前禁止提交”门禁（storageSync.isCommitAllowed + persistentStorage.remoteMerged），拉取失败时本地修改保持待同步，恢复可见/网络/下次启动后合并补发；同时把持久化初始化移到应用挂载之后，避免启动迁移与内置文件夹写入抢在远端合并前把仅含本地键的快照写回共享快照。',
+                    'truncated': false,
+                  },
+              },
+            'created_at': '2026-12-21T06:20:23.882Z',
+            'document_constraints_version': 3,
+            'history':
+              [
+                {
+                  'attempt': 1,
+                  'completed_at': '2026-12-21T08:09:23.691Z',
+                  'goal_cycle': 1,
+                  'iteration': 1,
+                  'outcome': 'pass',
+                  'summary':
+                    {
+                      'text': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                      'truncated': false,
+                    },
+                  'unresolved_ids': [],
+                },
+              ],
+            'history_overflow':
+              {
+                'dropped_entries': 0,
+                'first_dropped_at': null,
+                'last_dropped_at': null,
+                'outcome_counts':
+                  { 'blocked': 0, 'execution-error': 0, 'fail': 0, 'pass': 0, 'recovery': 0 },
+              },
+            'language': 'zh-CN',
+            'loop':
+              {
+                'attempt': 1,
+                'execution_failure_count': 0,
+                'failed_iteration_count': 0,
+                'goal_cycle': 1,
+                'iteration': 1,
+                'next_action': null,
+                'no_progress_count': 0,
+                'previous_unresolved_ids': [],
+                'retry_epoch': 0,
+                'stage': 'done',
+              },
+            'name': 'provider-scroll-storage-guard',
+            'phase': 'archive',
+            'schema': 'comet.native.v4',
+            'spec_changes': [],
+            'state_version': 8,
+            'status': 'done',
+            'verification':
+              {
+                'assurance': 'self-reviewed',
+                'attempt': 1,
+                'candidate_id': 'provider-scroll-storage-guard:3',
+                'checks': [],
+                'completed_at': '2026-12-21T08:09:23.691Z',
+                'identity_provider': 'skill-coordinated',
+                'iteration': 1,
+                'reported_checks':
+                  [
+                    {
+                      'name': { 'text': 'server-tests', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'type-check', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'production-build', 'truncated': false },
+                      'note':
+                        {
+                          'text': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name':
+                        { 'text': 'browser-provider-scroll-sticky-refresh', 'truncated': false },
+                      'note':
+                        {
+                          'text': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name': { 'text': 'browser-storage-guard', 'truncated': false },
+                      'note':
+                        {
+                          'text': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                    {
+                      'name':
+                        { 'text': 'browser-group-internal-scroll-unchanged', 'truncated': false },
+                      'note':
+                        {
+                          'text': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                          'truncated': false,
+                        },
+                      'result': 'passed',
+                    },
+                  ],
+                'risks':
+                  [
+                    {
+                      'text': '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                      'truncated': false,
+                    },
+                    {
+                      'text': 'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                      'truncated': false,
+                    },
+                  ],
+                'risks_truncated': false,
+                'summary':
+                  {
+                    'text': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                    'truncated': false,
+                  },
+                'verdict': 'pass',
+                'verifier_execution_ref': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+              },
+            'verification_report': 'verification.md',
+            'verification_result': 'pass',
+            'workspace':
+              {
+                'change_branch': 'main',
+                'finish': null,
+                'isolation': 'current',
+                'target_branch': 'main',
+              },
+          },
+        'status': 'completed',
+        'sequence': 8,
+        'actions':
+          [
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                  'token': 'portable-f8ba96cbfd4a424a19eb4e78a7819b4d5563cd9abcf010c4a8ada8b7c01c2eb6',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:1',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '99a69132b1f29816ae68177eaba2ed313092f50ae2ed529a97f85466dd8ceb02',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:1',
+                  'attempt': 1,
+                  'claimToken': 'portable-f8ba96cbfd4a424a19eb4e78a7819b4d5563cd9abcf010c4a8ada8b7c01c2eb6',
+                  'inputHash': '99a69132b1f29816ae68177eaba2ed313092f50ae2ed529a97f85466dd8ceb02',
+                  'outcomeId': 'native-result-90e87be9e95612bff8d937dfcdaf8ccd4147ecd4aa2403b236ce62e566ae7a10',
+                  'output':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'source': 'brief.md',
+                            'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                          },
+                          {
+                            'id': 'A2',
+                            'source': 'brief.md',
+                            'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                          },
+                          {
+                            'id': 'A3',
+                            'source': 'brief.md',
+                            'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                          },
+                          {
+                            'id': 'A4',
+                            'source': 'brief.md',
+                            'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                          },
+                          {
+                            'id': 'A5',
+                            'source': 'brief.md',
+                            'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                          },
+                          {
+                            'id': 'A6',
+                            'source': 'brief.md',
+                            'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                          },
+                          {
+                            'id': 'A7',
+                            'source': 'brief.md',
+                            'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                          },
+                          {
+                            'id': 'A8',
+                            'source': 'brief.md',
+                            'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                          },
+                        ],
+                      'children': null,
+                      'specChanges': [],
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '7a7c568fd0fe128ff198e2cf23d8ec538b8464aff1231ff808e6ab4bf0590b8d',
+                    'outcomeId': 'native-result-90e87be9e95612bff8d937dfcdaf8ccd4147ecd4aa2403b236ce62e566ae7a10',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-shape-prepare',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'shape.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                  'token': 'portable-70d1e769cb14f34976e22104a112638ba4c56bd2f9d294d68325c22031b1e52e',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:3',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '721e2f901a1f894e994f5828d90ff82250d26470b126f3a0518adce2bdf86734',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:3',
+                  'attempt': 1,
+                  'claimToken': 'portable-70d1e769cb14f34976e22104a112638ba4c56bd2f9d294d68325c22031b1e52e',
+                  'inputHash': '721e2f901a1f894e994f5828d90ff82250d26470b126f3a0518adce2bdf86734',
+                  'outcomeId': 'receipt-63e3c523c4850521db4d7ad0fd23ddbc17aab5c7a9e5e9a10f923334cfa387e2',
+                  'output':
+                    {
+                      'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                      'checks':
+                        [
+                          {
+                            'name': 'server-tests',
+                            'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'type-check',
+                            'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'production-build',
+                            'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-provider-scroll-sticky-refresh',
+                            'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-storage-guard',
+                            'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-group-internal-scroll-unchanged',
+                            'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'deploy:devboard',
+                            'note': 'corepack pnpm run deploy:devboard 构建成功，但访问 http://192.168.3.22:2048 在 10 秒内连接超时（curl 28），未能确认开发板已提供新资源 assets/index-DNO6XbMl.js；属外部网络不可达。',
+                            'result': 'failed',
+                          },
+                        ],
+                      'knownLimits':
+                        [
+                          '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的构建步骤通过但无法确认远端已更新。',
+                          '多浏览器同时在线时仍沿用既有“最后写入者胜出”语义：已成功合并过的页面在其后写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                        ],
+                      'requireIndependentReview': false,
+                      'summary': '代理提供商卡片改用显式页面滚动容器并由行虚拟化绑定，可滚动到达全部节点；卡片标题改为 sticky 吸顶（由 ProxiesPage 提供真实滚动元素，CollapseCard 新增 stickyHeader，解除 daisyUI collapse 的 overflow 裁剪并加不透明背景与吸顶分隔线），底部可直接折叠/刷新；刷新提供商时记录滚动偏移与首个可见节点并在数据更新后恢复，保持位置。设置同步层新增“未合并远端快照前禁止提交”门禁（storageSync.isCommitAllowed + persistentStorage.remoteMerged），拉取失败时本地修改保持待同步，恢复可见/网络/下次启动后合并补发；同时把持久化初始化移到应用挂载之后，避免启动迁移与内置文件夹写入抢在远端合并前把仅含本地键的快照写回共享快照。',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'c78332721ee17913883d461f0905955bde5d487d16861805b1ab78bc5993efa6',
+                    'outcomeId': 'receipt-63e3c523c4850521db4d7ad0fd23ddbc17aab5c7a9e5e9a10f923334cfa387e2',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-builder',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'build.builder',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'native-host',
+                  'sessionId': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                  'token': 'portable-841d500703357f1ff669b8ca87971a8e3dbd01c57a2252afca5733705eac063b',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:4',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '06a704cd123918b5489755d79c5ba32d7aead7f7cf2f6f6b7df1aaa852af7d50',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:4',
+                  'attempt': 1,
+                  'claimToken': 'portable-841d500703357f1ff669b8ca87971a8e3dbd01c57a2252afca5733705eac063b',
+                  'inputHash': '06a704cd123918b5489755d79c5ba32d7aead7f7cf2f6f6b7df1aaa852af7d50',
+                  'outcomeId': 'receipt-5bac5e84688671eb02072021c4b85adb537dcf18611eb6baf2f99cc48a9a5e68',
+                  'output':
+                    {
+                      'candidateId': 'provider-scroll-storage-guard:3',
+                      'checks':
+                        [
+                          {
+                            'name': 'server-tests',
+                            'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'type-check',
+                            'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'production-build',
+                            'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-provider-scroll-sticky-refresh',
+                            'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-storage-guard',
+                            'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                            'result': 'passed',
+                          },
+                          {
+                            'name': 'browser-group-internal-scroll-unchanged',
+                            'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'response':
+                        {
+                          'kind': 'final-result',
+                          'result':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'attempt': 1,
+                              'iteration': 1,
+                              'requestReview':
+                                {
+                                  'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                                  'result': 'aligned',
+                                },
+                              'risks':
+                                [
+                                  '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                                  'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                                ],
+                              'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                              'verdict': 'pass',
+                            },
+                        },
+                      'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'bab7b86d6a195ef2345defc38f459a898f380470798603b0d5b13f205600e952',
+                    'outcomeId': 'receipt-5bac5e84688671eb02072021c4b85adb537dcf18611eb6baf2f99cc48a9a5e68',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-verifier',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'verify.verifier',
+              'type': 'handoff',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-preflight',
+                  'token': 'portable-0f10d2a20ee0a9f4fa4ce8a21d618b191e8a97416e95f2dd961082f5c48932be',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:6',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '64f030605ee6bbc1992d1498747f618f2079d8aea026a2c0f42a4a65d89f9b84',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:6',
+                  'attempt': 1,
+                  'claimToken': 'portable-0f10d2a20ee0a9f4fa4ce8a21d618b191e8a97416e95f2dd961082f5c48932be',
+                  'inputHash': '64f030605ee6bbc1992d1498747f618f2079d8aea026a2c0f42a4a65d89f9b84',
+                  'outcomeId': 'provider-scroll-storage-guard:6:1:executor-result',
+                  'output':
+                    {
+                      'archiveDirRef': 'docs/comet/archive/2026-12-21-provider-scroll-storage-guard',
+                      'blockers': [],
+                      'candidateId': 'provider-scroll-storage-guard:3',
+                      'capabilityPeers': [],
+                      'ready': true,
+                      'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+                      'reportStateVersion': 6,
+                      'requiresReverification': false,
+                      'specPreview': [],
+                      'stateVersion': 7,
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '15bd7d93d577c745eb8d8a1aca0739bc37b7a1b017e7ad3d2bfa48b3b8ec527e',
+                    'outcomeId': 'provider-scroll-storage-guard:6:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-preflight',
+              'requiredCapabilities': [],
+              'retry': 'idempotent',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'archive.prepare',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-apply',
+                  'token': 'portable-623f2f2c5238e40f0dcb0c529b38b27c73d644a37f17ed8fe8649e7a1a73d8ad',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:7',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '10071060ea452c65155ab4a866c9b75a19b35913478baa2ef40a75568408a776',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:7',
+                  'attempt': 1,
+                  'claimToken': 'portable-623f2f2c5238e40f0dcb0c529b38b27c73d644a37f17ed8fe8649e7a1a73d8ad',
+                  'inputHash': '10071060ea452c65155ab4a866c9b75a19b35913478baa2ef40a75568408a776',
+                  'outcomeId': 'provider-scroll-storage-guard:7:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-21-provider-scroll-storage-guard',
+                      'specCount': 0,
+                      'stateVersion': 7,
+                      'transactionId': '21167a8c-956d-41af-8366-c9630c4945cf',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': '8a22563bab1946f944bc298e24bd71334b07dff1e625f0d225f4c7d3f357bcca',
+                    'outcomeId': 'provider-scroll-storage-guard:7:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'archive.execute',
+              'type': 'call_tool',
+            },
+            {
+              'attempt': 1,
+              'claim':
+                {
+                  'executorId': 'comet-native-archive-finalize',
+                  'token': 'portable-b5ec24d9a662dbe2072b4ee32eef3b4b0ad34b7667bd9ab0f33e30804a292733',
+                },
+              'executionOrigin':
+                {
+                  'workflow':
+                    {
+                      'hash': 'a4e64ffbd76a550331a69bca1a149bcae73b6fabe8117152be4bfc1abf28d8eb',
+                      'id': 'comet-native',
+                      'version': '4',
+                    },
+                },
+              'id': 'provider-scroll-storage-guard:8',
+              'input':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs': {},
+                },
+              'inputHash': '6a6f76e798bf26d3e9e0099aef10a0884b5d135750755d8744885940a0491fd0',
+              'outcome':
+                {
+                  'actionId': 'provider-scroll-storage-guard:8',
+                  'attempt': 1,
+                  'claimToken': 'portable-b5ec24d9a662dbe2072b4ee32eef3b4b0ad34b7667bd9ab0f33e30804a292733',
+                  'inputHash': '6a6f76e798bf26d3e9e0099aef10a0884b5d135750755d8744885940a0491fd0',
+                  'outcomeId': 'provider-scroll-storage-guard:8:1:executor-result',
+                  'output':
+                    {
+                      'archiveRef': '2026-12-21-provider-scroll-storage-guard',
+                      'change': 'provider-scroll-storage-guard',
+                      'runId': 'provider-scroll-storage-guard',
+                      'specs': [],
+                      'stateVersion': 8,
+                      'transactionId': '21167a8c-956d-41af-8366-c9630c4945cf',
+                    },
+                  'status': 'succeeded',
+                },
+              'protocolVersion': 1,
+              'receipts':
+                [
+                  {
+                    'hash': 'a024f2263edac843ddf4019377229974f41793978ee8f3190da9a13bc123a73f',
+                    'outcomeId': 'provider-scroll-storage-guard:8:1:executor-result',
+                  },
+                ],
+              'reconciliations': [],
+              'ref': 'native-archive-finalize',
+              'requiredCapabilities': [],
+              'retry': 'manual',
+              'runId': 'provider-scroll-storage-guard',
+              'status': 'succeeded',
+              'stepId': 'archive.finalize',
+              'type': 'call_tool',
+            },
+          ],
+        'actionContexts':
+          {
+            'provider-scroll-storage-guard:1': { 'results': {}, 'sequence': 1 },
+            'provider-scroll-storage-guard:3': { 'results': {}, 'sequence': 3 },
+            'provider-scroll-storage-guard:4': { 'results': {}, 'sequence': 4 },
+            'provider-scroll-storage-guard:6': { 'results': {}, 'sequence': 6 },
+            'provider-scroll-storage-guard:7': { 'results': {}, 'sequence': 7 },
+            'provider-scroll-storage-guard:8': { 'results': {}, 'sequence': 8 },
+          },
+        'waits':
+          [
+            {
+              'id': 'provider-scroll-storage-guard:2',
+              'stepId': 'shape.confirm',
+              'sequence': 2,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+              'proposalHash': '187c9387f82dd891653326714f79c048c1aa68d1904d6305ddb21bf0b5dc0b00',
+              'choices': ['approved', 'rejected'],
+              'results': {},
+              'decision':
+                {
+                  'id': '53553632567396132a735c5f281764e6e40900ec223fa5334c3b46c920b460b7',
+                  'choice': 'approved',
+                  'proposalHash': '187c9387f82dd891653326714f79c048c1aa68d1904d6305ddb21bf0b5dc0b00',
+                },
+            },
+            {
+              'id': 'provider-scroll-storage-guard:5',
+              'stepId': 'verify.confirm',
+              'sequence': 5,
+              'status': 'resolved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'provider-scroll-storage-guard:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'provider-scroll-storage-guard:3',
+                          'checks':
+                            [
+                              {
+                                'name': 'server-tests',
+                                'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'type-check',
+                                'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'production-build',
+                                'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-provider-scroll-sticky-refresh',
+                                'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-storage-guard',
+                                'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-group-internal-scroll-unchanged',
+                                'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                                      'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                                    ],
+                                  'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                        },
+                    },
+                },
+              'proposalHash': 'fe3a38d4c6e4d3922f8525fedd44ea3e8c78a2dbb950f4d4392de5358c7489db',
+              'choices': ['approved', 'rejected', 'reverify'],
+              'results': {},
+              'decision':
+                {
+                  'id': '3c487e2e8e13c3c9bb0fc009344771bcba0da976aa47089a2ceb7e18731c88b1',
+                  'choice': 'approved',
+                  'proposalHash': 'fe3a38d4c6e4d3922f8525fedd44ea3e8c78a2dbb950f4d4392de5358c7489db',
+                  'reason': '用户接受代理提供商滚动/吸顶/刷新保持位置与共享快照门禁的验收结果',
+                },
+            },
+          ],
+        'ready': [],
+        'joins': {},
+        'outputs': {},
+        'children': [],
+        'lineage': [],
+      },
+    'sourceRevision': 17,
+    'sourceHash': '769c71736fa4ad3a063d1049dfcd77421a0d8331e03a40819a50b990325809b2',
+    'pool':
+      {
+        'version': 3,
+        'values':
+          [
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs':
+                    {
+                      'shape.prepare':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'source': 'brief.md',
+                                'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                              },
+                              {
+                                'id': 'A2',
+                                'source': 'brief.md',
+                                'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                              },
+                              {
+                                'id': 'A3',
+                                'source': 'brief.md',
+                                'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                              },
+                              {
+                                'id': 'A4',
+                                'source': 'brief.md',
+                                'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                              },
+                              {
+                                'id': 'A5',
+                                'source': 'brief.md',
+                                'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                              },
+                              {
+                                'id': 'A6',
+                                'source': 'brief.md',
+                                'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                              },
+                              {
+                                'id': 'A7',
+                                'source': 'brief.md',
+                                'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                              },
+                              {
+                                'id': 'A8',
+                                'source': 'brief.md',
+                                'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                              },
+                            ],
+                          'children': null,
+                          'specChanges': [],
+                        },
+                    },
+                },
+            },
+            {
+              'acceptance':
+                [
+                  {
+                    'id': 'A1',
+                    'source': 'brief.md',
+                    'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                  },
+                  {
+                    'id': 'A2',
+                    'source': 'brief.md',
+                    'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                  },
+                  {
+                    'id': 'A3',
+                    'source': 'brief.md',
+                    'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                  },
+                  {
+                    'id': 'A4',
+                    'source': 'brief.md',
+                    'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                  },
+                  {
+                    'id': 'A5',
+                    'source': 'brief.md',
+                    'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                  },
+                  {
+                    'id': 'A6',
+                    'source': 'brief.md',
+                    'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                  },
+                  {
+                    'id': 'A7',
+                    'source': 'brief.md',
+                    'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                  },
+                  {
+                    'id': 'A8',
+                    'source': 'brief.md',
+                    'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                  },
+                ],
+              'children': null,
+              'specChanges': [],
+            },
+            {
+              'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+              'checks':
+                [
+                  {
+                    'name': 'server-tests',
+                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'type-check',
+                    'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'production-build',
+                    'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-provider-scroll-sticky-refresh',
+                    'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-storage-guard',
+                    'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-group-internal-scroll-unchanged',
+                    'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'deploy:devboard',
+                    'note': 'corepack pnpm run deploy:devboard 构建成功，但访问 http://192.168.3.22:2048 在 10 秒内连接超时（curl 28），未能确认开发板已提供新资源 assets/index-DNO6XbMl.js；属外部网络不可达。',
+                    'result': 'failed',
+                  },
+                ],
+              'knownLimits':
+                [
+                  '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的构建步骤通过但无法确认远端已更新。',
+                  '多浏览器同时在线时仍沿用既有“最后写入者胜出”语义：已成功合并过的页面在其后写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                ],
+              'requireIndependentReview': false,
+              'summary': '代理提供商卡片改用显式页面滚动容器并由行虚拟化绑定，可滚动到达全部节点；卡片标题改为 sticky 吸顶（由 ProxiesPage 提供真实滚动元素，CollapseCard 新增 stickyHeader，解除 daisyUI collapse 的 overflow 裁剪并加不透明背景与吸顶分隔线），底部可直接折叠/刷新；刷新提供商时记录滚动偏移与首个可见节点并在数据更新后恢复，保持位置。设置同步层新增“未合并远端快照前禁止提交”门禁（storageSync.isCommitAllowed + persistentStorage.remoteMerged），拉取失败时本地修改保持待同步，恢复可见/网络/下次启动后合并补发；同时把持久化初始化移到应用挂载之后，避免启动迁移与内置文件夹写入抢在远端合并前把仅含本地键的快照写回共享快照。',
+            },
+            {
+              'choice': 'approved',
+              'proposal':
+                {
+                  'activation':
+                    {
+                      'report':
+                        {
+                          'attempt': 1,
+                          'candidateId': 'provider-scroll-storage-guard:3',
+                          'iteration': 1,
+                          'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+                          'stateVersion': 6,
+                        },
+                    },
+                  'input':
+                    {
+                      'artifactRootRef': 'docs',
+                      'name': 'provider-scroll-storage-guard',
+                      'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                    },
+                  'outputs':
+                    {
+                      'verify.verifier':
+                        {
+                          'candidateId': 'provider-scroll-storage-guard:3',
+                          'checks':
+                            [
+                              {
+                                'name': 'server-tests',
+                                'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'type-check',
+                                'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'production-build',
+                                'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-provider-scroll-sticky-refresh',
+                                'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-storage-guard',
+                                'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                                'result': 'passed',
+                              },
+                              {
+                                'name': 'browser-group-internal-scroll-unchanged',
+                                'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'response':
+                            {
+                              'kind': 'final-result',
+                              'result':
+                                {
+                                  'acceptance':
+                                    [
+                                      {
+                                        'id': 'A1',
+                                        'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A2',
+                                        'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A3',
+                                        'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A4',
+                                        'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A5',
+                                        'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A6',
+                                        'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A7',
+                                        'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                                        'result': 'passed',
+                                      },
+                                      {
+                                        'id': 'A8',
+                                        'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                                        'result': 'passed',
+                                      },
+                                    ],
+                                  'attempt': 1,
+                                  'iteration': 1,
+                                  'requestReview':
+                                    {
+                                      'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                                      'result': 'aligned',
+                                    },
+                                  'risks':
+                                    [
+                                      '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                                      'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                                    ],
+                                  'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                                  'verdict': 'pass',
+                                },
+                            },
+                          'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                        },
+                    },
+                },
+            },
+            {
+              'candidateId': 'provider-scroll-storage-guard:3',
+              'checks':
+                [
+                  {
+                    'name': 'server-tests',
+                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'type-check',
+                    'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'production-build',
+                    'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-provider-scroll-sticky-refresh',
+                    'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-storage-guard',
+                    'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                    'result': 'passed',
+                  },
+                  {
+                    'name': 'browser-group-internal-scroll-unchanged',
+                    'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                    'result': 'passed',
+                  },
+                ],
+              'response':
+                {
+                  'kind': 'final-result',
+                  'result':
+                    {
+                      'acceptance':
+                        [
+                          {
+                            'id': 'A1',
+                            'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A2',
+                            'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A3',
+                            'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A4',
+                            'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A5',
+                            'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A6',
+                            'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A7',
+                            'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                            'result': 'passed',
+                          },
+                          {
+                            'id': 'A8',
+                            'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                            'result': 'passed',
+                          },
+                        ],
+                      'attempt': 1,
+                      'iteration': 1,
+                      'requestReview':
+                        {
+                          'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                          'result': 'aligned',
+                        },
+                      'risks':
+                        [
+                          '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                          'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                        ],
+                      'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                      'verdict': 'pass',
+                    },
+                },
+              'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+            },
+            {
+              'archiveDirRef': 'docs/comet/archive/2026-12-21-provider-scroll-storage-guard',
+              'blockers': [],
+              'candidateId': 'provider-scroll-storage-guard:3',
+              'capabilityPeers': [],
+              'ready': true,
+              'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+              'reportStateVersion': 6,
+              'requiresReverification': false,
+              'specPreview': [],
+              'stateVersion': 7,
+            },
+            {
+              'archiveRef': '2026-12-21-provider-scroll-storage-guard',
+              'specCount': 0,
+              'stateVersion': 7,
+              'transactionId': '21167a8c-956d-41af-8366-c9630c4945cf',
+            },
+            {
+              'sequence': 2,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'provider-scroll-storage-guard',
+                          'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                        },
+                      'outputs':
+                        {
+                          'shape.prepare':
+                            {
+                              'acceptance':
+                                [
+                                  {
+                                    'id': 'A1',
+                                    'source': 'brief.md',
+                                    'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                                  },
+                                  {
+                                    'id': 'A2',
+                                    'source': 'brief.md',
+                                    'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                                  },
+                                  {
+                                    'id': 'A3',
+                                    'source': 'brief.md',
+                                    'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                                  },
+                                  {
+                                    'id': 'A4',
+                                    'source': 'brief.md',
+                                    'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                                  },
+                                  {
+                                    'id': 'A5',
+                                    'source': 'brief.md',
+                                    'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                                  },
+                                  {
+                                    'id': 'A6',
+                                    'source': 'brief.md',
+                                    'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                                  },
+                                  {
+                                    'id': 'A7',
+                                    'source': 'brief.md',
+                                    'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                                  },
+                                  {
+                                    'id': 'A8',
+                                    'source': 'brief.md',
+                                    'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                                  },
+                                ],
+                              'children': null,
+                              'specChanges': [],
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 1,
+              'value':
+                {
+                  'acceptance':
+                    [
+                      {
+                        'id': 'A1',
+                        'source': 'brief.md',
+                        'text': '代理提供商卡片展开后可滚动到该提供商的全部节点（以 364 个节点为例，滚动到底可渲染并看到最后一个节点），不再只渲染首批约 140 个。',
+                      },
+                      {
+                        'id': 'A2',
+                        'source': 'brief.md',
+                        'text': '提供商节点较多、页面向下滚动阅读节点时，卡片标题（名称与 (可用/总数)、订阅信息、折叠/测速/刷新按钮）固定在页面顶端保持可见，背景不透明且按钮可点击。',
+                      },
+                      {
+                        'id': 'A3',
+                        'source': 'brief.md',
+                        'text': '滚动到节点列表底部时标题仍可见可点击，无需滚回顶部即可直接通过标题折叠该提供商。',
+                      },
+                      {
+                        'id': 'A4',
+                        'source': 'brief.md',
+                        'text': '点击刷新节点后节点数据更新，滚动位置保持在刷新前的位置附近，仍显示该供应商在当前位置的节点，不跳回顶部。',
+                      },
+                      {
+                        'id': 'A5',
+                        'source': 'brief.md',
+                        'text': '启动时 GET /api/storage 失败或返回非 2xx 时，客户端不提交仅含本地键的快照，共享快照中原有 config/ 键不被删除。',
+                      },
+                      {
+                        'id': 'A6',
+                        'source': 'brief.md',
+                        'text': '启动拉取失败期间的本地设置修改不会清空服务端快照；拉取恢复（重新可见、网络恢复或下次启动成功）后本地修改被合并写回，且远端已有键不丢失。',
+                      },
+                      {
+                        'id': 'A7',
+                        'source': 'brief.md',
+                        'text': '正常启动（拉取成功）后修改「独立延迟测试」「按通配符分类」「主题」等设置会同步到 /api/storage；全新浏览器（无本地存储）打开时能从共享快照恢复这三项。',
+                      },
+                      {
+                        'id': 'A8',
+                        'source': 'brief.md',
+                        'text': '自动化检查通过：同步门禁单元测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）在 node --test 下通过；type-check 与生产构建通过；隔离浏览器验证前述界面与持久化行为。',
+                      },
+                    ],
+                  'children': null,
+                  'specChanges': [],
+                },
+            },
+            {
+              'sequence': 3,
+              'value':
+                {
+                  'addressedAcceptanceIds': ['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7', 'A8'],
+                  'checks':
+                    [
+                      {
+                        'name': 'server-tests',
+                        'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'type-check',
+                        'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'production-build',
+                        'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-provider-scroll-sticky-refresh',
+                        'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-storage-guard',
+                        'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-group-internal-scroll-unchanged',
+                        'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'deploy:devboard',
+                        'note': 'corepack pnpm run deploy:devboard 构建成功，但访问 http://192.168.3.22:2048 在 10 秒内连接超时（curl 28），未能确认开发板已提供新资源 assets/index-DNO6XbMl.js；属外部网络不可达。',
+                        'result': 'failed',
+                      },
+                    ],
+                  'knownLimits':
+                    [
+                      '开发板 192.168.3.22:2048 当前网络不可达，deploy:devboard 的构建步骤通过但无法确认远端已更新。',
+                      '多浏览器同时在线时仍沿用既有“最后写入者胜出”语义：已成功合并过的页面在其后写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                    ],
+                  'requireIndependentReview': false,
+                  'summary': '代理提供商卡片改用显式页面滚动容器并由行虚拟化绑定，可滚动到达全部节点；卡片标题改为 sticky 吸顶（由 ProxiesPage 提供真实滚动元素，CollapseCard 新增 stickyHeader，解除 daisyUI collapse 的 overflow 裁剪并加不透明背景与吸顶分隔线），底部可直接折叠/刷新；刷新提供商时记录滚动偏移与首个可见节点并在数据更新后恢复，保持位置。设置同步层新增“未合并远端快照前禁止提交”门禁（storageSync.isCommitAllowed + persistentStorage.remoteMerged），拉取失败时本地修改保持待同步，恢复可见/网络/下次启动后合并补发；同时把持久化初始化移到应用挂载之后，避免启动迁移与内置文件夹写入抢在远端合并前把仅含本地键的快照写回共享快照。',
+                },
+            },
+            {
+              'sequence': 5,
+              'value':
+                {
+                  'choice': 'approved',
+                  'proposal':
+                    {
+                      'activation':
+                        {
+                          'report':
+                            {
+                              'attempt': 1,
+                              'candidateId': 'provider-scroll-storage-guard:3',
+                              'iteration': 1,
+                              'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+                              'stateVersion': 6,
+                            },
+                        },
+                      'input':
+                        {
+                          'artifactRootRef': 'docs',
+                          'name': 'provider-scroll-storage-guard',
+                          'task': '修复代理提供商页：1) 提供商卡片节点目前因虚拟列表绑定到外层不滚动容器，364 个节点只渲染 140 个且滚不到底部，需要全部节点可滚动查看；2) 滚动阅读节点时卡片标题（名称、订阅信息、折叠/测速/刷新按钮）保持在顶部可用，并支持在底部一键折叠；3) 点击刷新节点后保持滚动位置并继续显示对应供应商当前位置的节点；4) 独立延迟测试、按通配符分类、主题等 config 设置在打开新浏览器/清除本地存储后会被还原为默认，经复现是启动时 GET /api/storage 失败后仅凭本地快照 PUT 导致服务端受管键被整体替换清空，需要保证共享快照不被残缺快照覆盖。',
+                        },
+                      'outputs':
+                        {
+                          'verify.verifier':
+                            {
+                              'candidateId': 'provider-scroll-storage-guard:3',
+                              'checks':
+                                [
+                                  {
+                                    'name': 'server-tests',
+                                    'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'name': 'type-check',
+                                    'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'name': 'production-build',
+                                    'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'name': 'browser-provider-scroll-sticky-refresh',
+                                    'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'name': 'browser-storage-guard',
+                                    'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                                    'result': 'passed',
+                                  },
+                                  {
+                                    'name': 'browser-group-internal-scroll-unchanged',
+                                    'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                                    'result': 'passed',
+                                  },
+                                ],
+                              'response':
+                                {
+                                  'kind': 'final-result',
+                                  'result':
+                                    {
+                                      'acceptance':
+                                        [
+                                          {
+                                            'id': 'A1',
+                                            'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A2',
+                                            'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A3',
+                                            'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A4',
+                                            'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A5',
+                                            'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A6',
+                                            'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A7',
+                                            'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                                            'result': 'passed',
+                                          },
+                                          {
+                                            'id': 'A8',
+                                            'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                                            'result': 'passed',
+                                          },
+                                        ],
+                                      'attempt': 1,
+                                      'iteration': 1,
+                                      'requestReview':
+                                        {
+                                          'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                                          'result': 'aligned',
+                                        },
+                                      'risks':
+                                        [
+                                          '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                                          'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                                        ],
+                                      'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                                      'verdict': 'pass',
+                                    },
+                                },
+                              'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                            },
+                        },
+                    },
+                },
+            },
+            {
+              'sequence': 4,
+              'value':
+                {
+                  'candidateId': 'provider-scroll-storage-guard:3',
+                  'checks':
+                    [
+                      {
+                        'name': 'server-tests',
+                        'note': 'node --test --test-skip-pattern="isolated Mihomo" server/test/*.test.mjs：148 项通过，含新增 2 项同步门禁测试（未就绪不 PUT、就绪后补发最新快照、失败退避不受门禁影响）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'type-check',
+                        'note': 'corepack pnpm run type-check（vue-tsc --build --force）退出码 0。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'production-build',
+                        'note': 'corepack pnpm run build 成功生成 dist（PWA 预缓存 26 个条目）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-provider-scroll-sticky-refresh',
+                        'note': '隔离无头 Chrome + 本地 server（临时 SQLite）+ 模拟 Clash 控制器（364 个提供商节点）。桌面 1600x1000 与移动 390x844 均验证：滚动整列表共渲染 364 个不同节点（末节点 Pt-D-364 可达，此前仅 140 个且到不了底部）；列表底部时标题计算样式 position=sticky、顶部贴合滚动容器、背景不透明、折叠/测速/刷新按钮 elementFromPoint 命中按钮；底部点击标题可折叠（collapse-motion-open=false，节点卡片数 0）；0.6 位置点击刷新后 scrollTop 与首个可见节点前后一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201）。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-storage-guard',
+                        'note': '模拟启动 GET /api/storage 失败并本地写入：远端 config/ 键（independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme）全部保留，未被残缺快照删除；恢复后新文档加载把本地修改合并写回（default-theme=night、latency=false），远端已有 category/wildcard 未丢失；正常启动下切换两项设置同步到 /api/storage，全新浏览器（localStorage 清空）恢复 latency=true、category=false、theme=business。',
+                        'result': 'passed',
+                      },
+                      {
+                        'name': 'browser-group-internal-scroll-unchanged',
+                        'note': '策略组卡片未启用吸顶（header position=static），仍使用内部 max-h-108 滚动容器（clientHeight 432，scrollHeight 4976），滚动内部容器可访问全部 364 个节点。',
+                        'result': 'passed',
+                      },
+                    ],
+                  'response':
+                    {
+                      'kind': 'final-result',
+                      'result':
+                        {
+                          'acceptance':
+                            [
+                              {
+                                'id': 'A1',
+                                'reason': '隔离无头 Chrome + 本地 server(临时 SQLite) + 模拟 Clash 控制器(364 节点)：提供商卡片展开后滚动整个列表，累计渲染 364 个不同节点，末节点 Pt-D-364 可达；修复前仅 140 个且滚动到底虚拟范围仍停在顶部。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A2',
+                                'reason': '列表底部时标题计算样式 position=sticky、贴合滚动容器顶部、background-color 不透明、卡片 overflow=visible 并带 collapse-motion-stuck；elementFromPoint 命中标题自身与折叠/测速/刷新按钮。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A3',
+                                'reason': '滚到列表底部后直接点击吸顶标题，卡片 collapse-motion-open=false 且节点卡片数为 0，无需回到顶部。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A4',
+                                'reason': '在 0.6 位置点击刷新按钮，刷新前后 scrollTop 与首个可见节点一致（桌面 1107/Pt-E-131，移动 7143/Pt-C-201），未跳回顶部。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A5',
+                                'reason': '模拟启动 GET /api/storage 失败并触发本地写入后，远端 config/independent-latency-test、provider-proxy-category-feature-enabled、wildcard-map、default-theme 全部保留，未被残缺快照删除。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A6',
+                                'reason': '失败期间的本地修改（default-theme=night、latency=false）在恢复后新文档加载时合并写回远端，远端原有 category=false、wildcard-map 未丢失。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A7',
+                                'reason': '正常启动下切换两项设置后远端同步 latency=true、category=false、theme；全新浏览器（清空 localStorage）打开后恢复为 latency=true、category=false、theme=business。',
+                                'result': 'passed',
+                              },
+                              {
+                                'id': 'A8',
+                                'reason': '独立重跑 node --test 148 项通过（含新增 2 项同步门禁测试）、vue-tsc type-check 退出码 0、生产构建成功；桌面与移动视口的隔离浏览器验证覆盖 A1–A7，策略组内部 max-h-108 滚动容器行为未改变。',
+                                'result': 'passed',
+                              },
+                            ],
+                          'attempt': 1,
+                          'iteration': 1,
+                          'requestReview':
+                            {
+                              'reason': '实现与原始请求一致：全部节点可滚动、标题吸顶便于底部折叠与刷新、刷新保持位置、共享设置快照不再被残缺快照清空。额外将持久化初始化移到挂载之后，是为修复同一根因（启动写入抢在远端合并前覆盖共享快照），未扩大用户可见范围；非目标中已说明不改策略组内部滚动与多浏览器最后写入者语义。',
+                              'result': 'aligned',
+                            },
+                          'risks':
+                            [
+                              '多浏览器同时在线时仍为最后写入者胜出：已成功合并过的页面后续写入会整体替换受管键；本次只阻止未合并远端快照的页面提交。',
+                              'corepack pnpm run deploy:devboard 构建成功，但 http://192.168.3.22:2048 连接超时（curl 28），未能确认开发板已提供新资源；属外部网络不可达，与该应用检查无关。',
+                            ],
+                          'summary': 'A1–A8 全部通过：提供商卡片虚拟列表改绑真实页面滚动容器后可访问全部节点；标题吸顶且按钮可点、底部可折叠；刷新保持滚动位置；设置同步增加未合并远端快照前禁止提交的门禁，拉取失败不清空共享快照并在恢复后合并写回，全新浏览器可恢复设置。',
+                          'verdict': 'pass',
+                        },
+                    },
+                  'verifierExecutionRef': 'claude-code:c129fa0f-a1ad-4e76-9953-32344d5bad3a',
+                },
+            },
+            {
+              'sequence': 6,
+              'value':
+                {
+                  'archiveDirRef': 'docs/comet/archive/2026-12-21-provider-scroll-storage-guard',
+                  'blockers': [],
+                  'candidateId': 'provider-scroll-storage-guard:3',
+                  'capabilityPeers': [],
+                  'ready': true,
+                  'reportRef': 'docs/comet/changes/provider-scroll-storage-guard/verification.md',
+                  'reportStateVersion': 6,
+                  'requiresReverification': false,
+                  'specPreview': [],
+                  'stateVersion': 7,
+                },
+            },
+            {
+              'sequence': 7,
+              'value':
+                {
+                  'archiveRef': '2026-12-21-provider-scroll-storage-guard',
+                  'specCount': 0,
+                  'stateVersion': 7,
+                  'transactionId': '21167a8c-956d-41af-8366-c9630c4945cf',
+                },
+            },
+            {
+              'sequence': 8,
+              'value':
+                {
+                  'archiveRef': '2026-12-21-provider-scroll-storage-guard',
+                  'change': 'provider-scroll-storage-guard',
+                  'runId': 'provider-scroll-storage-guard',
+                  'specs': [],
+                  'stateVersion': 8,
+                  'transactionId': '21167a8c-956d-41af-8366-c9630c4945cf',
+                },
+            },
+          ],
+        'nodes':
+          [
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': null, 'right': 0, 'height': 2 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 0, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 1, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 4, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 3, 'left': 4, 'right': 5, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 2, 'right': 6, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': 8, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 9, 'right': 6, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 6, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 2, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 5, 'left': 11, 'right': 12, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 0, 'left': 13, 'right': 6, 'height': 3 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': null, 'right': 15, 'height': 2 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 15, 'height': 2 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.confirm', 'value': 10, 'left': 19, 'right': 20, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 17, 'right': 21, 'height': 3 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': 23, 'right': null, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 24, 'right': 21, 'height': 3 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 26, 'right': 27, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 28, 'right': 21, 'height': 3 },
+            { 'key': 'archive.finalize', 'value': 14, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'archive.execute', 'value': 13, 'left': null, 'right': 30, 'height': 2 },
+            { 'key': 'archive.prepare', 'value': 12, 'left': 31, 'right': 27, 'height': 3 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 32, 'right': 21, 'height': 4 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'build.builder', 'value': 9, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'verify.verifier', 'value': 11, 'left': null, 'right': null, 'height': 1 },
+            { 'key': 'shape.prepare', 'value': 8, 'left': null, 'right': 36, 'height': 2 },
+            { 'key': 'shape.confirm', 'value': 7, 'left': 35, 'right': 37, 'height': 3 },
+          ],
+        'maps': [null, 1, 3, 7, 10, 14, 16, 18, 22, 25, 29, 33, 34, 38],
+        'bindings':
+          [
+            { 'path': ['actions', '0', 'input', 'outputs'], 'map': 0 },
+            { 'path': ['actions', '1', 'input', 'outputs'], 'map': 1 },
+            { 'path': ['actions', '2', 'input', 'outputs'], 'map': 2 },
+            { 'path': ['actions', '3', 'input', 'outputs'], 'map': 3 },
+            { 'path': ['actions', '4', 'input', 'outputs'], 'map': 4 },
+            { 'path': ['actions', '5', 'input', 'outputs'], 'map': 5 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:1', 'results'], 'map': 0 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:3', 'results'], 'map': 6 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:4', 'results'], 'map': 7 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:6', 'results'], 'map': 8 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:7', 'results'], 'map': 9 },
+            { 'path': ['actionContexts', 'provider-scroll-storage-guard:8', 'results'], 'map': 10 },
+            { 'path': ['outputs'], 'map': 11 },
+            { 'path': ['waits', '0', 'results'], 'map': 12 },
+            { 'path': ['waits', '1', 'results'], 'map': 13 },
+          ],
+      },
+    'storageHash': '1a6a663de8a4563ff5256e3f846b76a7013c2dd987c90fae17f48ac812e8b9ae',
+  }

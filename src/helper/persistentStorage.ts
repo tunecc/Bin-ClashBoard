@@ -23,6 +23,10 @@ const IMMEDIATE_SYNC_KEYS = new Set([BACKEND_LIST_KEY, ACTIVE_UUID_KEY])
 let patchInstalled = false
 let listenersInstalled = false
 let suppressingWriteNotifications = false
+// Set only after the remote snapshot has been read and merged for this page load.
+// Until then a local-only snapshot must never replace the shared one.
+let remoteMerged = false
+let remoteLoadInFlight: Promise<void> | null = null
 
 const readLocalSnapshot = (): StorageSnapshot => {
   const snapshot: StorageSnapshot = {}
@@ -153,6 +157,9 @@ const syncQueue = createStorageSyncQueue({
   saveSnapshot: async (snapshot, { keepalive }) => {
     return saveRemoteSnapshot(snapshot, { keepalive })
   },
+  // The shared snapshot is only replaced once this page load merged the remote one,
+  // so a browser that failed to load it cannot wipe other clients' settings.
+  isCommitAllowed: () => remoteMerged,
   onSaved: (savedSnapshot) => {
     writeBaselineSnapshot(savedSnapshot)
   },
@@ -194,10 +201,6 @@ const flushPendingStorage = (keepalive: boolean) => {
   syncQueue.flush({ keepalive })
 }
 
-const retryPendingStorage = () => {
-  syncQueue.retryNow()
-}
-
 const installStorageListeners = () => {
   if (listenersInstalled) return
 
@@ -212,7 +215,7 @@ const installStorageListeners = () => {
   })
 
   window.addEventListener('online', () => {
-    retryPendingStorage()
+    void retryRemoteMerge()
   })
 
   document.addEventListener('visibilitychange', () => {
@@ -221,7 +224,7 @@ const installStorageListeners = () => {
       return
     }
 
-    retryPendingStorage()
+    void retryRemoteMerge()
   })
 }
 
@@ -278,45 +281,74 @@ const setupStorageSync = () => {
   installStorageListeners()
 }
 
-const initializePersistentStorage = async () => {
-  setupStorageSync()
+const syncRemoteSnapshot = async () => {
+  const remoteSnapshot = await fetchRemoteSnapshot()
+  const localSnapshot = readLocalSnapshot()
+  const baseSnapshot = readBaselineSnapshot()
+  const mergedSnapshot = mergeManagedStorageSnapshot({
+    local: localSnapshot,
+    remote: remoteSnapshot,
+    base: baseSnapshot,
+  })
+
+  replaceLocalSnapshot(mergedSnapshot)
+  remoteMerged = true
+
+  if (!snapshotsEqual(mergedSnapshot, remoteSnapshot)) {
+    try {
+      syncQueue.markPending()
+      await syncQueue.syncNow()
+    } catch (error) {
+      console.warn('Failed to sync merged persisted storage', error)
+    }
+  } else {
+    writeBaselineSnapshot(mergedSnapshot)
+  }
+
+  // Local edits made before the remote snapshot arrived stay pending; send the merged result.
+  if (syncQueue.isDirty()) {
+    syncQueue.retryNow()
+  }
+}
+
+const retryRemoteMerge = async () => {
+  if (remoteMerged || remoteLoadInFlight) return
+
+  await loadRemoteSnapshot()
+}
+
+const loadRemoteSnapshot = async () => {
+  if (remoteMerged) return
+  if (remoteLoadInFlight) return remoteLoadInFlight
 
   if (serverAccessPasswordEnabled.value && !serverAuthenticated.value) {
     return
   }
 
-  try {
-    const remoteSnapshot = await fetchRemoteSnapshot()
-    const localSnapshot = readLocalSnapshot()
-    const baseSnapshot = readBaselineSnapshot()
-    const mergedSnapshot = mergeManagedStorageSnapshot({
-      local: localSnapshot,
-      remote: remoteSnapshot,
-      base: baseSnapshot,
-    })
+  remoteLoadInFlight = (async () => {
+    try {
+      await syncRemoteSnapshot()
+    } catch (error) {
+      console.warn(
+        'Persistent storage backend unavailable, falling back to browser storage only',
+        error,
+      )
 
-    replaceLocalSnapshot(mergedSnapshot)
-
-    if (!snapshotsEqual(mergedSnapshot, remoteSnapshot)) {
-      try {
+      if (Object.keys(readLocalSnapshot()).length > 0) {
         syncQueue.markPending()
-        await syncQueue.syncNow()
-      } catch (error) {
-        console.warn('Failed to sync merged persisted storage', error)
       }
-    } else {
-      writeBaselineSnapshot(mergedSnapshot)
+    } finally {
+      remoteLoadInFlight = null
     }
-  } catch (error) {
-    console.warn(
-      'Persistent storage backend unavailable, falling back to browser storage only',
-      error,
-    )
+  })()
 
-    if (Object.keys(readLocalSnapshot()).length > 0) {
-      syncQueue.markPending()
-    }
-  }
+  return remoteLoadInFlight
+}
+
+const initializePersistentStorage = async () => {
+  setupStorageSync()
+
+  await loadRemoteSnapshot()
 }
 
 export { initializePersistentStorage }

@@ -43,6 +43,8 @@ const props = defineProps<{
   renderAll?: boolean
   providerCategoryEnabled?: boolean
   providerCategoryWildcard?: string
+  // Explicit page scroller for cards rendered outside their own scroll container.
+  scrollElement?: HTMLElement | null
 }>()
 
 const { maxProxies } = useCalculateMaxProxies(
@@ -236,25 +238,38 @@ const unbindScrollerInteraction = () => {
   interactionScroller = null
 }
 
+const resolveScroller = (root: HTMLElement | null) => {
+  if (props.scrollElement) {
+    return props.scrollElement
+  }
+
+  return root ? (root.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null) : null
+}
+
+const bindScrollerInteraction = (scroller: HTMLElement | null) => {
+  unbindScrollerInteraction()
+
+  if (!scroller) return
+
+  interactionScroller = scroller
+  scroller.addEventListener('wheel', markUserScroll, { passive: true })
+  scroller.addEventListener('touchstart', markUserScroll, { passive: true })
+}
+
 watch(
-  rootRef,
-  (root) => {
-    unbindScrollerInteraction()
+  [rootRef, () => props.scrollElement],
+  ([root]) => {
+    bindScrollerInteraction(null)
 
     if (!root) {
       scrollEl.value = null
       return
     }
 
-    const scroller = root.closest(`.${SCROLLABLE_PARENT_CLASS}`) as HTMLElement | null
+    const scroller = resolveScroller(root)
+
     scrollEl.value = scroller
-    interactionScroller = scroller
-
-    if (scroller) {
-      scroller.addEventListener('wheel', markUserScroll, { passive: true })
-      scroller.addEventListener('touchstart', markUserScroll, { passive: true })
-    }
-
+    bindScrollerInteraction(scroller)
     nextTick(syncScrollMargin)
   },
   { immediate: true, flush: 'post' },

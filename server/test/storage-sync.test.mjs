@@ -244,3 +244,83 @@ test('syncNow waits for an in-flight save before sending the latest snapshot', a
 
   assert.equal(queue.isDirty(), false)
 })
+
+test('never commits before the remote snapshot is merged and sends the latest snapshot once merged', async () => {
+  const { timers, advance } = createFakeTimers()
+  let snapshot = { 'config/independent-latency-test': 'true' }
+  let commitAllowed = false
+  const saved = []
+  const errors = []
+  const queue = createStorageSyncQueue({
+    readSnapshot: () => snapshot,
+    saveSnapshot: async (value) => {
+      saved.push(value)
+      return value
+    },
+    isCommitAllowed: () => commitAllowed,
+    onError: (error) => errors.push(error),
+    delayMs: 400,
+    retryDelayMs: 2000,
+    timers,
+  })
+
+  queue.notifyChange({ immediate: true })
+  await flushMicrotasks()
+  queue.notifyChange()
+  advance(400)
+  await flushMicrotasks()
+  await queue.syncNow()
+  await flushMicrotasks()
+
+  assert.deepEqual(saved, [], 'a local-only snapshot must not replace the shared one')
+  assert.equal(queue.isDirty(), true, 'pending changes stay queued while the pull is missing')
+  assert.deepEqual(errors, [], 'a blocked commit is not a failed request')
+
+  snapshot = { 'config/independent-latency-test': 'true', 'config/default-theme': 'night' }
+  queue.notifyChange()
+  commitAllowed = true
+  queue.retryNow()
+  await flushMicrotasks()
+  await flushMicrotasks()
+
+  assert.deepEqual(saved, [snapshot], 'the merged snapshot is sent after the pull succeeds')
+  assert.equal(queue.isDirty(), false)
+})
+
+test('keeps the guard independent from save failures so retries still work once merged', async () => {
+  const { timers, advance } = createFakeTimers()
+  let snapshot = { 'config/provider-proxy-category-feature-enabled': 'false' }
+  let commitAllowed = false
+  let attempts = 0
+  const queue = createStorageSyncQueue({
+    readSnapshot: () => snapshot,
+    saveSnapshot: async (value) => {
+      attempts += 1
+      if (attempts === 1) throw new Error('network down')
+      return value
+    },
+    isCommitAllowed: () => commitAllowed,
+    delayMs: 400,
+    retryDelayMs: 2000,
+    timers,
+  })
+
+  queue.notifyChange()
+  advance(400)
+  await flushMicrotasks()
+  assert.equal(attempts, 0)
+
+  commitAllowed = true
+  snapshot = {
+    'config/provider-proxy-category-feature-enabled': 'false',
+    'config/default-theme': 'business',
+  }
+  queue.notifyChange()
+  advance(400)
+  await flushMicrotasks()
+  assert.equal(attempts, 1, 'merged snapshot is attempted once the guard opens')
+
+  advance(2000)
+  await flushMicrotasks()
+  assert.equal(attempts, 2, 'failed saves still retry after the guard opened')
+})

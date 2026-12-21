@@ -110,6 +110,7 @@ import {
   renderGroups,
 } from '@/composables/proxies'
 import { PROXY_TAB_TYPE } from '@/constant'
+import { proxiesScrollerKey } from '@/helper/proxies-scroll'
 import { buildMobileProxyRenderItems } from '@/helper/proxyLayout'
 import { isMiddleScreen } from '@/helper/utils'
 import {
@@ -123,13 +124,14 @@ import { folderManagerOpen } from '@/store/proxy-folders'
 import { fetchRules, rules } from '@/store/rules'
 import { twoColumnProxyGroup } from '@/store/settings'
 import { useDocumentVisibility, useSessionStorage } from '@vueuse/core'
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref, watch } from 'vue'
 
 const { padding } = usePaddingForViews({
   offsetTop: 0,
   offsetBottom: 0,
 })
 const proxiesRef = ref()
+provide(proxiesScrollerKey, proxiesRef)
 const documentVisible = useDocumentVisibility()
 const autoRefreshTimer = ref<number>()
 const scrollStatus = useSessionStorage('cache/proxies-scroll-status', {

@@ -27,7 +27,6 @@ const cleanupLegacyServiceWorkers = async () => {
 const bootstrap = async () => {
   await cleanupLegacyServiceWorkers()
   await initializeServerAuthState()
-  await initializePersistentStorage()
   await import('@/helper/dayjs')
 
   const [
@@ -55,6 +54,10 @@ const bootstrap = async () => {
   app.use(router.default)
   app.use(i18n)
   app.mount('#app')
+
+  // Merge after the first paint: the app's own startup writes (migrations, built-in
+  // folders, cookies) must be part of the merge and must not race an unmerged snapshot.
+  await initializePersistentStorage()
 }
 
 void bootstrap()

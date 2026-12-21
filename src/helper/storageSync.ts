@@ -25,6 +25,7 @@ export type StorageSyncQueueOptions = {
   ) => Promise<StorageSnapshot | void>
   onSaved?: (snapshot: StorageSnapshot) => void
   onError?: (error: unknown) => void
+  isCommitAllowed?: () => boolean
   delayMs?: number
   retryDelayMs?: number
   maxRetryDelayMs?: number
@@ -88,34 +89,38 @@ export const createStorageSyncQueue = (options: StorageSyncQueueOptions): Storag
     }, delay)
   }
 
+  const commitAllowed = () => options.isCommitAllowed?.() !== false
+
   const run = async () => {
-    try {
-      while (dirty && !disposed) {
-        dirty = false
-        const snapshot = options.readSnapshot()
-
-        if (lastSavedSnapshot && snapshotsEqual(snapshot, lastSavedSnapshot)) {
-          continue
-        }
-
-        const keepalive = keepaliveNext
-        keepaliveNext = false
-
-        try {
-          const savedSnapshot = (await options.saveSnapshot(snapshot, { keepalive })) ?? snapshot
-          retryDelay = initialRetryDelayMs
-          clearRetry()
-          lastSavedSnapshot = savedSnapshot
-          options.onSaved?.(savedSnapshot)
-        } catch (error) {
-          dirty = true
-          options.onError?.(error)
-          scheduleRetry()
-          throw error
-        }
+    while (dirty && !disposed) {
+      // A snapshot built before the remote snapshot is merged must never replace the
+      // shared snapshot: keep the pending change local-only until the pull succeeded.
+      if (!commitAllowed()) {
+        return
       }
-    } finally {
-      inFlight = null
+
+      dirty = false
+      const snapshot = options.readSnapshot()
+
+      if (lastSavedSnapshot && snapshotsEqual(snapshot, lastSavedSnapshot)) {
+        continue
+      }
+
+      const keepalive = keepaliveNext
+      keepaliveNext = false
+
+      try {
+        const savedSnapshot = (await options.saveSnapshot(snapshot, { keepalive })) ?? snapshot
+        retryDelay = initialRetryDelayMs
+        clearRetry()
+        lastSavedSnapshot = savedSnapshot
+        options.onSaved?.(savedSnapshot)
+      } catch (error) {
+        dirty = true
+        options.onError?.(error)
+        scheduleRetry()
+        throw error
+      }
     }
   }
 
@@ -134,7 +139,13 @@ export const createStorageSyncQueue = (options: StorageSyncQueueOptions): Storag
       return Promise.resolve()
     }
 
-    const promise = run()
+    // Clear through a chained promise so a run that finishes synchronously (for example
+    // while the commit guard is closed) still releases the in-flight slot.
+    const promise = run().finally(() => {
+      if (inFlight === promise) {
+        inFlight = null
+      }
+    })
     inFlight = promise
     return promise
   }
@@ -188,6 +199,11 @@ export const createStorageSyncQueue = (options: StorageSyncQueueOptions): Storag
       }
 
       if (!dirty) {
+        return
+      }
+
+      if (!commitAllowed()) {
+        // Keep the snapshot pending locally instead of replacing the unmerged shared one.
         return
       }
 

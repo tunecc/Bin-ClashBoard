@@ -239,6 +239,10 @@ html.apple-mobile-ui {
   --app-toolbar-control-height: 2rem;
 }
 
+#app-content .connection-settings-popover {
+  border-radius: var(--app-radius-panel, 1.25rem);
+}
+
 #app-content .overlay-glass {
   backdrop-filter: blur(var(--app-overlay-blur, 16px));
   -webkit-backdrop-filter: blur(var(--app-overlay-blur, 16px));
@@ -998,6 +1002,8 @@ div::-webkit-scrollbar-thumb:hover {
   top: 0;
   z-index: 20;
   background-color: var(--color-base-100);
+  border-top-left-radius: var(--app-radius-panel, 1.25rem);
+  border-top-right-radius: var(--app-radius-panel, 1.25rem);
 }
 
 .collapse-motion-sticky > .collapse-motion-header::after {

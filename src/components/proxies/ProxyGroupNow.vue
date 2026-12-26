@@ -16,6 +16,7 @@
         />
         <ProxyName
           :name="routeName"
+          :truncate="mobile"
           class="text-base-content/80 text-xs md:text-sm"
           :class="
             isNowAGroup && 'hover:bg-base-300 hover:-mx-1 hover:rounded-lg hover:px-1 hover:shadow'

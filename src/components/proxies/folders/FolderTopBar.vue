@@ -3,7 +3,7 @@
     ref="topBarRef"
     class="bg-base-100 md:bg-base-100/80 border-base-300/50 overlay-glass sticky z-10 flex min-w-0 items-center gap-1 overflow-hidden shadow backdrop-blur-xl transition-all duration-300"
     :class="isStuck ? 'm-0 rounded-none px-4 pt-2 pb-1.5' : 'mx-3 mt-3 rounded-xl p-1'"
-    :style="{ top: isMiddleScreen ? `${ctrlsBottom - 1}px` : '-1px' }"
+    style="top: -1px"
   >
     <div class="scrollbar-hidden flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
       <FolderItem

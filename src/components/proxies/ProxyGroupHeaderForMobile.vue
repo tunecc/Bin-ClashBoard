@@ -16,10 +16,11 @@
       class="text-base-content/40 flex min-w-0 items-center gap-2 truncate text-[11px]"
       :class="proxyGroup.icon && 'pr-12'"
     >
-      <span class="shrink-0 tracking-wider whitespace-nowrap uppercase tabular-nums">
+      <span class="min-w-0 truncate tracking-wider whitespace-nowrap uppercase tabular-nums">
         {{ proxyGroup.type }} · {{ proxiesCount }}
       </span>
       <button
+        v-if="displayContent || !twoColumnProxyGroup"
         type="button"
         class="btn btn-xs bg-base-200 border-base-200 text-base-content/80 hover:bg-base-300 hover:border-base-300 h-5 min-h-5 shrink-0 cursor-pointer px-2 text-[11px] font-medium shadow-none"
         @click.stop="openRulePenetrationDialog"

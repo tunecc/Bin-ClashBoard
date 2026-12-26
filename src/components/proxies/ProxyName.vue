@@ -1,27 +1,32 @@
 <template>
-  <div class="flex shrink-0 items-center select-text">
+  <div
+    class="flex items-center select-text"
+    :class="truncate ? 'min-w-0' : 'shrink-0'"
+  >
     <ProxyIcon
       v-if="icon"
       :icon="icon"
       :margin="iconMargin"
       :size="iconSize"
     />
-    <HighlightText
-      v-if="filter"
-      :text="name"
-      :filter="filter"
-    />
-    <template v-else>{{ name }}</template>
-    <template v-if="dialerProxy">
-      (
+    <span :class="truncate && 'min-w-0 truncate'">
       <HighlightText
         v-if="filter"
-        :text="dialerProxy"
+        :text="name"
         :filter="filter"
       />
-      <template v-else>{{ dialerProxy }}</template>
-      )
-    </template>
+      <template v-else>{{ name }}</template>
+      <template v-if="dialerProxy">
+        (
+        <HighlightText
+          v-if="filter"
+          :text="dialerProxy"
+          :filter="filter"
+        />
+        <template v-else>{{ dialerProxy }}</template>
+        )
+      </template>
+    </span>
   </div>
 </template>
 
@@ -37,11 +42,13 @@ const props = withDefaults(
     iconSize?: number
     iconMargin?: number
     filter?: string
+    truncate?: boolean
   }>(),
   {
     iconSize: 16,
     iconMargin: 4,
     filter: '',
+    truncate: false,
   },
 )
 

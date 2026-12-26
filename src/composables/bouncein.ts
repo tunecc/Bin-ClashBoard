@@ -13,6 +13,7 @@ export function useBounceOnVisible(el: Ref<HTMLElement> = useCurrentElement<HTML
 
   onMounted(() => {
     if (!el.value) return
+    if (el.value.offsetHeight >= window.innerHeight) return
 
     el.value.classList.add(...initClassName)
 

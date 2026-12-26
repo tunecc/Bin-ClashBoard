@@ -64,7 +64,10 @@ const props = defineProps<{
   source?: HTMLElement
   getPanelStyle: (source: DOMRect) => CSSProperties
 }>()
-const emit = defineEmits<{ 'active-change': [active: boolean] }>()
+const emit = defineEmits<{
+  'active-change': [active: boolean]
+  'ready-change': [ready: boolean]
+}>()
 
 type DimState = number | { motion: PanelMotion; start: number }
 
@@ -100,6 +103,7 @@ const RoundedClip: FunctionalComponent = (_, { slots }) =>
   )
 
 watch(active, (value) => emit('active-change', value), { flush: 'sync' })
+watch(ready, (value) => emit('ready-change', value), { flush: 'sync' })
 
 let sourceElement: HTMLElement | undefined
 let sourceStyle = { opacity: '', pointerEvents: '', zIndex: '' }

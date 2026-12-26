@@ -16,6 +16,7 @@
         :is-latency-testing="isLatencyTesting"
         :display-content="false"
         @latency-test="handlerLatencyTest"
+        @open-filter="handlerOpenFilter"
       />
     </div>
     <PanelReveal
@@ -23,9 +24,11 @@
       :source="cardRef"
       :get-panel-style="getPanelStyle"
       @active-change="handlerPanelActive"
+      @ready-change="handlerPanelReady"
     >
       <template #header>
         <ProxyGroupHeaderForMobile
+          ref="panelHeaderRef"
           :name="name"
           :proxies-count="proxiesCount"
           :is-latency-testing="isLatencyTesting"
@@ -61,7 +64,7 @@ import { useRenderProxies } from '@/composables/renderProxies'
 import { SCROLLABLE_PARENT_CLASS } from '@/helper/utils'
 import { proxyGroupLatencyTest, proxyMap } from '@/store/proxies'
 import { groupProxiesByProvider } from '@/store/settings'
-import { computed, onBeforeUnmount, ref, type CSSProperties } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, type CSSProperties } from 'vue'
 import ProxiesByProvider from './ProxiesByProvider.vue'
 import ProxiesContent from './ProxiesContent.vue'
 import ProxyGroupHeaderForMobile from './ProxyGroupHeaderForMobile.vue'
@@ -77,7 +80,9 @@ const { proxiesCount, renderProxies } = useRenderProxies(allProxies, props.name)
 const isLatencyTesting = ref(false)
 const open = ref(false)
 const panelMounted = ref(false)
+const pendingOpenSearch = ref(false)
 const cardRef = ref<HTMLElement>(null!)
+const panelHeaderRef = ref<InstanceType<typeof ProxyGroupHeaderForMobile> | null>(null)
 
 const getPanelStyle = ({ left, right, top, bottom, height }: DOMRect): CSSProperties => {
   const { innerHeight, innerWidth } = window
@@ -101,6 +106,20 @@ const getPanelStyle = ({ left, right, top, bottom, height }: DOMRect): CSSProper
 const handlerPanelActive = (active: boolean) => {
   panelMounted.value = active
   disableProxiesPageScroll.value = active
+  if (!active) pendingOpenSearch.value = false
+}
+
+const handlerOpenFilter = () => {
+  pendingOpenSearch.value = true
+  open.value = true
+}
+
+const handlerPanelReady = async (ready: boolean) => {
+  if (!ready || !pendingOpenSearch.value) return
+
+  pendingOpenSearch.value = false
+  await nextTick()
+  panelHeaderRef.value?.openFilter()
 }
 
 const handlerLatencyTest = async () => {

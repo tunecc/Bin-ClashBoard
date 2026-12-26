@@ -5,7 +5,7 @@
   >
     <button
       v-if="!showInput"
-      class="btn btn-circle btn-ghost btn-xs text-base-content/70 hover:text-base-content opacity-0 transition-all duration-200 group-hover:opacity-100 [@media(any-pointer:coarse)]:opacity-100"
+      class="btn btn-circle btn-ghost btn-xs text-base-content/60 hover:text-base-content shrink-0 transition-colors duration-200"
       :aria-label="t('search')"
       @click.stop="handlerShowInput"
     >
@@ -58,7 +58,17 @@ const showInput = ref(Boolean(keyword.value.trim()))
 const handlerShowInput = async () => {
   showInput.value = true
   await nextTick()
-  inputRef.value?.focus()
+
+  const tryFocus = (retries: number) => {
+    const input = inputRef.value
+    if (!input) return
+    input.focus()
+    if (document.activeElement !== input && retries > 0) {
+      requestAnimationFrame(() => tryFocus(retries - 1))
+    }
+  }
+
+  tryFocus(2)
 }
 
 const handlerReset = () => {
@@ -72,4 +82,8 @@ const handlerBlur = () => {
     showInput.value = false
   }
 }
+
+defineExpose({
+  openInput: handlerShowInput,
+})
 </script>

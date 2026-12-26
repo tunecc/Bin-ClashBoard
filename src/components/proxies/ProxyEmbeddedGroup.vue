@@ -6,7 +6,7 @@
     >
       <div
         ref="cardRef"
-        class="collapse-motion"
+        class="group collapse-motion"
         :class="expanded && 'collapse-motion-open'"
       >
         <div

@@ -27,6 +27,20 @@
       >
         {{ t('domainPenetration') }}
       </button>
+      <ProxyGroupFilter
+        v-if="displayContent && proxyGroup"
+        ref="filterRef"
+        :group-name="proxyGroup.name"
+      />
+      <button
+        v-else-if="proxyGroup"
+        type="button"
+        class="btn btn-circle btn-ghost btn-xs text-base-content/60 hover:text-base-content h-6 min-h-6 w-6 shrink-0 p-0 transition-colors duration-200"
+        :aria-label="t('search')"
+        @click.stop="emit('open-filter')"
+      >
+        <MagnifyingGlassIcon class="h-3.5 w-3.5" />
+      </button>
     </div>
     <div class="flex items-center">
       <div class="flex min-w-0 flex-1 items-center gap-1 truncate">
@@ -81,12 +95,13 @@ import { activeConnections } from '@/store/connections'
 import { hiddenGroupMap, proxyMap } from '@/store/proxies'
 import { openProxyGroupRulePenetrationDialog } from '@/store/proxyGroupRulePenetration'
 import { manageHiddenGroup, twoColumnProxyGroup } from '@/store/settings'
-import { EyeIcon, EyeSlashIcon } from '@heroicons/vue/24/outline'
+import { EyeIcon, EyeSlashIcon, MagnifyingGlassIcon } from '@heroicons/vue/24/outline'
 import { twMerge } from 'tailwind-merge'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import HighlightText from '../common/HighlightText.vue'
 import LatencyTag from './LatencyTag.vue'
+import ProxyGroupFilter from './ProxyGroupFilter.vue'
 import ProxyGroupNow from './ProxyGroupNow.vue'
 import ProxyIcon from './ProxyIcon.vue'
 
@@ -99,10 +114,12 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   'latency-test': []
+  'open-filter': []
 }>()
 
 const { t } = useI18n()
 const proxyGroup = computed(() => proxyMap.value[props.name])
+const filterRef = ref<InstanceType<typeof ProxyGroupFilter> | null>(null)
 const highlightFilter = computed(() => getProxyHighlightFilter(props.name))
 
 const downloadTotal = computed(() => {
@@ -125,4 +142,8 @@ const handlerGroupToggle = () => {
 const openRulePenetrationDialog = () => {
   openProxyGroupRulePenetrationDialog(props.name)
 }
+
+defineExpose({
+  openFilter: () => filterRef.value?.openInput(),
+})
 </script>
